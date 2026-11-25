@@ -32,7 +32,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 - [ ] Freeze a tagged release (`v1.0-demo`) two days before; no merges after it.
 - [ ] Rehearse twice with a timer, using the [field-test protocol](assets/field-tests/README.md) phones.
 - [ ] Seed realistic data: the summary, the homework with hand-ins, a course roster with the class's emails.
-- [ ] Record the **backup video** (`npm run demo:video`, see §4).
+- [x] Record the **backup video** (`npm run demo:video`, see §4).
 - [ ] Plan B for the network: mobile data for students, a hotspot for the laptop.
 
 **On the day**
@@ -51,7 +51,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | The AI service is slow or out of quota | Switch the server to the mock provider (one setting, ~5 s); headcount and drafts become fixed (NFR-08) |
 | A phone cannot check in | Manual approval on the attendance tab |
 | The classroom network blocks the site | Students use mobile data; the laptop uses the hotspot |
-| The server is down | Play the backup video: the full timeline recorded by `e2e/demo-recording.spec.ts` (lecturer and two phones, mock AI) |
+| The server is down | Play the backup video `demo-video/classpulse-demo.mp4` (68 s, 1080p): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, with the lecturer and two phones side by side and a caption per step, joined by `e2e/demo/compose.mjs` |
 
 ## 5. After the demo
 Results, timings and the class's reactions go into the [conclusion](11-conclusion.md) §3.
