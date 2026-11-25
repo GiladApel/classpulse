@@ -17,7 +17,7 @@ export const metersNorth = (m: number) => ({ ...CLASSROOM, latitude: CLASSROOM.l
 const PASSWORD = 'e2e-pass-1234';
 const PHONES = [devices['iPhone 13'], devices['Pixel 7']];
 /** `DEMO_VIDEO=<dir>` records every window (the backup demo video, docs/10-demo-plan.md). */
-const video = process.env.DEMO_VIDEO ? { recordVideo: { dir: process.env.DEMO_VIDEO } } : {};
+const video = (size: { width: number; height: number }) => (process.env.DEMO_VIDEO ? { recordVideo: { dir: process.env.DEMO_VIDEO, size } } : {});
 
 // Every phone and lecturer window keeps live connections open; close them after each test so tests don't starve each other.
 const opened: BrowserContext[] = [];
@@ -81,9 +81,10 @@ export async function login(context: BrowserContext, email: string): Promise<Pag
 }
 
 export async function lecturerPage(browser: Browser, who: Person): Promise<Page> {
+  const viewport = { width: 1280, height: 900 };
   const context = await browser.newContext({
-    ...video,
-    viewport: { width: 1280, height: 900 },
+    ...video(viewport),
+    viewport,
     geolocation: CLASSROOM,
     // WebKit has no clipboard permissions; Chromium needs them for the "copy link" buttons.
     permissions: browser.browserType().name() === 'chromium' ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation'],
@@ -92,7 +93,8 @@ export async function lecturerPage(browser: Browser, who: Person): Promise<Page>
 }
 
 export async function phone(browser: Browser, who: Person, i: number, geolocation = metersNorth(20)): Promise<Page> {
-  const context = await browser.newContext({ ...video, ...PHONES[i % PHONES.length], geolocation, permissions: ['geolocation'] });
+  const device = PHONES[i % PHONES.length];
+  const context = await browser.newContext({ ...video(device.viewport), ...device, geolocation, permissions: ['geolocation'] });
   return login(context, who.email);
 }
 
