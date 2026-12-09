@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { Card, Screen } from '../components/ui';
+import ResultScreen from '../components/ResultScreen';
 import { api, ApiError, type RecordDto } from '../lib/api';
 import { getDeviceId, getLocation } from '../lib/device';
 import type { CheckInBanner } from './LessonPage';
@@ -45,22 +45,11 @@ export default function CheckInPage() {
     return <Navigate to={`/lesson/${state.record.sessionId}?tab=forum`} replace state={{ checkIn }} />;
   }
 
-  return (
-    <Screen>
-      <Card className="flex flex-col items-center gap-3 py-10 text-center">
-        {state.kind === 'error' ? (
-          <>
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-bad-soft text-5xl text-bad">!</div>
-            <h1 className="text-xl font-bold">הנוכחות לא נרשמה</h1>
-            <p className="text-zinc-700">{state.message}</p>
-          </>
-        ) : (
-          <>
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950" />
-            <p className="text-lg text-zinc-700">{state.kind === 'locating' ? 'מאתר מיקום…' : 'רושם נוכחות…'}</p>
-          </>
-        )}
-      </Card>
-    </Screen>
+  return state.kind === 'error' ? (
+    <ResultScreen state="error" title="הנוכחות לא נרשמה">
+      {state.message}
+    </ResultScreen>
+  ) : (
+    <ResultScreen state="busy">{state.kind === 'locating' ? 'מאתר מיקום…' : 'רושם נוכחות…'}</ResultScreen>
   );
 }
