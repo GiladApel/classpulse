@@ -8,7 +8,8 @@ import { pb } from '../lib/pb';
 import type { SessionRecord } from '../lib/timetable';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import HomeworkBadge from './HomeworkBadge';
-import { Button, Card, ErrorText } from './ui';
+import { Badge, Button, Card, ErrorText, LiveDot } from './ui';
+import { ChevronLeft } from '../lib/icons';
 
 /** The course's lessons, the running one first, each with its homework status. The lecturer can start a new lesson from here. */
 export default function CourseLessons({ courseId, lecturer }: { courseId: string; lecturer: boolean }) {
@@ -42,17 +43,23 @@ export default function CourseLessons({ courseId, lecturer }: { courseId: string
         )}
       </div>
       <ErrorText>{error}</ErrorText>
-      {sorted.length === 0 && <p className="text-sm text-zinc-600">עוד אין שיעורים.</p>}
+      {sorted.length === 0 && <p className="text-sm text-zinc-600">עוד אין שיעורים. שיעור נפתח מדף הבית, לפי מערכת השעות.</p>}
       <ul className="divide-y divide-zinc-100">
         {sorted.map((x) => (
           <li key={x.id}>
-            <Link to={`/lesson/${x.id}`} className="flex items-center justify-between gap-2 py-3 hover:text-zinc-950">
+            <Link to={`/lesson/${x.id}`} className="flex min-h-12 items-center justify-between gap-2 py-3 hover:text-zinc-600">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-medium">{x.title}</span>
                 <span className="text-xs text-zinc-600">{parseDate(x.started_at).toLocaleDateString('he-IL')}</span>
                 {homework.get(x.id) && <HomeworkBadge hw={homework.get(x.id)!} lecturer={lecturer} />}
               </span>
-              {x.status === 'active' ? <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs text-ok">● פעיל עכשיו</span> : <span className="text-zinc-500">←</span>}
+              {x.status === 'active' ? (
+                <Badge tone="ok">
+                  <LiveDot /> עכשיו
+                </Badge>
+              ) : (
+                <ChevronLeft aria-hidden className="size-4 shrink-0 text-zinc-500" />
+              )}
             </Link>
           </li>
         ))}

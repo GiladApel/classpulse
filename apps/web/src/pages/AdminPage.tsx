@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router';
-import { Button, Card, ErrorText, inputClass } from '../components/ui';
+import { Navigate } from 'react-router';
+import AppShell from '../components/AppShell';
+import { Badge, Button, EmptyState, ErrorText, inputClass, PageHeader, Section, Skeleton } from '../components/ui';
 import { api, ApiError, shownStudentId } from '../lib/api';
+import { Search, ShieldCheck } from '../lib/icons';
 import { useUser } from '../lib/pb';
+import { errorMessage, useAction } from '../lib/useAction';
 
 interface AdminUser {
   id: string;
@@ -12,22 +15,26 @@ interface AdminUser {
   role: 'student' | 'lecturer';
 }
 
-/** Admin: find a registered user and make them a lecturer (or back). Lecturers then create their own courses. */
+/**
+ * Admin: find a registered user and make them a lecturer (or back). Lecturers then create their own courses.
+ * Who is an admin is decided by the server (ADMIN_EMAILS); anyone else gets 403 here.
+ */
 export default function AdminPage() {
   const user = useUser();
   const [q, setQ] = useState('');
   const [users, setUsers] = useState<AdminUser[] | null>(null);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const { run, error } = useAction();
 
   useEffect(() => {
     if (!user) return;
     const t = setTimeout(() => {
       api.get<{ users: AdminUser[] }>(`/admin/users?q=${encodeURIComponent(q)}`).then(
         (r) => {
-          setError('');
+          setLoadError('');
           setUsers(r.users);
         },
-        (e) => setError(e instanceof ApiError && e.status === 403 ? 'הדף הזה למנהלים בלבד.' : 'שגיאה בטעינת המשתמשים'),
+        (e) => setLoadError(e instanceof ApiError && e.status === 403 ? 'הדף הזה למנהלים בלבד.' : errorMessage(e)),
       );
     }, 250);
     return () => clearTimeout(t);
@@ -35,60 +42,54 @@ export default function AdminPage() {
 
   if (!user) return <Navigate to="/login?next=/admin" replace />;
 
-  const setRole = async (u: AdminUser, role: AdminUser['role']) => {
-    setError('');
-    try {
+  const setRole = (u: AdminUser, role: AdminUser['role']) =>
+    run(async () => {
       const updated = await api.post<AdminUser>(`/admin/users/${u.id}/role`, { role });
       setUsers((list) => list?.map((x) => (x.id === u.id ? updated : x)) ?? null);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'שגיאה');
-    }
-  };
+    });
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-zinc-950">ניהול משתמשים</h1>
-        <Link to="/" className="text-sm text-zinc-950 hover:underline">
-          חזרה ←
-        </Link>
-      </header>
-      <Card>
-        <p className="mb-3 text-sm text-zinc-600">כל מי שנרשם מופיע כאן. הופכים משתמש למרצה, והוא יוצר לעצמו את הקורסים שלו.</p>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם, מייל או מספר סטודנט" aria-label="חיפוש משתמש" className={`${inputClass} w-full`} />
-        <div className="mt-3">
-          <ErrorText>{error}</ErrorText>
+    <AppShell back="/">
+      <PageHeader title="ניהול משתמשים" meta="כל מי שנרשם מופיע כאן. הופכים משתמש למרצה, והוא יוצר לעצמו את הקורסים שלו." />
+      <Section title="משתמשים">
+        <div className="flex flex-col gap-3">
+          <label className="relative">
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם, מייל או מספר סטודנט" aria-label="חיפוש משתמש" className={`${inputClass} ps-9`} />
+          </label>
+          <ErrorText>{loadError || error}</ErrorText>
+          {!users && !loadError && <Skeleton />}
+          {users && users.length === 0 && <EmptyState icon={Search} title="לא נמצאו משתמשים" />}
+          <ul className="divide-y divide-zinc-100">
+            {users?.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 font-medium">
+                    {u.name || '—'}
+                    <Badge tone={u.role === 'lecturer' ? 'dark' : 'neutral'} icon={u.role === 'lecturer' ? ShieldCheck : undefined}>
+                      {u.role === 'lecturer' ? 'מרצה' : 'סטודנט'}
+                    </Badge>
+                  </div>
+                  <div className="truncate text-sm text-zinc-600" dir="ltr">
+                    {u.email}
+                    {shownStudentId(u.studentNumber) && ` · ${u.studentNumber}`}
+                  </div>
+                </div>
+                {u.id !== user.id &&
+                  (u.role === 'lecturer' ? (
+                    <Button variant="secondary" size="sm" onClick={() => setRole(u, 'student')}>
+                      החזרה לסטודנט
+                    </Button>
+                  ) : (
+                    <Button size="sm" onClick={() => setRole(u, 'lecturer')}>
+                      הפיכה למרצה
+                    </Button>
+                  ))}
+              </li>
+            ))}
+          </ul>
         </div>
-        {users && users.length === 0 && <p className="py-4 text-center text-zinc-600">לא נמצאו משתמשים.</p>}
-        <ul className="divide-y divide-zinc-100">
-          {users?.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div className="min-w-0">
-                <div className="font-medium">
-                  {u.name || '—'}{' '}
-                  <span className={`ms-1 rounded-full px-2 py-0.5 text-xs ${u.role === 'lecturer' ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-100 text-zinc-600'}`}>
-                    {u.role === 'lecturer' ? 'מרצה' : 'סטודנט'}
-                  </span>
-                </div>
-                <div className="truncate text-sm text-zinc-600" dir="ltr">
-                  {u.email}
-                  {shownStudentId(u.studentNumber) && ` · ${u.studentNumber}`}
-                </div>
-              </div>
-              {u.id !== user.id &&
-                (u.role === 'lecturer' ? (
-                  <Button variant="secondary" onClick={() => setRole(u, 'student')} className="text-sm">
-                    החזרה לסטודנט
-                  </Button>
-                ) : (
-                  <Button onClick={() => setRole(u, 'lecturer')} className="text-sm">
-                    הפיכה למרצה
-                  </Button>
-                ))}
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </main>
+      </Section>
+    </AppShell>
   );
 }

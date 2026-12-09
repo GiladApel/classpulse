@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { pb } from '../lib/pb';
 import { type ChallengeRecord, isAfterClass, until } from '../lib/useChallenge';
+import { ChevronLeft } from '../lib/icons';
 
 type Pending = ChallengeRecord & { expand?: { session?: { title: string } } };
 
@@ -26,12 +27,15 @@ export default function AfterClassChecks() {
   return (
     <>
       {pending.map((c) => (
-        <Link key={c.id} to={`/lesson/${c.session}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warn-soft p-4 ring-1 ring-warn-line hover:bg-warn-soft">
+        <Link key={c.id} to={`/lesson/${c.session}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn-line bg-warn-soft p-4 hover:border-warn">
           <span>
             <span className="block font-semibold text-warn">בדיקת נוכחות: {c.expand?.session?.title ?? 'שיעור'}</span>
             <span className="text-sm text-warn">הקישו על המקום שלכם בתמונת הכיתה, עד {until(c.expires_at)}</span>
           </span>
-          <span className="rounded-xl bg-white px-3 py-2 text-sm font-medium text-warn">לבדיקה ←</span>
+          <span className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-white px-3 text-sm font-medium text-zinc-950">
+            לבדיקה
+            <ChevronLeft aria-hidden className="size-4" />
+          </span>
         </Link>
       ))}
     </>

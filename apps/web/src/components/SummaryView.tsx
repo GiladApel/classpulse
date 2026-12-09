@@ -1,4 +1,5 @@
 import { formatSec, type LectureSummary, type Timeline } from '../lib/content';
+import { TriangleAlert } from '../lib/icons';
 
 /** Lecture summary; with a timeline (lecturer only), "I'm lost" spikes are drawn over the chapters. */
 export default function SummaryView({ summary, timeline }: { summary: LectureSummary; timeline?: Timeline | null }) {
@@ -32,8 +33,11 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
           {timeline.spikes.length > 0 ? (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
               {timeline.spikes.map((s) => (
-                <li key={s.t} className="text-bad">
-                  ⚠ {formatSec(s.t)} · {s.count} סטודנטים הלכו לאיבוד{s.chapter && <> בפרק "{s.chapter}"</>}
+                <li key={s.t} className="flex items-start gap-1.5 text-warn">
+                  <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    <bdi dir="ltr" className="tabular-nums">{formatSec(s.t)}</bdi> · {s.count} סטודנטים הלכו לאיבוד{s.chapter && <> בפרק "{s.chapter}"</>}
+                  </span>
                 </li>
               ))}
             </ul>

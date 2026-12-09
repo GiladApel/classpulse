@@ -3,6 +3,7 @@ import { api, ApiError } from '../lib/api';
 import { pb } from '../lib/pb';
 import { type CourseRecord, DAYS, type SlotRecord } from '../lib/timetable';
 import { Button, Card, ErrorText, Field, inputClass } from './ui';
+import { Check } from '../lib/icons';
 
 interface Row {
   weekday: number;
@@ -87,8 +88,8 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
           </Field>
         </div>
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" disabled={busy}>
-          {busy ? 'שומר…' : saved ? '✓ נשמר' : 'שמירת מערכת השעות'}
+        <Button type="submit" loading={busy} icon={saved && !busy ? Check : undefined}>
+          {saved && !busy ? 'נשמר' : 'שמירת מערכת השעות'}
         </Button>
       </form>
     </Card>
