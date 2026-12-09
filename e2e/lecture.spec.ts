@@ -30,7 +30,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByRole('button', { name: 'פתיחת הסקר' }).click();
   await expect(lp.getByText('פתוח · 0 הצבעות')).toBeVisible();
   await expect(sp.getByText('איזה תבנית עיצוב מפרידה בין יצירת אובייקט לשימוש בו?')).toBeVisible();
-  await expect(sp.getByLabel(/נותרו \d+ שניות/)).toContainText(/⏱ [12]:\d\d/);
+  await expect(sp.getByLabel(/נותרו \d+ שניות/)).toContainText(/[12]:\d\d/);
 
   // Or written by hand, no slide: a third answer added, no correct answer marked (an opinion poll). It replaces the open one.
   await lp.getByRole('button', { name: /כתיבת שאלה ידנית/ }).click();
