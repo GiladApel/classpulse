@@ -1,11 +1,11 @@
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed';
-import { ArrowBigUp, CircleCheck, EyeOff, MessagesSquare, Pencil, Sparkles } from '../lib/icons';
+import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Pencil, Sparkles } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { type PostRecord, useLiveList, useLiveRecords } from '../lib/useLiveRecords';
-import { Badge, Button, EmptyState, ErrorText, inputClass, Section, Skeleton } from './ui';
+import { Badge, Button, EmptyState, ErrorText, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
 
 type Order = 'top' | 'new';
 
@@ -150,8 +150,11 @@ interface Theme {
   postIds: string[];
 }
 
-/** The lecturer's view of a forum (a lesson's or the course's): answer, mark answered and, for a lesson, group into themes. */
-export function FeedBoard({ scope }: { scope: FeedScope }) {
+/**
+ * The lecturer's view of a forum (a lesson's or the course's): answer and mark answered. The rarer actions (for a
+ * lesson: group into themes, plus the caller's `more`) sit in one menu; `status` is shown next to the title.
+ */
+export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more?: MenuItem[]; status?: ReactNode }) {
   const sessionId = 'sessionId' in scope ? scope.sessionId : '';
   const { items: posts, loading, error: loadError, retry } = useLiveList<PostRecord>('feed_posts', feedFilter(scope));
   const [themes, setThemes] = useState<Theme[] | null>(null);
@@ -162,31 +165,30 @@ export function FeedBoard({ scope }: { scope: FeedScope }) {
   const sorted = useSorted(posts, order);
   const open = posts.filter((p) => !p.answered).length;
   const { run, busy, error } = useAction();
+  const grouping = useAction();
 
   const setAnswered = (p: PostRecord) => run(() => api.post(`/posts/${p.id}/answered`, { answered: !p.answered }));
   const saveAnswer = (p: PostRecord) => run(() => api.post(`/posts/${p.id}/answer`, { text: draft }).then(() => setAnswering('')));
-  const cluster = () => run(async () => setThemes((await api.post<{ themes: Theme[] }>(`/sessions/${sessionId}/themes`)).themes));
+  const cluster = () => grouping.run(async () => setThemes((await api.post<{ themes: Theme[] }>(`/sessions/${sessionId}/themes`)).themes));
+  const items: MenuItem[] = [{ label: 'קיבוץ לנושאים', icon: Sparkles, onSelect: cluster, hidden: !sessionId || open < 2 }, ...more];
 
   return (
     <Section
       title={
         <>
-          {sessionId ? 'שאלות מהכיתה' : 'פורום הקורס'} <span className="text-sm font-normal text-zinc-600">({open} פתוחות)</span>
+          {sessionId ? 'שאלות מהכיתה' : 'פורום הקורס'} <span className="text-sm font-normal text-zinc-600">({open} פתוחות)</span> {status}
         </>
       }
       actions={
         <>
           {posts.length > 1 && <OrderSwitch order={order} onChange={setOrder} />}
-          {sessionId && (
-            <Button variant="secondary" icon={Sparkles} loading={busy && !answering} disabled={open < 2} onClick={cluster} title={open < 2 ? 'צריך לפחות 2 שאלות פתוחות' : undefined}>
-              קיבוץ לנושאים
-            </Button>
-          )}
+          <Menu icon={EllipsisVertical} iconLabel="עוד: שאלות" variant="ghost" items={items} />
         </>
       }
     >
       <div className="flex flex-col gap-3">
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{error || grouping.error}</ErrorText>
+        {grouping.busy && <Spinner label="מקבץ לנושאים…" />}
         <ErrorText onRetry={retry}>{loadError}</ErrorText>
 
         {themes && (

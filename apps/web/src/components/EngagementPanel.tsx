@@ -21,8 +21,13 @@ type Editing = Draft & { source: 'ai' | 'manual' };
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
 
-/** The lecturer's live tab: how lost the class is and the poll on one side, the questions on the other. */
+/**
+ * The lecturer's live tab: how lost the class is and the poll on one side, the questions on the other. Some lecturers
+ * want phones down during class, so the questions' menu can hold them until after it (course forum, lecture comments).
+ */
 export default function EngagementPanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
+  const pause = useAction();
+  const toggle = () => pause.run(() => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-4">
@@ -30,28 +35,21 @@ export default function EngagementPanel({ sessionId, active, paused }: { session
         <PollManager sessionId={sessionId} active={active} />
       </div>
       <div className="flex flex-col gap-4">
-        {active && <QuestionsSwitch sessionId={sessionId} paused={paused} />}
-        <FeedBoard scope={{ sessionId }} />
+        <ErrorText>{pause.error}</ErrorText>
+        <FeedBoard
+          scope={{ sessionId }}
+          status={
+            active &&
+            paused && (
+              <Badge tone="warn" icon={Lock}>
+                שאלות מושהות
+              </Badge>
+            )
+          }
+          more={active ? [{ label: paused ? 'פתיחת שאלות' : 'שאלות רק אחרי השיעור', icon: paused ? LockOpen : Lock, onSelect: toggle }] : []}
+        />
       </div>
     </div>
-  );
-}
-
-/** Some lecturers want phones down during class: students then ask after it, in the course forum or the lecture comments. */
-function QuestionsSwitch({ sessionId, paused }: { sessionId: string; paused: boolean }) {
-  const { run, busy, error } = useAction();
-  const Icon = paused ? Lock : LockOpen;
-  return (
-    <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <p className="flex items-center gap-2 text-sm">
-        <Icon aria-hidden className="size-4 text-zinc-500" />
-        שאלות בזמן השיעור: <b>{paused ? 'סגורות, הסטודנטים ישאלו אחרי השיעור' : 'פתוחות'}</b>
-      </p>
-      <Button variant="secondary" size="sm" loading={busy} onClick={() => run(() => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }))}>
-        {paused ? 'פתיחת שאלות' : 'שאלות רק אחרי השיעור'}
-      </Button>
-      <ErrorText>{error}</ErrorText>
-    </Card>
   );
 }
 
