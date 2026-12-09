@@ -1,0 +1,43 @@
+{
+  "ranAt": "2026-12-09",
+  "setup": "1 lecturer and 8 synthetic students on the local copy, mock AI, through the API the phones use",
+  "attendance": {
+    "checkedIn": 8,
+    "present": 8,
+    "flaggedByLocation": 1
+  },
+  "lost": {
+    "lost": 3,
+    "present": 8,
+    "ratio": 0.375,
+    "windowSec": 120
+  },
+  "questions": {
+    "posts": 2,
+    "anonymous": 1,
+    "topVotes": 5,
+    "answered": 1
+  },
+  "poll": {
+    "votes": 8,
+    "counts": [
+      5,
+      2,
+      1,
+      0
+    ],
+    "correctShare": 63
+  },
+  "feedback": {
+    "responses": 5,
+    "counts": {
+      "clear": 3,
+      "too_fast": 1,
+      "too_slow": 0,
+      "unclear": 1
+    }
+  },
+  "export": {
+    "csvRows": 8
+  }
+}

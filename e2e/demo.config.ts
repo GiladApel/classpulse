@@ -9,6 +9,7 @@ process.env.DEMO_VIDEO ??= fileURLToPath(new URL('../demo-video', import.meta.ur
 export default defineConfig({
   ...base,
   testDir: './demo',
+  testMatch: 'demo-recording.spec.ts',
   testIgnore: undefined,
   retries: 0,
   reporter: [['list']],
