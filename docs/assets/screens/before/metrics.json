@@ -1,0 +1,11 @@
+{
+  "measured": "2026-12-09",
+  "jsKB": 528.18,
+  "jsGzipKB": 156.84,
+  "cssKB": 34.1,
+  "jsChunks": 1,
+  "browserDialogs": 9,
+  "silentCatches": 31,
+  "colourFamilies": ["amber", "emerald", "indigo", "orange", "red", "rose", "sky", "slate"],
+  "axeSeriousNodes": 15
+}

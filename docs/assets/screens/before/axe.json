@@ -1,0 +1,24 @@
+{
+  "01-lecturer-home": {
+    "serious: color-contrast": 1
+  },
+  "02-student-home": {
+    "serious: color-contrast": 4
+  },
+  "03-student-live": {
+    "serious: color-contrast": 2
+  },
+  "04-student-checked-in": {},
+  "05-lecturer-attendance": {},
+  "06-lecturer-questions": {
+    "serious: color-contrast": 2
+  },
+  "07-projector-qr": {
+    "serious: color-contrast": 1
+  },
+  "08-student-poll": {
+    "serious: color-contrast": 2
+  },
+  "09-projector-poll": {},
+  "10-course-hub": {}
+}
