@@ -12,7 +12,29 @@ ClassPulse is a working, deployed web app for in-person lectures, used from stud
 - **Homework:** a hidden AI rubric, two feedback checks without answers, one hand-in graded as a draft for the lecturer, copy detection.
 - **Courses:** admins, rosters by email, weekly timetable, live lessons on the home screen.
 
-**Quality, measured:** 211 unit and HTTP tests, 31 integration tests against a real PocketBase, 11 browser scenarios on Chromium and WebKit, all in CI on every push; ≥ 98 % line coverage on the domain packages; 75 requirements traced, 71 by automated tests, 4 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
+**Quality, measured:** 211 unit and HTTP tests and 19 web component tests, 31 integration tests against a real PocketBase, 12 browser scenarios on Chromium and WebKit (one of them an accessibility check), all in CI on every push; ≥ 98 % line coverage on the domain packages; 75 requirements traced, 71 by automated tests, 4 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
+
+### The UI redesign (M16)
+After M15 the screens worked but each one styled itself. M16 rebuilt them on one small design system ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)) after studying how Slido, Wooclap, Mentimeter, Poll Everywhere, Kahoot and GOV.UK keep the same jobs simple. Measured with the same script before and after ([`e2e/screens/capture.spec.ts`](../e2e/screens/capture.spec.ts)):
+
+| Measure | Before (M15) | After (M16) |
+|---------|--------------|-------------|
+| Serious accessibility violations (axe-core, 10 main screens) | 15 on 6 screens | **0** |
+| JavaScript a student's phone downloads first (gzipped) | 157 KB (the whole app, lecturer screens included) | **140 KB** (lecturer screens load on first use; budget 150 KB in CI) |
+| Colour families in the UI | 8 | **4** (zinc, and green/amber/red for status only) |
+| Browser `confirm`/`prompt` dialogs | 9 | **0** (the app's own dialog) |
+| Errors swallowed silently | 31 | **0** |
+| Emoji used as icons | ~56 | **0** (lucide icons with labels) |
+| Web component tests | 0 | **19** |
+
+| Screen | Before | After |
+|--------|--------|-------|
+| Lecturer: attendance | [before](assets/screens/before/05-lecturer-attendance.png) | [after](assets/screens/after/05-lecturer-attendance.png) |
+| Student: live lesson | [before](assets/screens/before/03-student-live.png) | [after](assets/screens/after/03-student-live.png) |
+| Projector: poll | [before](assets/screens/before/09-projector-poll.png) | [after](assets/screens/after/09-projector-poll.png) |
+| Lecturer: questions and polls | [before](assets/screens/before/06-lecturer-questions.png) | [after](assets/screens/after/06-lecturer-questions.png) |
+
+The redesign also fixed two bugs found on the way: the projector glued the poll timer to the next word ("1:53הצבעות"), and the login page still asked students for an ID number after M15 had moved identity to email.
 
 ## 2. Plan vs. actual
 
@@ -30,7 +52,7 @@ ClassPulse is a working, deployed web app for in-person lectures, used from stud
 | D-10 Demo | Every step maps to a requirement; backup video | [Demo plan](10-demo-plan.md) ready | After the demo |
 | D-11 Conclusion | Results, plan vs. actual, retrospective | This document | After the demo |
 
-**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted.
+**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted. M16, the UI redesign with its accessibility and size checks, followed on 9 December.
 
 ## 3. Demo results
 *To be filled in after the demo:* what worked live, timings against the plan, how many students checked in, what failed and how plan B worked, the lecturer's questions.
@@ -39,6 +61,7 @@ ClassPulse is a working, deployed web app for in-person lectures, used from stud
 
 | Keep | Stop | Start |
 |------|------|-------|
+| Measuring a change before and after with the same script (the UI audit) | Styling each screen on its own | An accessibility check and a bundle budget in CI from the first screen |
 | Measuring before deciding: two spikes overturned the first plan (T8 model, T9 embeddings) | Writing documents after the code; they drifted (a documented offline queue and a planned provider that never existed had to be removed) | Generating what can be generated (the traceability matrix) and checking it in CI |
 | Small commits, each with its tests | Large milestone commits (M1–M7 landed as one commit each) | Running the field tests early, on real phones, not just before the demo |
 | A fake for every port, so 211 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |
