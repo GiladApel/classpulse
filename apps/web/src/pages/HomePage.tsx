@@ -39,9 +39,11 @@ function StudentHome({ user }: { user: UserRecord }) {
         </p>
       )}
 
-      <Section title="מערכת השעות שלי">
-        <Timetable slots={slots} courseById={courseById} liveCourses={new Set(live.map((s) => s.course))} linkFor={(id) => `/course/${id}`} />
-      </Section>
+      {slots.length > 0 && (
+        <Section title="מערכת השעות שלי">
+          <Timetable slots={slots} courseById={courseById} liveCourses={new Set(live.map((s) => s.course))} linkFor={(id) => `/course/${id}`} />
+        </Section>
+      )}
 
       <Section title="הקורסים שלי">
         {!loaded ? (

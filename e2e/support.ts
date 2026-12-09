@@ -98,10 +98,13 @@ export async function phone(browser: Browser, who: Person, i: number, geolocatio
   return login(context, who.email);
 }
 
-/** Starts a session from the lecturer home form and returns its id (the page ends on the dashboard). */
+/** Starts a session with settings from the lecturer home (the course row's menu) and returns its id. */
 export async function startSession(page: Page, mode: 'lenient' | 'strict' = 'lenient'): Promise<string> {
-  await page.locator('select[name=geofenceMode]').selectOption(mode);
-  await page.getByRole('button', { name: 'התחלת שיעור' }).click();
+  await page.getByRole('button', { name: /^עוד עבור / }).first().click();
+  await page.getByRole('menuitem', { name: 'התחלה עם הגדרות…' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('select[name=geofenceMode]').selectOption(mode);
+  await dialog.getByRole('button', { name: 'התחלת שיעור' }).click();
   await page.waitForURL(/\/lesson\/\w+/);
   return lessonId(page);
 }

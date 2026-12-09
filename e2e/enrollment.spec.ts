@@ -21,9 +21,10 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   // Omer creates his course, uploads the roster (Yael only) and sets a meeting for today.
   const lp = await lecturerPage(browser, omer);
   await expect(lp.getByText('עוד אין לך קורסים')).toBeVisible();
+  await lp.getByRole('button', { name: 'קורס חדש' }).click();
   await lp.getByLabel('קוד קורס').fill('OOP');
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים');
-  await lp.getByRole('button', { name: 'קורס חדש' }).click();
+  await lp.getByRole('dialog').getByRole('button', { name: 'יצירה' }).click();
   await expect(lp.getByRole('tab', { name: 'סטודנטים' })).toHaveAttribute('aria-selected', 'true');
   await lp.getByLabel('העלאת קובץ Excel או CSV').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
   await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();
