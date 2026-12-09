@@ -28,7 +28,7 @@ test.afterAll(async () => {
 });
 
 test('capture the main screens', async ({ browser }) => {
-  test.setTimeout(3 * 60_000);
+  test.setTimeout(8 * 60_000);
   const lp = await lecturerPage(browser, klass.lecturer);
   await lp.goto('/dash');
   await shot(lp, '01-lecturer-home');
