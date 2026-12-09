@@ -2,7 +2,7 @@ import type { RecordModel } from 'pocketbase';
 import { type FeedScope, feedFilter } from '../lib/feed';
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../lib/api';
-import { pb, useQuestionsPaused } from '../lib/pb';
+import { pb } from '../lib/pb';
 import { type PollRecord, type PostRecord, tally, useLiveRecords } from '../lib/useLiveRecords';
 import PollBars from './PollBars';
 import PollTimer from './PollTimer';
@@ -27,7 +27,7 @@ interface Theme {
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'שגיאה');
 
-export default function EngagementPanel({ sessionId, active }: { sessionId: string; active: boolean }) {
+export default function EngagementPanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-4">
@@ -35,7 +35,7 @@ export default function EngagementPanel({ sessionId, active }: { sessionId: stri
         <PollManager sessionId={sessionId} active={active} />
       </div>
       <div className="flex flex-col gap-4">
-        {active && <QuestionsSwitch sessionId={sessionId} />}
+        {active && <QuestionsSwitch sessionId={sessionId} paused={paused} />}
         <FeedBoard scope={{ sessionId }} />
       </div>
     </div>
@@ -43,8 +43,7 @@ export default function EngagementPanel({ sessionId, active }: { sessionId: stri
 }
 
 /** Some lecturers want phones down during class: students then ask after it, in the course forum or the lecture comments. */
-function QuestionsSwitch({ sessionId }: { sessionId: string }) {
-  const paused = useQuestionsPaused(sessionId);
+function QuestionsSwitch({ sessionId, paused }: { sessionId: string; paused: boolean }) {
   const [error, setError] = useState('');
   const toggle = () => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }).catch((e) => setError(message(e)));
   return (

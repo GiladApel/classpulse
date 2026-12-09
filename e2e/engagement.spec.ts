@@ -22,7 +22,7 @@ test('5b · "I\'m lost" with an optional note: the note lands in the feed anonym
   await expect(sp.getByLabel('רוצים לכתוב מה לא ברור?')).toBeHidden();
 
   // The lecturer sees the note in the feed, and nothing in it names the student.
-  await openTab(lp, 'פורום');
+  await openTab(lp, 'שאלות וסקרים');
   const post = lp.locator('li', { hasText: note });
   await expect(post).toBeVisible({ timeout: 5_000 });
   await expect(post).not.toContainText(klass.students[0].name);

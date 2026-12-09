@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession } from './support';
+import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession, endLesson } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
@@ -21,9 +21,8 @@ test('comments appear on open phones when the lecture ends; a member who missed 
   }
   await expect(phones[0].getByRole('button', { name: '🤯 הלכתי לאיבוד' })).toBeVisible();
 
-  lp.once('dialog', (d) => d.accept());
-  await lp.getByRole('button', { name: 'סיום שיעור' }).click();
-  await openTab(lp, 'פורום');
+  await endLesson(lp);
+  await openTab(lp, 'שאלות וסקרים');
 
   // No reload: the phones learn about the end through realtime.
   for (const p of phones) {

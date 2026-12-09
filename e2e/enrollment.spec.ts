@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkIn, lecturerPage, lessonId, makeClass, openTab, phone, qrToken } from './support';
+import { checkIn, lecturerPage, lessonId, makeClass, openTab, phone, qrToken, endLesson } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
@@ -68,8 +68,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(lp.getByRole('button', { name: 'לא ברשימה · הוספה' })).toHaveCount(0);
 
   // After the lesson the lecturer adds a review question; Yael reads it in the materials tab.
-  lp.once('dialog', (d) => d.accept());
-  await lp.getByRole('button', { name: 'סיום שיעור' }).click();
+  await endLesson(lp);
   await openTab(lp, 'חומרים');
   await lp.getByLabel('שאלה לתרגול').fill('מה ההבדל בין מחלקה לאובייקט?');
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();

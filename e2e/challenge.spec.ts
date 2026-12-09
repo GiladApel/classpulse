@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { createRequire } from 'node:module';
-import { checkIn, lecturerPage, makeClass, phone, qrToken, startSession } from './support';
+import { checkIn, lecturerPage, makeClass, phone, qrToken, startSession, endLesson } from './support';
 
 const sharp = createRequire(new URL('../apps/api/package.json', import.meta.url))('sharp');
 
@@ -28,8 +28,7 @@ test('4c · after-class check: the lecturer starts it after the lesson ended; a 
   const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#d9d2c3' } }).jpeg().toBuffer();
   await lp.getByLabel('📷 צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
   await expect(lp.getByAltText('תמונת הכיתה', { exact: true })).toBeVisible({ timeout: 20_000 });
-  lp.once('dialog', (d) => d.accept());
-  await lp.getByRole('button', { name: 'סיום שיעור' }).click();
+  await endLesson(lp);
   await expect(lp.getByText('הסתיים', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   await lp.getByRole('button', { name: 'בדיקה אחרי השיעור (24 שעות)' }).click();

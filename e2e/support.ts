@@ -108,6 +108,12 @@ export async function startSession(page: Page, mode: 'lenient' | 'strict' = 'len
 
 export const lessonId = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
 
+/** Ends the lesson from its page: the button, then the confirmation dialog. */
+export async function endLesson(page: Page) {
+  await page.getByRole('button', { name: 'סיום שיעור' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'סיום השיעור' }).click();
+}
+
 /** The lesson and course pages keep their content in tabs. */
 export const openTab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
 

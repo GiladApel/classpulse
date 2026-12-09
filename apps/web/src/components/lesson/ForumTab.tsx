@@ -1,3 +1,4 @@
+import { ArrowLeft, ScanLine } from '../../lib/icons';
 import { Link } from 'react-router';
 import { pb } from '../../lib/pb';
 import { type PollRecord, useLiveRecords } from '../../lib/useLiveRecords';
@@ -5,13 +6,15 @@ import EngagementPanel from '../EngagementPanel';
 import FeedbackCard, { FeedbackResults } from '../FeedbackCard';
 import PollBars from '../PollBars';
 import StudentLivePanel, { Feed } from '../StudentLivePanel';
-import { Button, Card } from '../ui';
+import { Button, Card, FLIP } from '../ui';
 
 interface Props {
   sessionId: string;
   courseId: string;
   lecturer: boolean;
   live: boolean;
+  /** The lecturer asked students to hold their questions until after class. */
+  paused: boolean;
   /** The student has a (not removed) attendance record for this lesson. */
   attended: boolean;
   goToAttendance: () => void;
@@ -22,12 +25,12 @@ interface Props {
  * live; afterwards the questions with their answers, poll results and feedback, read-only: new questions go to the
  * course forum. Attendance alone still needs the QR in the room.
  */
-export default function ForumTab({ sessionId, courseId, lecturer, live, attended, goToAttendance }: Props) {
+export default function ForumTab({ sessionId, courseId, lecturer, live, paused, attended, goToAttendance }: Props) {
   if (lecturer)
     return (
       <>
         {!live && <FeedbackResults sessionId={sessionId} />}
-        <EngagementPanel sessionId={sessionId} active={live} />
+        <EngagementPanel sessionId={sessionId} active={live} paused={paused} />
       </>
     );
 
@@ -35,14 +38,17 @@ export default function ForumTab({ sessionId, courseId, lecturer, live, attended
     return (
       <>
         {!attended && (
-          <Card className="flex flex-wrap items-center justify-between gap-3 border-s-4 border-indigo-300 py-3">
-            <p className="text-sm">אפשר לשאול ולהצביע גם מהבית. בכיתה? סמנו נוכחות בסריקת הקוד שעל הלוח.</p>
-            <Button variant="ghost" onClick={goToAttendance} className="text-sm">
+          <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <p className="flex items-center gap-2 text-sm">
+              <ScanLine aria-hidden className="size-5 shrink-0 text-zinc-500" />
+              אפשר לשאול ולהצביע גם מהבית. בכיתה? סמנו נוכחות בסריקת הקוד שעל הלוח.
+            </p>
+            <Button variant="secondary" size="sm" onClick={goToAttendance}>
               לנוכחות
             </Button>
           </Card>
         )}
-        <StudentLivePanel sessionId={sessionId} active />
+        <StudentLivePanel sessionId={sessionId} active paused={paused} />
       </>
     );
 
@@ -51,8 +57,9 @@ export default function ForumTab({ sessionId, courseId, lecturer, live, attended
       <FeedbackCard sessionId={sessionId} ended />
       <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
         <p className="text-sm">השיעור הסתיים. יש שאלה? שאלו בפורום של הקורס. הערה על השיעור עצמו אפשר להשאיר כאן עד שבוע אחריו.</p>
-        <Link to={`/course/${courseId}?tab=forum`} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <Link to={`/course/${courseId}?tab=forum`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 font-medium text-white hover:bg-accent-hover">
           לפורום הקורס
+          <ArrowLeft aria-hidden className={`size-4 ${FLIP}`} />
         </Link>
       </Card>
       <ClosedPolls sessionId={sessionId} />

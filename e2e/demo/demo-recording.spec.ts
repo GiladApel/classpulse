@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession } from '../support';
+import { checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession, endLesson } from '../support';
 
 // The backup demo video (docs/10-demo-plan.md §4): the demo timeline played by a lecturer window and two phones on the
 // mock AI. Run with `npm run demo:video`; one .webm per window lands in demo-video/ (not committed).
@@ -75,7 +75,7 @@ test('demo: check-in, anti-fraud, I am lost, a poll from a slide, the end of the
   await dana.getByLabel('רוצים לכתוב מה לא ברור?').fill('לא הבנתי את ההבדל בין Strategy ל-State');
   await pause(dana, 3000);
   await dana.getByRole('button', { name: 'שליחה כשאלה אנונימית' }).click();
-  await openTab(lp, 'פורום');
+  await openTab(lp, 'שאלות וסקרים');
   await expect(lp.getByText('לא הבנתי את ההבדל בין Strategy ל-State')).toBeVisible({ timeout: 10_000 });
   await pause(lp, 4000);
 
@@ -94,8 +94,7 @@ test('demo: check-in, anti-fraud, I am lost, a poll from a slide, the end of the
 
   // 5. End of the lecture: the phones offer the anonymous comment.
   step('5 · End of the lecture: the phones offer an anonymous comment');
-  lp.once('dialog', (d) => d.accept());
-  await lp.getByRole('button', { name: 'סיום שיעור' }).click();
+  await endLesson(lp);
   await expect(dana.getByText('איך היה השיעור?')).toBeVisible({ timeout: 10_000 });
   await pause(dana, 4500);
 });

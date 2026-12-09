@@ -66,7 +66,7 @@ test('capture the main screens', async ({ browser }) => {
   await lp.goto(`/lesson/${sessionId}`);
   await expect(lp.getByText('אבי לוי').first()).toBeVisible({ timeout: 15_000 });
   await shot(lp, '05-lecturer-attendance');
-  await openTab(lp, 'פורום');
+  await openTab(lp, 'שאלות וסקרים');
   await shot(lp, '06-lecturer-questions');
 
   await lp.goto(`/projector/${sessionId}`);

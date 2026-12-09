@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed';
 import { api, ApiError } from '../lib/api';
-import { pb, useQuestionsPaused } from '../lib/pb';
+import { pb } from '../lib/pb';
 import { useCountdown } from '../lib/useChallenge';
 import { currentPoll, type PollRecord, type PostRecord, useLiveRecords, useTick } from '../lib/useLiveRecords';
 import FeedbackCard from './FeedbackCard';
@@ -11,8 +11,7 @@ import { Button, Card, ErrorText, inputClass } from './ui';
 
 const message = (e: unknown) => (e instanceof ApiError && e.status < 500 ? e.message : 'שגיאת רשת — נסו שוב');
 
-export default function StudentLivePanel({ sessionId, active }: { sessionId: string; active: boolean }) {
-  const paused = useQuestionsPaused(sessionId);
+export default function StudentLivePanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   return (
     <div className="flex w-full flex-col gap-4 text-start">
       <FeedbackCard sessionId={sessionId} ended={!active} />

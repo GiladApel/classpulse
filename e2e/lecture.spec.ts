@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession } from './support';
+import { checkIn, lecturerPage, makeClass, openTab, phone, qrToken, startSession, endLesson } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
@@ -22,7 +22,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await sp.getByRole('button', { name: 'שליחה', exact: true }).click();
 
   // Live poll from a slide (camera or gallery): the AI drafts 3 and the lecturer opens one.
-  await openTab(lp, 'פורום');
+  await openTab(lp, 'שאלות וסקרים');
   await lp.getByLabel('🖼️ העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   await lp.getByRole('button', { name: /איזה תבנית עיצוב/ }).click();
   // It closes by itself after the chosen time (2 minutes by default); everyone sees the countdown.
@@ -43,8 +43,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await expect(sp.getByText('מה הכי קשה עד עכשיו?')).toBeVisible();
   await expect(sp.getByRole('button', { name: 'State' })).toBeVisible();
 
-  lp.once('dialog', (d) => d.accept());
-  await lp.getByRole('button', { name: 'סיום שיעור' }).click();
+  await endLesson(lp);
   await expect(lp.getByText('הסתיים', { exact: true })).toBeVisible();
 
   // After the end: a written answer, a practice question and a link.
@@ -80,7 +79,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await expect(ip.getByText('הסבירו מה תפקידו של ה-Subject בתבנית Observer')).toHaveCount(0); // unticked
   await expect(ip.getByRole('button', { name: /slides\.pdf/ })).toBeVisible();
 
-  await openTab(ip, 'פורום');
+  await openTab(ip, 'שאלות וסקרים');
   await expect(ip.getByText('Strategy בוחר אלגוריתם; State משנה התנהגות לפי מצב.')).toBeVisible();
   // The lesson is over, so its forum is read-only; he asks in the course forum, and the lecturer answers there.
   await expect(ip.getByPlaceholder('שאלה, הערה או הצעה למרצה…')).toHaveCount(0);
