@@ -32,6 +32,8 @@ jobs:
         run: npm test -w apps/web
       - name: Build
         run: npm run build
+      - name: First-load JavaScript budget (NFR-10)
+        run: npm run budget
       - name: Traceability (every Must requirement has a test case; referenced tests exist)
         run: npm run trace -- --check
 
