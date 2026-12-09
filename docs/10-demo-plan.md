@@ -51,7 +51,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | The AI service is slow or out of quota | Switch the server to the mock provider (one setting, ~5 s); headcount and drafts become fixed (NFR-08) |
 | A phone cannot check in | Manual approval on the attendance tab |
 | The classroom network blocks the site | Students use mobile data; the laptop uses the hotspot |
-| The server is down | Play the backup video `demo-video/classpulse-demo.mp4` (68 s, 1080p): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, with the lecturer and two phones side by side and a caption per step, joined by `e2e/demo/compose.mjs` |
+| The server is down | Play the backup video [`assets/demo/classpulse-demo.mp4`](assets/demo/classpulse-demo.mp4) (2:23, 1080p, in the repository, plays offline): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, the lecturer and two phones side by side, a caption per step and the measured numbers at the end, joined by `e2e/demo/compose.mjs` |
 
 ## 5. Rehearsal: a local run with synthetic students
 `npm run demo:run` ([`e2e/demo/demo-run.spec.ts`](../e2e/demo/demo-run.spec.ts)) plays the timeline on the local copy with 1 lecturer and 8 synthetic students, through the same API the phones use, on the mock AI. Every number is counted back from the system ([`assets/demo-run.json`](assets/demo-run.json), 2026-12-09):
