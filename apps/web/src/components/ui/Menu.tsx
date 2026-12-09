@@ -1,4 +1,4 @@
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { ChevronDown, type LucideIcon } from '../../lib/icons';
 import { useId, useRef } from 'react';
 import { Button, IconButton, type Variant } from './Button';
 

@@ -1,4 +1,4 @@
-import { Loader2, type LucideIcon } from 'lucide-react';
+import { Loader2, type LucideIcon } from '../../lib/icons';
 import type { ComponentPropsWithRef } from 'react';
 
 export type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';

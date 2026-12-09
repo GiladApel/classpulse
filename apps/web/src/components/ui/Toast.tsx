@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck } from '../../lib/icons';
 import { createContext, type ReactNode, useCallback, useContext, useState } from 'react';
 
 interface Toast {

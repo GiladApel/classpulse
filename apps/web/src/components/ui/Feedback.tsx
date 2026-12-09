@@ -1,4 +1,4 @@
-import { CircleAlert, Loader2, type LucideIcon } from 'lucide-react';
+import { CircleAlert, Loader2, type LucideIcon } from '../../lib/icons';
 import type { ReactNode } from 'react';
 
 /** An inline error; `onRetry` adds a "try again" link. Renders nothing without a message. */

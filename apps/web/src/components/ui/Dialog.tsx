@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../../lib/icons';
 import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Button, IconButton } from './Button';
 import { Field, inputClass } from './Form';

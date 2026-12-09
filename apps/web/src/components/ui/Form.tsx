@@ -1,4 +1,4 @@
-import { Loader2, type LucideIcon, Upload } from 'lucide-react';
+import { Loader2, type LucideIcon, Upload } from '../../lib/icons';
 import { type ReactNode, useId } from 'react';
 import type { Variant } from './Button';
 

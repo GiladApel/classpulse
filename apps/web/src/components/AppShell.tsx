@@ -1,4 +1,4 @@
-import { ArrowLeft, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowLeft, LogOut, ShieldCheck, UserRound } from '../lib/icons';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { pb, useUser } from '../lib/pb';
