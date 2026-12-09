@@ -1,17 +1,16 @@
-import { CircleCheck, MonitorPlay, TriangleAlert, X } from '../lib/icons';
+import { MonitorPlay } from '../lib/icons';
 import type { RecordModel } from 'pocketbase';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { lazy, type ReactNode, Suspense } from 'react';
+import { Link, useParams } from 'react-router';
 import AppShell from '../components/AppShell';
 import ChallengeOverlay from '../components/ChallengeOverlay';
 import HomeworkBadge from '../components/HomeworkBadge';
-import AttendanceTab from '../components/lesson/AttendanceTab';
 import ForumTab from '../components/lesson/ForumTab';
 import MaterialsTab from '../components/lesson/MaterialsTab';
 import StudentAssignments from '../components/StudentAssignments';
-import { Badge, Button, ErrorText, IconButton, LiveDot, PageHeader, Skeleton, type TabItem, TabPanel, Tabs, useConfirm } from '../components/ui';
+import { Badge, Button, ErrorText, LiveDot, PageHeader, Skeleton, type TabItem, TabPanel, Tabs, useConfirm } from '../components/ui';
 import { api } from '../lib/api';
-import { formatTime, parseDate } from '../lib/device';
+import { parseDate } from '../lib/device';
 import { useLessonHomework } from '../lib/lessonHomework';
 import { pb, useUser } from '../lib/pb';
 import { useAction } from '../lib/useAction';
@@ -19,18 +18,14 @@ import { useLiveRecords } from '../lib/useLiveRecords';
 import { useSession } from '../lib/useSession';
 import { useTab } from '../lib/useTab';
 
-// Lecturer-only, so students never download it.
+// Lecturer-only, so students never download them.
 const AssignmentManager = lazy(() => import('../components/AssignmentManager'));
+const LecturerAttendance = lazy(() => import('../components/lesson/LecturerAttendance'));
 
-const TABS = ['attendance', 'forum', 'materials', 'homework'] as const;
-export type LessonTab = (typeof TABS)[number];
-
-/** Passed by the QR check-in page so the lesson opens with a confirmation. */
-export interface CheckInBanner {
-  already: boolean;
-  at: string;
-  geoFlag: boolean;
-}
+// The student's attendance is a line on top of the "lesson" tab, so a phone shows three tabs that fit.
+const LECTURER_TABS = ['attendance', 'forum', 'materials', 'homework'] as const;
+const STUDENT_TABS = ['lesson', 'materials', 'homework'] as const;
+export type LessonTab = (typeof LECTURER_TABS)[number] | (typeof STUDENT_TABS)[number];
 
 export interface MyRecord extends RecordModel {
   method: 'qr' | 'manual';
@@ -40,14 +35,13 @@ export interface MyRecord extends RecordModel {
 }
 
 /**
- * Everything about one lesson, live or past, for the lecturer and the students, in tabs:
- * attendance, questions and polls, materials and homework.
+ * Everything about one lesson, live or past, in tabs. Lecturer: attendance, questions and polls, materials, homework.
+ * Student: the lesson (attendance, poll, "I'm lost", questions), materials, homework.
  */
 export default function LessonPage() {
   const { id = '' } = useParams();
   const user = useUser()!;
   const { session, course, live, questionsPaused, error: loadError } = useSession(id);
-  const [banner, setBanner] = useState<CheckInBanner | undefined>((useLocation().state as { checkIn?: CheckInBanner } | null)?.checkIn);
   const lecturer = !!course && course.lecturer === user.id;
   const mine = useLiveRecords<MyRecord>('attendance_records', pb.filter('session = {:s} && student = {:u}', { s: id, u: user.id }), '', !lecturer && !!session);
   const record = mine.find((r) => r.status !== 'removed');
@@ -55,26 +49,31 @@ export default function LessonPage() {
   const confirm = useConfirm();
   const { run, busy, error } = useAction();
 
-  const fallback: LessonTab = lecturer ? 'attendance' : live ? 'forum' : 'materials';
-  const [tab, setTab] = useTab<LessonTab>(TABS, fallback);
+  const fallback: LessonTab = lecturer ? 'attendance' : live ? 'lesson' : 'materials';
+  const [tab, setTab] = useTab<LessonTab>(lecturer ? LECTURER_TABS : STUDENT_TABS, fallback);
 
   const end = async () => {
     const ok = await confirm({ title: 'לסיים את השיעור?', body: 'אחרי הסיום אי אפשר לסמן נוכחות נוספת.', confirmLabel: 'סיום השיעור', danger: true });
     if (ok) await run(() => api.post(`/sessions/${id}/end`));
   };
 
+  const liveDot = live ? <LiveDot /> : undefined;
   const tabs: TabItem<LessonTab>[] = [
-    { id: 'attendance', label: 'נוכחות' },
-    { id: 'forum', label: 'שאלות וסקרים', badge: live ? <LiveDot /> : undefined },
+    ...(lecturer
+      ? [
+          { id: 'attendance' as const, label: 'נוכחות' },
+          { id: 'forum' as const, label: 'שאלות וסקרים', badge: liveDot },
+        ]
+      : [{ id: 'lesson' as const, label: 'שיעור', badge: liveDot }]),
     { id: 'materials', label: 'חומרים' },
     { id: 'homework', label: 'שיעורי בית' },
   ];
 
+  const forum = course && <ForumTab sessionId={id} courseId={course.id} lecturer={lecturer} live={live} paused={questionsPaused} record={record} />;
   const panels: Record<LessonTab, ReactNode> = {
-    attendance: course && <AttendanceTab sessionId={id} courseId={course.id} lecturer={lecturer} active={live} record={record} />,
-    forum: course && (
-      <ForumTab sessionId={id} courseId={course.id} lecturer={lecturer} live={live} paused={questionsPaused} attended={!!record} goToAttendance={() => setTab('attendance')} />
-    ),
+    attendance: course && <LecturerAttendance sessionId={id} courseId={course.id} active={live} />,
+    forum,
+    lesson: forum,
     materials: <MaterialsTab sessionId={id} lecturer={lecturer} />,
     homework: course && (lecturer ? <AssignmentManager courseId={course.id} sessionId={id} /> : <StudentAssignments courseId={course.id} sessionId={id} />),
   };
@@ -126,21 +125,6 @@ export default function LessonPage() {
         !loadError && <Skeleton lines={2} className="py-2" />
       )}
       <ErrorText>{loadError || error}</ErrorText>
-      {banner && (
-        <div role="status" className="flex items-start gap-3 rounded-2xl border border-ok-line bg-ok-soft p-3 text-ok">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <div className="flex-1">
-            <b>{banner.already ? 'כבר נרשמת' : 'הנוכחות נרשמה'}</b> · <span className="tabular-nums">{formatTime(banner.at)}</span>
-            {banner.geoFlag && (
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-warn">
-                <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                לא הצלחנו לאמת שאתם בכיתה לפי המיקום. המרצה יראה סימון ליד השם.
-              </p>
-            )}
-          </div>
-          <IconButton icon={X} label="סגירה" onClick={() => setBanner(undefined)} className="-m-2 text-ok hover:bg-ok-line/40" />
-        </div>
-      )}
       {/* A live check pops up over any tab; an after-class check is a card at the top of the lesson. */}
       {!lecturer && record && <ChallengeOverlay sessionId={id} />}
       {session && (

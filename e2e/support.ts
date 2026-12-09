@@ -114,8 +114,11 @@ export async function endLesson(page: Page) {
   await page.getByRole('dialog').getByRole('button', { name: 'סיום השיעור' }).click();
 }
 
-/** The lesson and course pages keep their content in tabs. */
-export const openTab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
+/**
+ * The lesson and course pages keep their content in tabs. The name may be followed by a badge ("שיעור" + live dot)
+ * but not by more letters ("שיעורי בית").
+ */
+export const openTab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}(?!\\S)`) }).click();
 
 /** The token the projector would show right now. */
 export const qrToken = (lecturer: Page, sessionId: string): Promise<string> =>

@@ -1,4 +1,5 @@
-import { ArrowLeft, ScanLine } from '../../lib/icons';
+import { ArrowLeft } from '../../lib/icons';
+import type { MyRecord } from '../../pages/LessonPage';
 import { Link } from 'react-router';
 import { pb } from '../../lib/pb';
 import { type PollRecord, useLiveRecords } from '../../lib/useLiveRecords';
@@ -7,7 +8,8 @@ import FeedbackCard from '../FeedbackCard';
 import PollBars from '../PollBars';
 import { Feed } from '../Feed';
 import StudentLivePanel from '../StudentLivePanel';
-import { Button, Card, FLIP } from '../ui';
+import { Card, FLIP } from '../ui';
+import AttendanceStatus from './AttendanceStatus';
 
 // Lecturer-only, so students never download them.
 const EngagementPanel = lazy(() => import('../EngagementPanel'));
@@ -20,17 +22,17 @@ interface Props {
   live: boolean;
   /** The lecturer asked students to hold their questions until after class. */
   paused: boolean;
-  /** The student has a (not removed) attendance record for this lesson. */
-  attended: boolean;
-  goToAttendance: () => void;
+  /** The student's (not removed) attendance record for this lesson. */
+  record?: MyRecord;
 }
 
 /**
- * The class conversation, open to everyone in the course, in the room or at home: questions, polls and "I'm lost" while
- * live; afterwards the questions with their answers, poll results and feedback, read-only: new questions go to the
- * course forum. Attendance alone still needs the QR in the room.
+ * Lecturer: the "questions and polls" tab. Student: the "lesson" tab, with their attendance on top, then the class
+ * conversation, open to everyone in the course, in the room or at home: questions, polls and "I'm lost" while live;
+ * afterwards the questions with their answers, poll results and feedback, read-only: new questions go to the course
+ * forum. Attendance alone still needs the QR in the room.
  */
-export default function ForumTab({ sessionId, courseId, lecturer, live, paused, attended, goToAttendance }: Props) {
+export default function ForumTab({ sessionId, courseId, lecturer, live, paused, record }: Props) {
   if (lecturer)
     return (
       <>
@@ -42,23 +44,14 @@ export default function ForumTab({ sessionId, courseId, lecturer, live, paused, 
   if (live)
     return (
       <>
-        {!attended && (
-          <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <p className="flex items-center gap-2 text-sm">
-              <ScanLine aria-hidden className="size-5 shrink-0 text-zinc-500" />
-              אפשר לשאול ולהצביע גם מהבית. בכיתה? סמנו נוכחות בסריקת הקוד שעל הלוח.
-            </p>
-            <Button variant="secondary" size="sm" onClick={goToAttendance}>
-              לנוכחות
-            </Button>
-          </Card>
-        )}
+        <AttendanceStatus live record={record} />
         <StudentLivePanel sessionId={sessionId} active paused={paused} />
       </>
     );
 
   return (
     <>
+      <AttendanceStatus live={false} record={record} />
       <FeedbackCard sessionId={sessionId} ended />
       <Card className="flex flex-wrap items-center justify-between gap-3 py-3">
         <p className="text-sm">השיעור הסתיים. יש שאלה? שאלו בפורום של הקורס. הערה על השיעור עצמו אפשר להשאיר כאן עד שבוע אחריו.</p>

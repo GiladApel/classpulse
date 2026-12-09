@@ -53,7 +53,7 @@ test('comments appear on open phones when the lecture ends; a member who missed 
 
   // The member who missed the lecture opens it later and leaves a comment.
   const np = await phone(browser, absent, 3);
-  await np.goto(`/lesson/${sessionId}?tab=forum`);
+  await np.goto(`/lesson/${sessionId}?tab=lesson`);
   await expect(np.getByText('איך היה השיעור?')).toBeVisible({ timeout: 10_000 });
   await send(np, 'החומר לא היה ברור', 'צפיתי בהקלטה, חסרה דוגמה');
   await lp.getByRole('button', { name: 'רענון' }).click();

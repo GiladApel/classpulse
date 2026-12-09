@@ -10,7 +10,7 @@ export interface TabItem<T extends string> {
 const tabId = (id: string) => `tab-${id}`;
 const panelId = (id: string) => `panel-${id}`;
 
-/** One row of tabs under the page title; scrolls sideways on a phone. Arrow keys move between tabs (WAI-ARIA tabs). */
+/** One row of tabs under the page title; on a phone they share the width (a last resort: the row scrolls sideways). Arrow keys move between tabs (WAI-ARIA tabs). */
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: TabItem<T>[]; value: T; onChange: (id: T) => void; label?: string }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -38,7 +38,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
             aria-controls={panelId(t.id)}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
-            className={`-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-4 font-medium transition-colors ${
+            className={`-mb-px flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 border-b-2 px-2 font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-4 ${
               on ? 'border-accent text-zinc-950' : 'border-transparent text-zinc-600 hover:text-zinc-950'
             }`}
           >

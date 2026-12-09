@@ -79,7 +79,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await expect(ip.getByText('הסבירו מה תפקידו של ה-Subject בתבנית Observer')).toHaveCount(0); // unticked
   await expect(ip.getByRole('button', { name: /slides\.pdf/ })).toBeVisible();
 
-  await openTab(ip, 'שאלות וסקרים');
+  await openTab(ip, 'שיעור');
   await expect(ip.getByText('Strategy בוחר אלגוריתם; State משנה התנהגות לפי מצב.')).toBeVisible();
   // The lesson is over, so its forum is read-only; he asks in the course forum, and the lecturer answers there.
   await expect(ip.getByPlaceholder('שאלה, הערה או הצעה למרצה…')).toHaveCount(0);
