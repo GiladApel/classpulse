@@ -37,7 +37,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByLabel('שאלה', { exact: true }).fill('מה הכי קשה עד עכשיו?');
   await lp.getByLabel('תשובה 1', { exact: true }).fill('Strategy');
   await lp.getByLabel('תשובה 2', { exact: true }).fill('Observer');
-  await lp.getByRole('button', { name: '+ הוספת תשובה' }).click();
+  await lp.getByRole('button', { name: 'הוספת תשובה' }).click();
   await lp.getByLabel('תשובה 3', { exact: true }).fill('State');
   await lp.getByRole('button', { name: 'פתיחת הסקר' }).click();
   await expect(sp.getByText('מה הכי קשה עד עכשיו?')).toBeVisible();
