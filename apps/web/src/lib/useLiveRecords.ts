@@ -1,18 +1,32 @@
-import type { RecordModel } from 'pocketbase';
+import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { useEffect, useState } from 'react';
 import { parseDate } from './device';
 import { pb } from './pb';
+import { errorMessage } from './useAction';
+
+export interface LiveList<T> {
+  items: T[];
+  /** True until the first load returns, so a screen shows a skeleton instead of a false "empty". */
+  loading: boolean;
+  error: string;
+  retry: () => void;
+}
 
 /**
  * Initial load + realtime subscription for one collection (Observer). PocketBase applies the collection's
  * list rule to every event, so each viewer only ever receives what they may see.
+ * `sort` must name a real field of the collection — PocketBase rejects the whole query otherwise.
  */
-/** `sort` must name a real field of the collection — PocketBase rejects the whole query otherwise. */
-export function useLiveRecords<T extends RecordModel>(collection: string, filter: string, sort = '', enabled = true): T[] {
+export function useLiveList<T extends RecordModel>(collection: string, filter: string, sort = '', enabled = true): LiveList<T> {
   const [items, setItems] = useState<T[]>([]);
+  const [loading, setLoading] = useState(enabled);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setItems([]);
+    setError('');
+    setLoading(enabled);
     if (!enabled) return;
     let cancelled = false;
     const col = pb.collection(collection);
@@ -31,17 +45,32 @@ export function useLiveRecords<T extends RecordModel>(collection: string, filter
       .then((list) => {
         if (cancelled) return;
         // Keep events that arrived while the list was loading.
-        setItems((prev) => [...list.filter((r) => !prev.some((p) => p.id === r.id)), ...prev]);
+        setItems((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          return [...list.filter((r) => !seen.has(r.id)), ...prev];
+        });
       })
-      .catch((e) => console.error(`useLiveRecords(${collection})`, e));
+      .catch((e) => {
+        // A request cancelled by a newer one (PocketBase auto-cancellation) is not a failure.
+        if (cancelled || (e instanceof ClientResponseError && e.isAbort)) return;
+        console.error(`useLiveList(${collection})`, e);
+        setError(errorMessage(e));
+      })
+      .finally(() => !cancelled && setLoading(false));
+    unsubscribe.catch((e) => console.error(`subscribe(${collection})`, e));
     return () => {
       cancelled = true;
-      unsubscribe.then((fn) => fn()).catch(() => {});
+      // Unsubscribing after the connection dropped can fail; there is nothing left to clean up then.
+      unsubscribe.then((fn) => fn()).catch(() => undefined);
     };
-  }, [collection, filter, sort, enabled]);
+  }, [collection, filter, sort, enabled, attempt]);
 
-  return items;
+  return { items, loading, error, retry: () => setAttempt((n) => n + 1) };
 }
+
+/** The items only, for screens that have not moved to the loading/error states yet. */
+export const useLiveRecords = <T extends RecordModel>(collection: string, filter: string, sort = '', enabled = true): T[] =>
+  useLiveList<T>(collection, filter, sort, enabled).items;
 
 export type PollRecord = RecordModel & {
   question: string;
