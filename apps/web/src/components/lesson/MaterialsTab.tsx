@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import type { MaterialRecord, PracticeRecord, RecordingRecord } from '../../lib/content';
 import { pb } from '../../lib/pb';
 import { useLiveRecords } from '../../lib/useLiveRecords';
-import LectureContentPanel from '../LectureContentPanel';
-import RecordingPanel from '../RecordingPanel';
 import SummaryView from '../SummaryView';
 import { BookOpen, FileText, Link } from '../../lib/icons';
 import { EmptyState, Section } from '../ui';
+
+// Lecturer-only, so students never download them.
+const RecordingPanel = lazy(() => import('../RecordingPanel'));
+const LectureContentPanel = lazy(() => import('../LectureContentPanel'));
 
 /** Summary, files and links, review questions. The lecturer manages them; students read them. */
 export default function MaterialsTab({ sessionId, lecturer }: { sessionId: string; lecturer: boolean }) {

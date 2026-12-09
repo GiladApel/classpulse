@@ -1,18 +1,20 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import AppShell from '../components/AppShell';
-import AssignmentManager from '../components/AssignmentManager';
-import CoachingTrend from '../components/CoachingTrend';
 import CourseLessons from '../components/CourseLessons';
 import { Feed, FeedBoard } from '../components/Feed';
-import RosterPanel from '../components/RosterPanel';
 import StudentAssignments from '../components/StudentAssignments';
-import TimetableEditor from '../components/TimetableEditor';
 import { ErrorText, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
 import { pb, useUser } from '../lib/pb';
 import type { CourseRecord } from '../lib/timetable';
 import { errorMessage } from '../lib/useAction';
 import { useTab } from '../lib/useTab';
+
+// Lecturer-only, so students never download them.
+const AssignmentManager = lazy(() => import('../components/AssignmentManager'));
+const CoachingTrend = lazy(() => import('../components/CoachingTrend'));
+const RosterPanel = lazy(() => import('../components/RosterPanel'));
+const TimetableEditor = lazy(() => import('../components/TimetableEditor'));
 
 const TABS = ['lessons', 'forum', 'homework', 'students', 'timetable'] as const;
 type Tab = (typeof TABS)[number];
@@ -47,12 +49,14 @@ export default function CourseHubPage() {
         <>
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="חלקי הקורס" />
           <TabPanel id={tab} className="flex flex-col gap-4">
+            <Suspense fallback={<Skeleton className="py-4" />}>
             {tab === 'lessons' && <CourseLessons courseId={id} lecturer={lecturer} />}
             {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
             {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
             {tab === 'students' && lecturer && <RosterPanel courseId={id} />}
             {tab === 'timetable' && lecturer && <TimetableEditor course={course} />}
+            </Suspense>
           </TabPanel>
         </>
       )}

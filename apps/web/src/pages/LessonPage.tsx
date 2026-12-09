@@ -1,9 +1,8 @@
 import { CircleCheck, MonitorPlay, TriangleAlert, X } from '../lib/icons';
 import type { RecordModel } from 'pocketbase';
-import { type ReactNode, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import AppShell from '../components/AppShell';
-import AssignmentManager from '../components/AssignmentManager';
 import ChallengeOverlay from '../components/ChallengeOverlay';
 import HomeworkBadge from '../components/HomeworkBadge';
 import AttendanceTab from '../components/lesson/AttendanceTab';
@@ -19,6 +18,9 @@ import { useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import { useSession } from '../lib/useSession';
 import { useTab } from '../lib/useTab';
+
+// Lecturer-only, so students never download it.
+const AssignmentManager = lazy(() => import('../components/AssignmentManager'));
 
 const TABS = ['attendance', 'forum', 'materials', 'homework'] as const;
 export type LessonTab = (typeof TABS)[number];
@@ -145,7 +147,7 @@ export default function LessonPage() {
         <>
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="חלקי השיעור" />
           <TabPanel id={tab} className="flex flex-col gap-4">
-            {panels[tab]}
+            <Suspense fallback={<Skeleton className="py-4" />}>{panels[tab]}</Suspense>
           </TabPanel>
         </>
       )}

@@ -1,18 +1,22 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { CourseRedirect, LessonRedirect, RequireLecturer, RequireSignedIn, RequireStudent } from './components/guards';
-import AdminPage from './pages/AdminPage';
-import AssignmentAdminPage from './pages/AssignmentAdminPage';
+import { Screen, Spinner } from './components/ui';
 import AssignmentPage from './pages/AssignmentPage';
 import CheckInPage from './pages/CheckInPage';
 import CourseHubPage from './pages/CourseHubPage';
 import HomePage from './pages/HomePage';
 import LessonPage from './pages/LessonPage';
-import LecturerHomePage from './pages/LecturerHomePage';
 import LoginPage from './pages/LoginPage';
 import OnboardingPage from './pages/OnboardingPage';
-import ProjectorPage from './pages/ProjectorPage';
 import RollCallPage from './pages/RollCallPage';
-import SubmissionPage from './pages/SubmissionPage';
+
+// Lecturer and admin screens load on first use, so a student's phone downloads only the student app.
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AssignmentAdminPage = lazy(() => import('./pages/AssignmentAdminPage'));
+const LecturerHomePage = lazy(() => import('./pages/LecturerHomePage'));
+const ProjectorPage = lazy(() => import('./pages/ProjectorPage'));
+const SubmissionPage = lazy(() => import('./pages/SubmissionPage'));
 
 const router = createBrowserRouter([
   { path: '/', element: <HomePage /> },
@@ -34,5 +38,15 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense
+      fallback={
+        <Screen>
+          <Spinner className="self-center" />
+        </Screen>
+      }
+    >
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }

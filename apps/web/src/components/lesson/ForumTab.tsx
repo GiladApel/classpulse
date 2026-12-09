@@ -2,12 +2,16 @@ import { ArrowLeft, ScanLine } from '../../lib/icons';
 import { Link } from 'react-router';
 import { pb } from '../../lib/pb';
 import { type PollRecord, useLiveRecords } from '../../lib/useLiveRecords';
-import EngagementPanel from '../EngagementPanel';
-import FeedbackCard, { FeedbackResults } from '../FeedbackCard';
+import { lazy } from 'react';
+import FeedbackCard from '../FeedbackCard';
 import PollBars from '../PollBars';
 import { Feed } from '../Feed';
 import StudentLivePanel from '../StudentLivePanel';
 import { Button, Card, FLIP } from '../ui';
+
+// Lecturer-only, so students never download them.
+const EngagementPanel = lazy(() => import('../EngagementPanel'));
+const FeedbackResults = lazy(() => import('../FeedbackCard').then((m) => ({ default: m.FeedbackResults })));
 
 interface Props {
   sessionId: string;
