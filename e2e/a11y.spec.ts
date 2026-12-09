@@ -53,3 +53,59 @@ test('accessibility: login, home, live lesson, attendance, questions, projector 
   await expectAccessible(anon, 'login');
   await anon.context().close();
 });
+
+// TC-080: on a 390 px phone every tab row fits without scrolling sideways and every control is at least 44 px tall.
+async function expectPhoneLayout(page: Page, screen: string) {
+  await page.waitForLoadState('networkidle');
+  const problems = await page.evaluate(() => {
+    const out: string[] = [];
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    for (const list of document.querySelectorAll('[role=tablist]')) {
+      if (list.scrollWidth > list.clientWidth + 1) out.push(`tabs "${list.getAttribute('aria-label')}" overflow`);
+    }
+    const controls = document.querySelectorAll('main button, main select, main textarea, main input:not([type=hidden])');
+    for (const el of [...controls].filter(shown)) {
+      // A checkbox's target is its label, and so is a visually hidden file input's (the picker is the label).
+      const r = el.getBoundingClientRect();
+      const viaLabel = el.matches('input[type=checkbox], input[type=radio]') || (el.matches('input') && r.height <= 1);
+      const target = viaLabel ? (el.closest('label') ?? el) : el;
+      const h = target.getBoundingClientRect().height;
+      if (h < 43.5) out.push(`${(el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).trim().slice(0, 40)}: ${Math.round(h)} px`);
+    }
+    return out;
+  });
+  expect(problems, `${screen}: phone layout`).toEqual([]);
+}
+
+test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px tall', async ({ browser }) => {
+  const lecturerPc = await lecturerPage(browser, klass.lecturer);
+  const started = await apiAs(lecturerPc, 'POST', '/sessions', {
+    courseId: klass.courseId,
+    title: 'הרצאה בטלפון',
+    location: { lat: CLASSROOM.latitude, lng: CLASSROOM.longitude, accuracyM: 15 },
+    geofenceMode: 'lenient',
+    geofenceRadiusM: 150,
+  });
+  const sessionId: string = started.body.id;
+
+  const sp = await phone(browser, klass.students[1], 0);
+  await checkIn(sp, await qrToken(lecturerPc, sessionId));
+  await apiAs(sp, 'POST', `/sessions/${sessionId}/posts`, { text: 'שאלה מהטלפון', anonymous: true });
+  await expectPhoneLayout(sp, 'student lesson');
+  await sp.goto('/');
+  await expectPhoneLayout(sp, 'student home');
+
+  const lm = await phone(browser, klass.lecturer, 0);
+  await lm.goto('/dash');
+  await expectPhoneLayout(lm, 'lecturer home');
+  await lm.goto(`/lesson/${sessionId}`);
+  await expect(lm.getByRole('cell', { name: klass.students[1].name, exact: true })).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(lm, 'lecturer attendance');
+  await openTab(lm, 'שאלות וסקרים');
+  await expectPhoneLayout(lm, 'lecturer questions and polls');
+  await lm.goto(`/course/${klass.courseId}`);
+  await expectPhoneLayout(lm, 'lecturer course page');
+});
