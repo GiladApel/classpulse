@@ -16,6 +16,7 @@
 | [EDD-Homework](homework.md) | `content/` (homework) | §2.7 | FR-HW |
 | [EDD-AI](ai.md) | `ai/` | §2.8 | the AI parts of the above |
 | [EDD-Infrastructure](infra.md) | `infra/` | §2.9 | exports, storage, time |
+| [EDD-Web](web.md) | `apps/web/src` (screens, primitives, hooks) | §2.1 | NFR-09, NFR-10 |
 
 Every component EDD has the same eight parts: 1 classes, 2 algorithms and rules, 3 data, 4 sequences, 5 errors and edge cases, 6 configuration and performance, 7 alternatives, 8 testing. In the sequence diagrams `PB` is PocketBase, reached through the `Pb*Repository` classes.
 
