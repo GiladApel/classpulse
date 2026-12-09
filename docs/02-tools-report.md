@@ -96,6 +96,28 @@ Scores below are 1 (poor) to 5 (best) against these criteria.
 ### 2.11 AI coding assistant
 Claude Code was used as a coding assistant throughout (planning, code, tests, documents), with every change reviewed and committed in small steps. It was not compared with other assistants.
 
+### 2.12 UI kit, icons and font → our own primitives, lucide, Heebo ([ADR-013](adr/ADR-013-ui-design-system.md))
+Before choosing, we studied how simple, well-known products solve the same screens:
+
+| Product | What we took from it |
+|---------|----------------------|
+| Slido | Questions sorted by votes, with a "newest" order beside it; anonymity stated next to the input |
+| Wooclap | "I'm confused" as one big button; the lecturer sees a live count, never names |
+| Mentimeter, Poll Everywhere | The projector is its own screen with no controls; results as bars in answer order, the count beside each bar |
+| Kahoot | Joining is a straight line with nothing to type (our QR opens the lesson directly) |
+| GOV.UK Design System | One main action per screen; an empty state says what to do next |
+| Linear, Stripe | Neutral surfaces, one accent colour, a status as a word with a coloured dot |
+
+| Candidate | Fit | KISS | Footprint | Notes |
+|-----------|-----|------|-----------|-------|
+| **Own primitives on Tailwind tokens** | 5 | 5 | 5 | 15 parts; native `<dialog>` and `popover` give focus handling and Esc without a library |
+| shadcn/ui (Radix) | 5 | 3 | 4 | RTL needs `dir` passed to every pop-up; parts we would not use |
+| MUI / Chakra | 4 | 2 | 1 | A runtime larger than the student app |
+| **lucide** icons | 5 | 5 | 5 | ~1,900 icons, one style, one module each |
+| Heroicons | 4 | 5 | 5 | ~300 icons; no seat-check or QR-scan shapes |
+| **Heebo** font | 5 | 5 | 4 | Hebrew with matching Latin and digits; variable; self-hosted (12 KB for Hebrew) |
+| Assistant / Rubik | 4 | 5 | 4 | Assistant is narrower; Rubik's rounded shapes suit headings more than text |
+
 ## 3. Spikes and field tests
 
 Each spike runs the production classes against the real service ([`spikes/`](../spikes/)).
@@ -135,6 +157,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | Anti-fraud | Count + spot checks | No biometrics; lecturer decides | 010 |
 | Check-in | Rotating signed QR | A photo sent home expires | 011 |
 | Identity | Sign-in email | The lecturer's request; nothing to type | 012 |
+| UI | Own primitives on tokens, lucide, Heebo | One look on every screen, accessible, no UI library | 013 |
 
 ## 5. Technology risks
 The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-risks). The technology-specific ones:
