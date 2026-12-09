@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import AppShell from '../components/AppShell';
 import ClassChart from '../components/ClassChart';
-import { Button, Card, ErrorText, inputClass } from '../components/ui';
+import { Button, Card, ErrorText, inputClass, useConfirm } from '../components/ui';
 import { api, ApiError, shownStudentId } from '../lib/api';
 import { type AssignmentRecord, type GuideOutline, MAX_CHECKS, openHomeworkPdf, type Rubric, type SubmissionDto, type SubmissionRecord } from '../lib/content';
 import { parseDate } from '../lib/device';
@@ -52,6 +52,7 @@ export default function AssignmentAdminPage() {
     }, () => {});
   }, [id, hw?.guide_status, rows.some((r) => r.handedInAt)]);
 
+  const confirm = useConfirm();
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setError('');
     setBusy(label);
@@ -68,13 +69,13 @@ export default function AssignmentAdminPage() {
   const retry = () => run('retry', () => api.post(`/assignments/${id}/guide/retry`));
   const rebuild = () =>
     run('rubric', async () => {
-      if (!confirm('לבנות את המחוון מחדש לפי ההנחיות? בדיקות התרגול שכבר נעשו נשארות לפי המחוון הקודם.')) return;
+      if (!(await confirm({ title: 'לבנות את המחוון מחדש?', body: 'המחוון ייבנה לפי ההנחיות. בדיקות התרגול שכבר נעשו נשארות לפי המחוון הקודם.', confirmLabel: 'בנייה מחדש' }))) return;
       await api.put(`/assignments/${id}/rubric`, { notes });
     });
   const regrade = (submissionId: string) => run(`final-${submissionId}`, () => api.post(`/submissions/${submissionId}/final/retry`));
   const remove = () =>
     run('delete', async () => {
-      if (!hw || !confirm(`למחוק את "${hw.title}"? הקובץ, המחוון, הבדיקות וההגשות של הסטודנטים יימחקו.`)) return;
+      if (!hw || !(await confirm({ title: `למחוק את "${hw.title}"?`, body: 'הקובץ, המחוון, הבדיקות וההגשות של הסטודנטים יימחקו.', confirmLabel: 'מחיקה', danger: true }))) return;
       await api.del(`/assignments/${id}`);
       navigate(hw.session ? `/lesson/${hw.session}?tab=homework` : `/course/${hw.course}?tab=homework`, { replace: true });
     });
@@ -92,7 +93,7 @@ export default function AssignmentAdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold">{hw.title}</h1>
-              {hw.due_at && <p className="text-sm text-slate-500">להגשה עד {when(hw.due_at)}</p>}
+              {hw.due_at && <p className="text-sm text-zinc-600">להגשה עד {when(hw.due_at)}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => openHomeworkPdf(hw)}>
@@ -108,14 +109,14 @@ export default function AssignmentAdminPage() {
           <Card className="flex flex-col gap-3">
             <h2 className="font-semibold">מחוון הבדיקה</h2>
             {hw.guide_status === 'generating' && (
-              <p className="flex items-center gap-2 text-slate-600">
-                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
+              <p className="flex items-center gap-2 text-zinc-600">
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-950" />
                 ה-AI קורא את המטלה ובונה את המחוון…
               </p>
             )}
             {hw.guide_status === 'failed' && (
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-red-700">{hw.guide_error || 'קריאת המטלה נכשלה'}</p>
+                <p className="text-bad">{hw.guide_error || 'קריאת המטלה נכשלה'}</p>
                 <Button variant="secondary" onClick={retry} disabled={!!busy}>
                   {busy === 'retry' ? 'מנסה…' : 'ניסיון נוסף'}
                 </Button>
@@ -123,22 +124,22 @@ export default function AssignmentAdminPage() {
             )}
             {hw.guide_status === 'ready' && guide && (
               <>
-                {guide.instructions && <p className="text-sm text-slate-600">{guide.instructions}</p>}
+                {guide.instructions && <p className="text-sm text-zinc-600">{guide.instructions}</p>}
                 <ol className="flex flex-col gap-3 text-sm">
                   {guide.questions.map((q, qi) => (
                     <li key={q.id}>
                       <b>
                         {qi + 1}. {q.title}
                       </b>
-                      <ul className="ms-4 flex list-disc flex-col gap-1 text-slate-700">
+                      <ul className="ms-4 flex list-disc flex-col gap-1 text-zinc-700">
                         {q.sections.map((s) => (
                           <li key={s.id}>
                             {s.asked}
-                            {s.requirements.length > 0 && <span className="text-slate-500"> — {s.requirements.join(' · ')}</span>}
-                            <details className="text-slate-600">
-                              <summary className="cursor-pointer text-xs text-indigo-700">תשובה מצופה</summary>
+                            {s.requirements.length > 0 && <span className="text-zinc-600"> — {s.requirements.join(' · ')}</span>}
+                            <details className="text-zinc-600">
+                              <summary className="cursor-pointer text-xs text-zinc-950">תשובה מצופה</summary>
                               <p className="whitespace-pre-line">{s.expected}</p>
-                              {s.givingAway && <p className="text-xs text-slate-500">לא לגלות לסטודנט: {s.givingAway}</p>}
+                              {s.givingAway && <p className="text-xs text-zinc-600">לא לגלות לסטודנט: {s.givingAway}</p>}
                             </details>
                           </li>
                         ))}
@@ -148,7 +149,7 @@ export default function AssignmentAdminPage() {
                 </ol>
               </>
             )}
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+            <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
               הנחיות ל-AI למחוון
               <textarea
                 value={notes}
@@ -164,7 +165,7 @@ export default function AssignmentAdminPage() {
               <Button variant="secondary" onClick={rebuild} disabled={!!busy || !rubric || rubric.locked || hw.guide_status === 'generating'}>
                 {busy === 'rubric' ? 'שולח…' : 'עדכון המחוון'}
               </Button>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-500">
                 {rubric?.locked ? 'כבר יש הגשות — המחוון נעול כדי שכל ההגשות ייבדקו לפיו.' : 'הסטודנטים לא רואים את המחוון ולא את ההנחיות, רק משוב על הפתרון שלהם.'}
               </p>
             </div>
@@ -181,7 +182,7 @@ export default function AssignmentAdminPage() {
               סטודנטים ({handedIn.length} הגישו מתוך {rows.length})
             </h2>
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-600">
+              <thead className="bg-zinc-50 text-zinc-600">
                 <tr>
                   {['שם', 'מס׳ סטודנט', 'בדיקות', 'הגשה', 'ציון AI'].map((h) => (
                     <th key={h} className="px-3 py-2 text-start font-medium">
@@ -190,11 +191,11 @@ export default function AssignmentAdminPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-zinc-100">
                 {sorted.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50">
+                  <tr key={s.id} className="hover:bg-zinc-50">
                     <td className="px-3 py-2">
-                      <Link to={`/hw/${s.id}`} className="font-medium text-indigo-700 hover:underline">
+                      <Link to={`/hw/${s.id}`} className="font-medium text-zinc-950 hover:underline">
                         {s.studentName}
                       </Link>
                     </td>
@@ -205,18 +206,18 @@ export default function AssignmentAdminPage() {
                       {s.checkCount}/{MAX_CHECKS}
                     </td>
                     <td className="px-3 py-2">
-                      {s.handedInAt ? when(s.handedInAt) : <span className="text-slate-400">לא הוגש</span>}
-                      {s.handedInAt && s.late && <span className="ms-1 text-red-600">(באיחור)</span>}
+                      {s.handedInAt ? when(s.handedInAt) : <span className="text-zinc-500">לא הוגש</span>}
+                      {s.handedInAt && s.late && <span className="ms-1 text-bad">(באיחור)</span>}
                     </td>
                     <td className="px-3 py-2">
                       {s.finalStatus === 'done' && <b className="tabular-nums">{s.finalTotal}</b>}
-                      {s.finalStatus === 'processing' && <span className="text-slate-500">בבדיקה…</span>}
+                      {s.finalStatus === 'processing' && <span className="text-zinc-600">בבדיקה…</span>}
                       {s.finalStatus === 'failed' && (
                         <span className="flex items-center gap-2">
-                          <span className="text-red-600" title={s.finalError}>
+                          <span className="text-bad" title={s.finalError}>
                             נכשל
                           </span>
-                          <button onClick={() => regrade(s.id)} disabled={!!busy} className="text-indigo-700 hover:underline">
+                          <button onClick={() => regrade(s.id)} disabled={!!busy} className="text-zinc-950 hover:underline">
                             ניסיון נוסף
                           </button>
                         </span>
@@ -227,7 +228,7 @@ export default function AssignmentAdminPage() {
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
+                    <td colSpan={5} className="px-3 py-6 text-center text-zinc-600">
                       עוד אף אחד לא בדק או הגיש.
                     </td>
                   </tr>
@@ -246,38 +247,38 @@ export default function AssignmentAdminPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <Card>
                 <h3 className="mb-2 font-semibold">טעויות נפוצות ({insights.submissionCount} הגשות)</h3>
-                {insights.commonMistakes.length === 0 && <p className="text-sm text-slate-500">לא נמצאו טעויות חוזרות.</p>}
+                {insights.commonMistakes.length === 0 && <p className="text-sm text-zinc-600">לא נמצאו טעויות חוזרות.</p>}
                 <ul className="flex flex-col gap-2 text-sm">
                   {insights.commonMistakes.map((m) => (
                     <li key={m.title}>
-                      <span className="font-medium">{m.title}</span> <span className="text-slate-500">({m.count})</span>
-                      {m.description && <p className="text-slate-600">{m.description}</p>}
+                      <span className="font-medium">{m.title}</span> <span className="text-zinc-600">({m.count})</span>
+                      {m.description && <p className="text-zinc-600">{m.description}</p>}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs text-slate-400">הסטודנטים רואים את הרשימה הזו בלי שמות.</p>
+                <p className="mt-2 text-xs text-zinc-500">הסטודנטים רואים את הרשימה הזו בלי שמות.</p>
               </Card>
               <Card>
                 <h3 className="mb-2 font-semibold">הגשות דומות מאוד — לבדיקה ידנית</h3>
                 {insights.similarPairs.length === 0 ? (
-                  <p className="text-sm text-slate-500">לא נמצאו זוגות דומים.</p>
+                  <p className="text-sm text-zinc-600">לא נמצאו זוגות דומים.</p>
                 ) : (
                   <ul className="flex flex-col gap-1 text-sm">
                     {insights.similarPairs.map((p) => (
                       <li key={`${p.a.submissionId}-${p.b.submissionId}`} className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-red-50 px-2 py-0.5 tabular-nums text-red-800">{Math.round(p.similarity * 100)}%</span>
-                        <Link to={`/hw/${p.a.submissionId}`} className="text-indigo-700 hover:underline">
+                        <span className="rounded bg-bad-soft px-2 py-0.5 tabular-nums text-bad">{Math.round(p.similarity * 100)}%</span>
+                        <Link to={`/hw/${p.a.submissionId}`} className="text-zinc-950 hover:underline">
                           {p.a.studentName}
                         </Link>
                         ↔
-                        <Link to={`/hw/${p.b.submissionId}`} className="text-indigo-700 hover:underline">
+                        <Link to={`/hw/${p.b.submissionId}`} className="text-zinc-950 hover:underline">
                           {p.b.studentName}
                         </Link>
                       </li>
                     ))}
                   </ul>
                 )}
-                <p className="mt-2 text-xs text-slate-400">דמיון בטקסט של קובצי PDF שהוגשו — סימן לבדיקה, לא הוכחה להעתקה. הגשות מצולמות לא נבדקות. רק אתם רואים את הרשימה.</p>
+                <p className="mt-2 text-xs text-zinc-500">דמיון בטקסט של קובצי PDF שהוגשו — סימן לבדיקה, לא הוכחה להעתקה. הגשות מצולמות לא נבדקות. רק אתם רואים את הרשימה.</p>
               </Card>
             </div>
           )}

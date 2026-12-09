@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Button, Card, ErrorText, Field, inputClass, Screen } from '../components/ui';
+import { Button, Card, ErrorText, Field, inputClass, Screen, usePrompt } from '../components/ui';
 import { chromeIntent, inAppBrowser, isAndroid } from '../lib/inAppBrowser';
 import { pb } from '../lib/pb';
 
@@ -14,12 +14,14 @@ export default function LoginPage() {
   const [copied, setCopied] = useState(false);
   const embedded = inAppBrowser();
 
+  const prompt = usePrompt();
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(location.href);
       setCopied(true);
     } catch {
-      prompt('העתיקו את הקישור:', location.href);
+      // No clipboard access (some in-app browsers): show the link selected, to copy by hand.
+      await prompt({ title: 'העתיקו את הקישור', label: 'הקישור', defaultValue: location.href, confirmLabel: 'סגירה' });
     }
   };
 
@@ -56,18 +58,18 @@ export default function LoginPage() {
   return (
     <Screen>
       <div className="text-center">
-        <h1 className="text-3xl font-bold text-indigo-700">ClassPulse</h1>
-        <p className="mt-1 text-slate-600">נרשמים פעם אחת עם Google וממלאים מספר סטודנט / ת.ז. — הקורסים שהמרצה רשם אתכם אליהם יופיעו מיד.</p>
+        <h1 className="text-3xl font-bold text-zinc-950">ClassPulse</h1>
+        <p className="mt-1 text-zinc-600">נרשמים פעם אחת עם Google וממלאים מספר סטודנט / ת.ז. — הקורסים שהמרצה רשם אתכם אליהם יופיעו מיד.</p>
       </div>
       {embedded && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-300">
-          <p className="font-semibold text-amber-900">הקישור נפתח בתוך {embedded}</p>
-          <p className="text-sm text-amber-900">
+        <div className="flex flex-col gap-2 rounded-2xl bg-warn-soft p-5 ring-1 ring-warn-line">
+          <p className="font-semibold text-warn">הקישור נפתח בתוך {embedded}</p>
+          <p className="text-sm text-warn">
             Google לא מאפשר להתחבר מכאן. {isAndroid() ? 'פתחו את האתר ב-Chrome:' : 'הקישו על ⋯ או על סמל המצפן ובחרו "פתיחה ב-Safari", או העתיקו את הקישור והדביקו אותו ב-Safari.'}
           </p>
           <div className="flex flex-wrap gap-2">
             {isAndroid() && (
-              <a href={chromeIntent()} className="rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white">
+              <a href={chromeIntent()} className="rounded-xl bg-accent px-4 py-2 font-medium text-white">
                 פתיחה ב-Chrome
               </a>
             )}
@@ -83,7 +85,7 @@ export default function LoginPage() {
         </Button>
         <ErrorText>{error}</ErrorText>
         {showPassword ? (
-          <form onSubmit={withPassword} className="flex flex-col gap-3 border-t border-slate-100 pt-3">
+          <form onSubmit={withPassword} className="flex flex-col gap-3 border-t border-zinc-100 pt-3">
             <Field label="אימייל">
               <input name="email" type="email" required dir="ltr" autoComplete="username" className={inputClass} />
             </Field>

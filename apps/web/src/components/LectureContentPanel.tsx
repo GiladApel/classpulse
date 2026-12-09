@@ -3,7 +3,7 @@ import { api, ApiError } from '../lib/api';
 import type { MaterialRecord, PracticeRecord } from '../lib/content';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
-import { Button, Card, ErrorText, inputClass } from './ui';
+import { Button, Card, ErrorText, inputClass, useConfirm } from './ui';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'שגיאה');
 const pickButton = 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium';
@@ -42,6 +42,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
   const [drafts, setDrafts] = useState<string[]>([]);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const { busy, error, run } = useRun();
+  const confirm = useConfirm();
 
   const publish = () =>
     run('save', async () => {
@@ -82,22 +83,22 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
 
   const remove = (q: PracticeRecord) =>
     run('remove', async () => {
-      if (confirm(`למחוק את השאלה "${q.question}"?`)) await api.del(`/practice/${q.id}`);
+      if (await confirm({ title: 'למחוק את השאלה?', body: q.question, confirmLabel: 'מחיקה', danger: true })) await api.del(`/practice/${q.id}`);
     });
 
   return (
     <Card>
       <h2 className="mb-1 font-semibold">שאלות לתרגול</h2>
-      <p className="mb-3 text-xs text-slate-500">שאלות פתוחות לחזרה על החומר. מופיעות בדף השיעור לכל סטודנטי הקורס.</p>
+      <p className="mb-3 text-xs text-zinc-600">שאלות פתוחות לחזרה על החומר. מופיעות בדף השיעור לכל סטודנטי הקורס.</p>
 
       {questions.length > 0 && (
-        <ol className="mb-3 flex flex-col divide-y divide-slate-100">
+        <ol className="mb-3 flex flex-col divide-y divide-zinc-100">
           {questions.map((q, i) => (
             <li key={q.id} className="flex items-start justify-between gap-2 py-2">
               <span>
                 {i + 1}. {q.question}
               </span>
-              <button onClick={() => remove(q)} className="shrink-0 text-xs text-red-600 hover:underline">
+              <button onClick={() => remove(q)} className="shrink-0 text-xs text-bad hover:underline">
                 מחיקה
               </button>
             </li>
@@ -110,19 +111,19 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
         <Button disabled={!!busy || !text.trim()} onClick={publish}>
           פרסום שאלה
         </Button>
-        <label className={`${pickButton} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+        <label className={`${pickButton} border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
           {busy === 'drafts' ? 'ה-AI קורא את ההרצאה…' : '✨ העלאת ההרצאה (PDF) — ה-AI יציע 8 שאלות'}
           <input type="file" accept="application/pdf,image/*" aria-label="קובץ ההרצאה" className="hidden" onChange={fromDeck} />
         </label>
-        <p className="text-xs text-slate-500">עד 50MB. מצגת PowerPoint? שמרו אותה קודם כ-PDF (קובץ ← שמירה בשם ← PDF).</p>
+        <p className="text-xs text-zinc-600">עד 50MB. מצגת PowerPoint? שמרו אותה קודם כ-PDF (קובץ ← שמירה בשם ← PDF).</p>
         {drafts.length > 0 && (
           <>
             <ul className="flex flex-col gap-2">
               {drafts.map((d, i) => (
-                <li key={i} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
+                <li key={i} className="flex items-start gap-3 rounded-xl border border-zinc-200 p-3">
                   <input type="checkbox" checked={picked.has(i)} onChange={() => toggle(i)} className="mt-1 h-4 w-4" aria-label={`לבחור את "${d}"`} />
                   <p className="flex-1">{d}</p>
-                  <button onClick={() => edit(i)} className="shrink-0 text-xs text-indigo-600 hover:underline">
+                  <button onClick={() => edit(i)} className="shrink-0 text-xs text-zinc-950 hover:underline">
                     עריכה
                   </button>
                 </li>
@@ -142,6 +143,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
 function MaterialsManager({ sessionId }: { sessionId: string }) {
   const materials = useLiveRecords<MaterialRecord>('materials', pb.filter('session = {:s}', { s: sessionId }), 'added_at');
   const { busy, error, run } = useRun();
+  const confirm = useConfirm();
 
   // Picking a file uploads it at once; the file name becomes its title.
   const addFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -165,22 +167,22 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
 
   const remove = (m: MaterialRecord) =>
     run('remove', async () => {
-      if (confirm(`למחוק את "${m.title}"?`)) await api.del(`/materials/${m.id}`);
+      if (await confirm({ title: 'למחוק את החומר?', body: m.title, confirmLabel: 'מחיקה', danger: true })) await api.del(`/materials/${m.id}`);
     });
 
   return (
     <Card>
       <h2 className="mb-1 font-semibold">חומרים לשיעור</h2>
-      <p className="mb-3 text-xs text-slate-500">שקפים, קוד, תמונות או קישורים — הסטודנטים מורידים אותם מדף השיעור.</p>
+      <p className="mb-3 text-xs text-zinc-600">שקפים, קוד, תמונות או קישורים — הסטודנטים מורידים אותם מדף השיעור.</p>
 
       {materials.length > 0 && (
-        <ul className="mb-3 flex flex-col divide-y divide-slate-100">
+        <ul className="mb-3 flex flex-col divide-y divide-zinc-100">
           {materials.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-2 py-2">
               <span>
                 {m.kind === 'link' ? '🔗' : '📄'} {m.title}
               </span>
-              <button onClick={() => remove(m)} className="text-xs text-red-600 hover:underline">
+              <button onClick={() => remove(m)} className="text-xs text-bad hover:underline">
                 מחיקה
               </button>
             </li>
@@ -188,12 +190,12 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
         </ul>
       )}
 
-      <label className={`${pickButton} w-full bg-indigo-600 text-white hover:bg-indigo-700 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+      <label className={`${pickButton} w-full bg-accent text-white hover:bg-accent-hover ${busy ? 'pointer-events-none opacity-50' : ''}`}>
         {busy === 'file' ? 'מעלה…' : '📎 העלאת קובץ או תמונה'}
         <input type="file" aria-label="קובץ" className="hidden" onChange={addFile} />
       </label>
 
-      <form onSubmit={addLink} className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
+      <form onSubmit={addLink} className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3">
         <input name="url" type="url" required dir="ltr" placeholder="https://…" aria-label="קישור" className={inputClass} />
         <div className="flex gap-2">
           <input name="title" maxLength={200} placeholder="כותרת (לא חובה)" className={`${inputClass} flex-1`} />

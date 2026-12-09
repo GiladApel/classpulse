@@ -3,7 +3,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from '
 import { api, ApiError, shownStudentId } from '../lib/api';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
-import { Button, Card, ErrorText, inputClass } from './ui';
+import { Button, Card, ErrorText, inputClass, useConfirm } from './ui';
 
 interface EnrollmentRecord extends RecordModel {
   email: string;
@@ -55,6 +55,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
 
   const notOnRoster = [...walkIns].filter(([n]) => !numbers.includes(n));
 
+  const confirm = useConfirm();
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setError('');
     setBusy(label);
@@ -88,7 +89,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
 
   const remove = (e: EnrollmentRecord) =>
     run(`remove-${e.id}`, async () => {
-      if (confirm(`להסיר את ${e.name || e.email || e.student_number} מהקורס?`)) await api.del(`/courses/${courseId}/enrollments/${e.id}`);
+      if (await confirm({ title: `להסיר את ${e.name || e.email || e.student_number} מהקורס?`, body: 'הנוכחות שכבר נרשמה לא נמחקת.', confirmLabel: 'הסרה', danger: true })) await api.del(`/courses/${courseId}/enrollments/${e.id}`);
     });
 
   const saveEmail = (e: FormEvent) => {
@@ -105,12 +106,12 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
       <Card className="flex flex-col gap-3">
         <div>
           <h2 className="font-semibold">רשימת הסטודנטים</h2>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-zinc-600">
             שורה לכל סטודנט/ית: מייל ושם (מספר סטודנט לא חובה). מי שברשימה רואה את הקורס מיד כשנכנס/ת לאפליקציה עם אותו מייל. העלאה חוזרת מוסיפה
             ומעדכנת, ולא מוחקת.
           </p>
         </div>
-        <label className={`${pickButton} bg-indigo-600 text-white hover:bg-indigo-700 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+        <label className={`${pickButton} bg-accent text-white hover:bg-accent-hover ${busy ? 'pointer-events-none opacity-50' : ''}`}>
           {busy === 'file' ? 'מעלה…' : '📎 העלאת קובץ Excel או CSV'}
           <input type="file" accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" aria-label="קובץ רשימה" className="hidden" onChange={upload} />
         </label>
@@ -129,10 +130,10 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
           </Button>
         </form>
         {result && (
-          <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900" role="status">
+          <div className="rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok" role="status">
             נוספו {result.added}, עודכנו {result.updated}
             {result.skipped.length > 0 && (
-              <ul className="mt-1 list-disc ps-5 text-amber-800">
+              <ul className="mt-1 list-disc ps-5 text-warn">
                 {result.skipped.map((s) => (
                   <li key={s.line}>
                     שורה {s.line}: {SKIP_REASON[s.reason]} — {s.text}
@@ -148,12 +149,12 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
       {notOnRoster.length > 0 && (
         <Card>
           <h2 className="mb-1 font-semibold">סימנו נוכחות אבל לא ברשימה ({notOnRoster.length})</h2>
-          <p className="mb-2 text-sm text-slate-500">למשל סטודנט/ית שנרשמו מאוחר. הוספה נותנת להם גישה לקורס.</p>
-          <ul className="divide-y divide-slate-100">
+          <p className="mb-2 text-sm text-zinc-600">למשל סטודנט/ית שנרשמו מאוחר. הוספה נותנת להם גישה לקורס.</p>
+          <ul className="divide-y divide-zinc-100">
             {notOnRoster.map(([n, name]) => (
               <li key={n} className="flex items-center justify-between gap-2 py-2">
                 <span>
-                  {name} <span className="text-sm tabular-nums text-slate-500" dir="ltr">{shownStudentId(n)}</span>
+                  {name} <span className="text-sm tabular-nums text-zinc-600" dir="ltr">{shownStudentId(n)}</span>
                 </span>
                 <Button variant="secondary" className="text-sm" disabled={!!busy} onClick={() => addOne(n, name)}>
                   הוספה לקורס
@@ -165,7 +166,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
       )}
 
       {pending > 0 && (
-        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
+        <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn ring-1 ring-warn-line" role="status">
           {pending} ברשימה עוד לא נכנסו לאפליקציה. אם מישהו/י אומר/ת שנכנס/ה ולא רואה את הקורס, כנראה המייל ברשימה שונה מזה שאיתו נכנסו — לחצו
           על ✏️ ותקנו.
         </p>
@@ -173,7 +174,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-start text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+          <thead className="bg-zinc-50 text-zinc-600">
             <tr>
               {['שם ברשימה', 'מייל', 'מס׳ סטודנט', 'נכנס/ה לאפליקציה', ''].map((h) => (
                 <th key={h} className="px-3 py-2 text-start font-medium">
@@ -182,7 +183,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-zinc-100">
             {roster.map((e) => {
               const google = signedUp.get(e.student_number);
               return (
@@ -205,7 +206,7 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
                       </form>
                     ) : (
                       <span className="inline-flex items-center gap-1">
-                        {e.email || <span className="text-slate-400">—</span>}
+                        {e.email || <span className="text-zinc-500">—</span>}
                         <button onClick={() => setEditing({ id: e.id, email: e.email })} aria-label={`תיקון המייל של ${e.name || e.email}`} className="text-xs">
                           ✏️
                         </button>
@@ -217,15 +218,15 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
                   </td>
                   <td className="px-3 py-2">
                     {google ? (
-                      <span className="text-emerald-700">✓ {google}</span>
+                      <span className="text-ok">✓ {google}</span>
                     ) : waiting(e) ? (
-                      <span className="text-amber-700">עוד לא — בדקו את המייל</span>
+                      <span className="text-warn">עוד לא — בדקו את המייל</span>
                     ) : (
-                      <span className="text-slate-400">עוד לא</span>
+                      <span className="text-zinc-500">עוד לא</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-end">
-                    <button onClick={() => remove(e)} className="text-xs text-red-600 hover:underline">
+                    <button onClick={() => remove(e)} className="text-xs text-bad hover:underline">
                       הסרה
                     </button>
                   </td>
@@ -234,14 +235,14 @@ export default function RosterPanel({ courseId }: { courseId: string }) {
             })}
             {roster.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-slate-500">
+                <td colSpan={5} className="px-3 py-8 text-center text-zinc-600">
                   הרשימה ריקה. העלו קובץ או הדביקו רשימה.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-        <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">{roster.length} סטודנטים</p>
+        <p className="border-t border-zinc-100 px-3 py-2 text-xs text-zinc-600">{roster.length} סטודנטים</p>
       </Card>
     </>
   );

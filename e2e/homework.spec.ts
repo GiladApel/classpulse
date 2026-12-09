@@ -49,8 +49,8 @@ test('7b · homework: the lecturer publishes a PDF with notes; a student gets fe
   await expect(sp.getByText('ניצלתם את הבדיקות')).toBeVisible();
 
   // The final hand-in, after a confirmation.
-  sp.once('dialog', (d) => d.accept());
   await sp.getByLabel('קובץ ההגשה').setInputFiles(pdf('final.pdf', 'my final solution'));
+  await sp.getByRole('dialog').getByRole('button', { name: 'הגשה' }).click();
   await expect(sp.getByText(/✓ הוגש ב-/)).toBeVisible({ timeout: 15_000 });
   await expect(sp.getByText('המטלה הוגשה — אין עוד בדיקות.', { exact: false })).toBeVisible();
   await expect(sp.getByRole('button', { name: '📎 קובץ 1' })).toBeVisible();
