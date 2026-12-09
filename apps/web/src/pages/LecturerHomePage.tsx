@@ -1,42 +1,36 @@
-import { type FormEvent, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import AppShell from '../components/AppShell';
+import LiveLessonLink from '../components/LiveLessonLink';
 import Timetable from '../components/Timetable';
-import { Button, Card, ErrorText, Field, inputClass } from '../components/ui';
-import { api, ApiError, type SessionDto } from '../lib/api';
+import { Button, Card, EmptyState, ErrorText, Field, inputClass, PageHeader, Section, Skeleton } from '../components/ui';
+import { api, type SessionDto } from '../lib/api';
 import { getLocation } from '../lib/device';
+import { ChevronLeft, Plus } from '../lib/icons';
 import { startLesson } from '../lib/lessons';
 import { useUser } from '../lib/pb';
 import { DAYS, nextSlot, slotNow, useMyCourses } from '../lib/timetable';
+import { useAction } from '../lib/useAction';
 
+/** Lecturer: one tap to start the lesson the timetable says is now; the week; the courses; a lesson with custom settings. */
 export default function LecturerHomePage() {
   const user = useUser()!;
   const navigate = useNavigate();
   const { courses, courseById, slots, live, loaded, reload } = useMyCourses(user);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [courseError, setCourseError] = useState('');
+  const lesson = useAction();
+  const course = useAction();
 
   const now = new Date();
   const current = slotNow(slots, now);
   const upcoming = current ? undefined : nextSlot(slots, now);
   const running = live[0];
 
-  const run = async (fn: () => Promise<SessionDto>) => {
-    setError('');
-    setBusy(true);
-    try {
-      navigate(`/lesson/${(await fn()).id}`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'שגיאה בפתיחת השיעור');
-      setBusy(false);
-    }
-  };
+  const open = (fn: () => Promise<SessionDto>) => lesson.run(fn).then((s) => s && navigate(`/lesson/${s.id}`));
 
   const startWithOptions = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    return run(async () => {
+    return open(async () => {
       const location = f.get('useLocation') ? await getLocation(8000) : undefined;
       return api.post<SessionDto>('/sessions', {
         courseId: f.get('courseId'),
@@ -48,97 +42,88 @@ export default function LecturerHomePage() {
     });
   };
 
-  const addCourse = async (e: FormEvent<HTMLFormElement>) => {
+  const addCourse = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    setCourseError('');
-    try {
-      const created = await api.post<{ id: string }>('/courses', { code: f.get('code'), name: f.get('name') });
-      form.reset();
-      reload();
-      navigate(`/course/${created.id}?tab=students`);
-    } catch (err) {
-      setCourseError(err instanceof ApiError ? err.message : 'שגיאה ביצירת הקורס');
-    }
+    course
+      .run(() => api.post<{ id: string }>('/courses', { code: f.get('code'), name: f.get('name') }))
+      .then((created) => {
+        if (!created) return;
+        form.reset();
+        reload();
+        navigate(`/course/${created.id}?tab=students`);
+      });
   };
 
   return (
     <AppShell wide>
-      <h1 className="text-2xl font-bold">שלום {user.name.split(' ')[0]}</h1>
+      <PageHeader title={`שלום ${user.name.split(' ')[0]}`} />
 
       {running ? (
-        <Link to={`/lesson/${running.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-emerald-600 p-4 text-white shadow-sm hover:bg-emerald-700">
-          <span className="min-w-0">
-            <span className="flex items-center gap-2 text-sm text-emerald-100">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> שיעור פעיל
-            </span>
-            <span className="block truncate text-lg font-semibold">
-              {courseById.get(running.course)?.code} · {running.title}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-xl bg-white/15 px-3 py-2 font-medium">חזרה לשיעור ←</span>
-        </Link>
+        <LiveLessonLink to={`/lesson/${running.id}`} label="שיעור פעיל" title={`${courseById.get(running.course)?.code} · ${running.title}`} action="חזרה לשיעור" />
       ) : current ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-s-4 border-indigo-600">
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-2 border-accent">
           <span>
-            <span className="text-sm text-slate-500">
-              עכשיו לפי המערכת · {current.starts}–{current.ends}
+            <span className="text-sm text-zinc-600">
+              עכשיו לפי המערכת · <span className="tabular-nums">{current.starts}–{current.ends}</span>
               {current.room && ` · חדר ${current.room}`}
             </span>
-            <span className="block text-lg font-semibold">
+            <span className="block text-xl font-semibold">
               {courseById.get(current.course)?.code} · {courseById.get(current.course)?.name}
             </span>
           </span>
-          <Button onClick={() => run(() => startLesson(current.course))} disabled={busy}>
-            {busy ? 'פותח…' : 'התחלת השיעור עכשיו'}
+          <Button size="lg" loading={lesson.busy} onClick={() => open(() => startLesson(current.course))}>
+            התחלת השיעור עכשיו
           </Button>
         </Card>
       ) : (
         upcoming && (
-          <p className="text-sm text-slate-600">
-            השיעור הבא: {courseById.get(upcoming.course)?.code} ביום {DAYS[upcoming.weekday]} ב-{upcoming.starts}
+          <p className="text-zinc-600">
+            השיעור הבא: <b>{courseById.get(upcoming.course)?.code}</b> ביום {DAYS[upcoming.weekday]} ב-<span className="tabular-nums">{upcoming.starts}</span>
           </p>
         )
       )}
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{lesson.error}</ErrorText>
 
-      <Card>
-        <h2 className="mb-3 font-semibold">מערכת השעות שלי</h2>
+      <Section title="מערכת השעות שלי">
         <Timetable slots={slots} courseById={courseById} liveCourses={new Set(live.map((s) => s.course))} linkFor={(id) => `/course/${id}`} />
-      </Card>
+      </Section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-2 font-semibold">הקורסים שלי</h2>
-          {loaded && courses.length === 0 && <p className="text-sm text-slate-500">עוד אין לך קורסים — צרו את הראשון כאן למטה.</p>}
-          <ul className="divide-y divide-slate-100">
-            {courses.map((c) => (
-              <li key={c.id}>
-                <Link to={`/course/${c.id}`} className="flex items-center justify-between py-3 hover:text-indigo-700">
-                  <span>
-                    {c.code} · {c.name}
-                  </span>
-                  <span className="text-sm text-slate-400">שיעורים, סטודנטים, מערכת ←</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <form onSubmit={addCourse} className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <Section title="הקורסים שלי">
+          {!loaded ? (
+            <Skeleton lines={2} />
+          ) : courses.length === 0 ? (
+            <EmptyState title="עוד אין לך קורסים">צרו את הראשון כאן למטה, ואז הוסיפו את רשימת הסטודנטים ומערכת השעות.</EmptyState>
+          ) : (
+            <ul className="-my-2 divide-y divide-zinc-100">
+              {courses.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/course/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-3 hover:text-zinc-600">
+                    <span>
+                      <b>{c.code}</b> · {c.name}
+                    </span>
+                    <ChevronLeft aria-hidden className="size-4 shrink-0 text-zinc-500" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form onSubmit={addCourse} className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4">
             <input name="code" required maxLength={20} placeholder="קוד (למשל I2SE)" dir="ltr" aria-label="קוד קורס" className={`${inputClass} w-36`} />
             <input name="name" required maxLength={120} placeholder="שם הקורס" aria-label="שם הקורס" className={`${inputClass} min-w-0 flex-1`} />
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" icon={Plus} loading={course.busy}>
               קורס חדש
             </Button>
           </form>
           <div className="mt-2">
-            <ErrorText>{courseError}</ErrorText>
+            <ErrorText>{course.error}</ErrorText>
           </div>
-        </Card>
+        </Section>
 
         {courses.length > 0 && (
-          <Card>
-            <h2 className="mb-3 font-semibold">פתיחת שיעור עם הגדרות</h2>
+          <Section title="פתיחת שיעור עם הגדרות">
             <form onSubmit={startWithOptions} className="grid gap-3">
               <Field label="קורס">
                 <select name="courseId" defaultValue={current?.course} className={inputClass}>
@@ -155,23 +140,23 @@ export default function LecturerHomePage() {
               <div className="grid grid-cols-2 gap-3">
                 <Field label="בדיקת מיקום">
                   <select name="geofenceMode" defaultValue="lenient" className={inputClass}>
-                    <option value="lenient">מקלה — מסמנת חריגה</option>
-                    <option value="strict">מחמירה — חוסמת</option>
+                    <option value="lenient">מקלה: מסמנת חריגה</option>
+                    <option value="strict">מחמירה: חוסמת</option>
                   </select>
                 </Field>
                 <Field label="רדיוס (מטרים)">
                   <input name="radius" type="number" min={10} max={2000} defaultValue={50} className={inputClass} />
                 </Field>
               </div>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input name="useLocation" type="checkbox" defaultChecked className="h-4 w-4" />
+              <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-700">
+                <input name="useLocation" type="checkbox" defaultChecked className="size-5 accent-zinc-950" />
                 להשתמש במיקום הנוכחי שלי כמרכז הכיתה
               </label>
-              <Button type="submit" disabled={busy}>
-                {busy ? 'פותח…' : 'התחלת שיעור'}
+              <Button type="submit" variant="secondary" loading={lesson.busy}>
+                התחלת שיעור
               </Button>
             </form>
-          </Card>
+          </Section>
         )}
       </div>
     </AppShell>

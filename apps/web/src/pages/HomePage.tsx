@@ -2,10 +2,12 @@ import { Link, Navigate } from 'react-router';
 import AfterClassChecks from '../components/AfterClassChecks';
 import AppShell from '../components/AppShell';
 import { LinkStudent } from '../components/guards';
+import LiveLessonLink from '../components/LiveLessonLink';
 import Timetable from '../components/Timetable';
-import { Card } from '../components/ui';
+import { EmptyState, PageHeader, Section, Skeleton } from '../components/ui';
+import { ChevronLeft, ScanLine } from '../lib/icons';
 import { type UserRecord, useUser } from '../lib/pb';
-import { useMyCourses } from '../lib/timetable';
+import { DAYS, nextSlot, useMyCourses } from '../lib/timetable';
 
 export default function HomePage() {
   const user = useUser();
@@ -15,61 +17,66 @@ export default function HomePage() {
   return <StudentHome user={user} />;
 }
 
-/** Student: lessons running now, the week's timetable and my courses. Everything opens from here; no link per lesson. */
+/** Student: the lesson running now (or the next one), the week's timetable and my courses. Everything opens from here. */
 function StudentHome({ user }: { user: UserRecord }) {
   const { courses, courseById, slots, live, loaded } = useMyCourses(user);
+  const upcoming = live.length === 0 ? nextSlot(slots, new Date()) : undefined;
 
   return (
     <AppShell wide>
-      <h1 className="text-2xl font-bold">שלום {user.name.split(' ')[0]}</h1>
+      <PageHeader title={`שלום ${user.name.split(' ')[0]}`} />
       <AfterClassChecks />
 
       {live.map((s) => (
-        <Link
-          key={s.id}
-          to={`/lesson/${s.id}`}
-          className="flex items-center justify-between gap-3 rounded-2xl bg-emerald-600 p-4 text-white shadow-sm hover:bg-emerald-700"
-        >
-          <span className="min-w-0">
-            <span className="flex items-center gap-2 text-sm text-emerald-100">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> שיעור פעיל עכשיו
-            </span>
-            <span className="block truncate text-lg font-semibold">
-              {courseById.get(s.course)?.code} · {s.title}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-xl bg-white/15 px-3 py-2 font-medium">כניסה לשיעור ←</span>
-        </Link>
+        <LiveLessonLink key={s.id} to={`/lesson/${s.id}`} label="שיעור פעיל עכשיו" title={`${courseById.get(s.course)?.code} · ${s.title}`} action="כניסה לשיעור" />
       ))}
+      {upcoming && (
+        <p className="rounded-2xl border border-zinc-200 bg-white px-5 py-4">
+          <span className="block text-sm text-zinc-600">השיעור הבא</span>
+          <span className="font-semibold">{courseById.get(upcoming.course)?.code}</span> · יום {DAYS[upcoming.weekday]}{' '}
+          <span className="tabular-nums">{upcoming.starts}</span>
+          {upcoming.room && ` · חדר ${upcoming.room}`}
+        </p>
+      )}
 
-      <Card>
-        <h2 className="mb-3 font-semibold">מערכת השעות שלי</h2>
+      <Section title="מערכת השעות שלי">
         <Timetable slots={slots} courseById={courseById} liveCourses={new Set(live.map((s) => s.course))} linkFor={(id) => `/course/${id}`} />
-      </Card>
+      </Section>
 
-      <Card>
-        <h2 className="mb-2 font-semibold">הקורסים שלי</h2>
-        {loaded && courses.length === 0 && (
-          <p className="text-sm text-slate-500">
-            עוד לא נרשמת לקורס. נכנסת עם <span dir="ltr" className="font-medium text-slate-700">{user.email}</span> — המרצה מוסיף/ה אותך לפי
-            המייל הזה. אם הוא רשום אצלו/ה אחרת, בקשו לעדכן. אפשר גם לסרוק את הקוד בכיתה.
-          </p>
+      <Section title="הקורסים שלי">
+        {!loaded ? (
+          <Skeleton lines={2} />
+        ) : courses.length === 0 ? (
+          <EmptyState icon={ScanLine} title="עוד לא נרשמת לקורס">
+            נכנסת עם{' '}
+            <bdi dir="ltr" className="font-medium text-zinc-900">
+              {user.email}
+            </bdi>
+            . המרצה מוסיף/ה אותך לפי המייל הזה; אם הוא רשום אצלו/ה אחרת, בקשו לעדכן. אפשר גם לסרוק את הקוד בכיתה.
+          </EmptyState>
+        ) : (
+          <ul className="-my-2 divide-y divide-zinc-100">
+            {courses.map((c) => (
+              <li key={c.id}>
+                <Link to={`/course/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-3 hover:text-zinc-600">
+                  <span>
+                    <b>{c.code}</b> · {c.name}
+                  </span>
+                  <span className="flex items-center gap-1 text-sm text-zinc-500">
+                    שיעורים ומטלות
+                    <ChevronLeft aria-hidden className="size-4" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
-        <ul className="divide-y divide-slate-100">
-          {courses.map((c) => (
-            <li key={c.id}>
-              <Link to={`/course/${c.id}`} className="flex items-center justify-between py-3 hover:text-indigo-700">
-                <span>
-                  {c.code} · {c.name}
-                </span>
-                <span className="text-sm text-slate-400">שיעורים ומטלות ←</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      </Section>
 
-      <p className="text-center text-sm text-slate-500">בכיתה? סרקו את הקוד שעל הלוח כדי לסמן נוכחות.</p>
+      <p className="flex items-center justify-center gap-2 text-sm text-zinc-600">
+        <ScanLine aria-hidden className="size-4" />
+        בכיתה? סרקו את הקוד שעל הלוח כדי לסמן נוכחות.
+      </p>
     </AppShell>
   );
 }
