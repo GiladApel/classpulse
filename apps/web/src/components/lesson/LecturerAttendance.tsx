@@ -11,8 +11,6 @@ import ExportMenu from '../ExportMenu';
 import { Badge, Button, type Column, DataTable, Dialog, EmptyState, ErrorText, Field, inputClass, Menu, Section, Stat, usePrompt } from '../ui';
 import VerificationPanel from '../VerificationPanel';
 
-const METHOD_LABEL = { qr: 'QR', manual: 'ידני' } as const;
-
 interface EnrollmentRow extends RecordModel {
   student_number: string;
 }
@@ -36,7 +34,6 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
   };
 
   const columns: Column<RecordDto>[] = [
-    { header: '#', cell: (_, i) => <span className="text-zinc-500 tabular-nums">{i + 1}</span>, wide: true },
     {
       header: 'שם',
       cell: (r) => (
@@ -51,14 +48,13 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
       ),
     },
     { header: 'מס׳ סטודנט', cell: (r) => <span dir="ltr" className="tabular-nums">{shownStudentId(r.studentNumber)}</span>, wide: true },
-    { header: 'שעה', cell: (r) => <span className="tabular-nums">{formatTime(r.checkedInAt)}</span> },
     {
-      header: 'אופן',
-      wide: true,
+      header: 'שעה',
+      // QR is the norm; only a hand-added record says how it got in. A far-away check-in shows its distance under status.
       cell: (r) => (
-        <span className="text-zinc-600">
-          {METHOD_LABEL[r.method]}
-          {r.distanceM !== null && <span className="tabular-nums"> · {r.distanceM} מ׳</span>}
+        <span className="flex flex-col">
+          <span className="tabular-nums">{formatTime(r.checkedInAt)}</span>
+          {r.method === 'manual' && <span className="text-xs text-zinc-600">הוספה ידנית</span>}
         </span>
       ),
     },

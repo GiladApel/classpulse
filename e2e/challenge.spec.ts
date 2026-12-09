@@ -27,11 +27,12 @@ test('4c · after-class check: the lecturer starts it after the lesson ended; a 
 
   const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#d9d2c3' } }).jpeg().toBuffer();
   await lp.getByLabel('צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(lp.getByAltText('תמונת הכיתה', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(lp.getByText(/בתמונה ·/)).toBeVisible({ timeout: 20_000 });
   await endLesson(lp);
   await expect(lp.getByText('הסתיים', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  await lp.getByRole('button', { name: 'בדיקה אחרי השיעור · 24 שעות' }).click();
+  await lp.getByRole('button', { name: 'בדיקות נוספות' }).click();
+  await lp.getByRole('menuitem', { name: 'בדיקה אחרי השיעור · 24 שעות' }).click();
   await expect(lp.getByText(/בדיקה אחרי השיעור פתוחה עד/)).toBeVisible({ timeout: 8_000 });
 
   // Later, at home: the student's home page points to the check, and one tap on the lesson page answers it.
@@ -55,7 +56,7 @@ test('4 · Visual Ping: a tap on an empty spot is flagged empty_seat, taps on pe
   // MockProvider sees three people at x ≈ 0.19 / 0.50 / 0.81, y 0.35–0.75.
   const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#d9d2c3' } }).jpeg().toBuffer();
   await lp.getByLabel('צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(lp.getByAltText('תמונת הכיתה', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(lp.getByText(/בתמונה ·/)).toBeVisible({ timeout: 20_000 });
 
   await lp.getByRole('button', { name: 'בדיקה ויזואלית · 45 ש׳' }).click();
   await tap(phones[0], 0.19, 0.55);

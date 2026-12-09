@@ -59,7 +59,7 @@ test('demo: check-in, anti-fraud, I am lost, a poll from a slide, the end of the
   step('2 · Anti-fraud: a class photo, then a Visual Ping. Avi taps an empty seat and is flagged');
   const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#d9d2c3' } }).jpeg().toBuffer();
   await lp.getByLabel('צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
-  await expect(lp.getByAltText('תמונת הכיתה', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(lp.getByText(/בתמונה ·/)).toBeVisible({ timeout: 20_000 });
   await pause(lp);
   await lp.getByRole('button', { name: 'בדיקה ויזואלית · 45 ש׳' }).click();
   await tapSeat(dana, 0.19, 0.55);
