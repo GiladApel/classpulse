@@ -22,11 +22,16 @@ const PICKER: Record<Variant, string> = {
   ghost: 'text-zinc-700 hover:bg-zinc-100',
 };
 
-/** A button that opens the file chooser (or the camera, with `capture`). The input itself stays reachable by its label. */
+/**
+ * A button that opens the file chooser (or the camera, with `capture`). The input itself stays reachable by its label.
+ * `onFile` gets the one chosen file; with `multiple`, `onFiles` gets them all.
+ */
 export function FilePicker({
   label,
   accept,
   onFile,
+  onFiles,
+  multiple,
   icon: Icon = Upload,
   variant = 'secondary',
   busy,
@@ -35,7 +40,9 @@ export function FilePicker({
 }: {
   label: string;
   accept: string;
-  onFile: (file: File) => void;
+  onFile?: (file: File) => void;
+  onFiles?: (files: File[]) => void;
+  multiple?: boolean;
   icon?: LucideIcon;
   variant?: Variant;
   busy?: boolean;
@@ -57,12 +64,15 @@ export function FilePicker({
         type="file"
         accept={accept}
         capture={capture}
+        multiple={multiple}
         disabled={off}
         className="sr-only"
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = '';
-          if (file) onFile(file);
+          if (files.length === 0) return;
+          onFiles?.(files);
+          onFile?.(files[0]);
         }}
       />
     </label>

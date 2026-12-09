@@ -25,7 +25,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים');
   await lp.getByRole('button', { name: 'קורס חדש' }).click();
   await expect(lp.getByRole('tab', { name: 'סטודנטים' })).toHaveAttribute('aria-selected', 'true');
-  await lp.getByLabel('קובץ רשימה').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
+  await lp.getByLabel('העלאת קובץ Excel או CSV').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
   await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();
   await expect(lp.getByRole('row', { name: new RegExp(yael.student_id) })).toContainText(`✓ ${yael.name}`);
 
@@ -97,7 +97,7 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
     await lp.getByRole('button', { name: 'תיקון המייל של רוני לב' }).click();
     await lp.getByLabel('מייל מתוקן').fill(roni.email);
     await lp.getByRole('button', { name: 'שמירה' }).click();
-    await expect(lp.getByRole('row', { name: /רוני לב/ })).toContainText('✓ רוני לב', { timeout: 10_000 });
+    await expect(lp.getByRole('row', { name: /רוני לב/ }).getByTitle('נכנס/ה לאפליקציה')).toContainText('רוני לב', { timeout: 10_000 });
     await expect(lp.getByText('ברשימה עוד לא נכנסו לאפליקציה')).toHaveCount(0);
     await rp.reload();
     await expect(rp.getByRole('link', { name: new RegExp(`E2E · E2E mail`) })).toBeVisible({ timeout: 10_000 });
