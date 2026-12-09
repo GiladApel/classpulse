@@ -22,7 +22,7 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
   };
 
   useEffect(() => {
-    api.get<{ coaching: LectureCoaching | null; error: string }>(`/recordings/${recordingId}/coaching`).then(apply, () => {});
+    api.get<{ coaching: LectureCoaching | null; error: string }>(`/recordings/${recordingId}/coaching`).then(apply, (e) => console.error('coaching', e));
   }, [recordingId, refreshKey]);
 
   const retry = async () => {

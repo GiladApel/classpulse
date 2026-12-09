@@ -26,7 +26,7 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
   useEffect(() => {
     pb.collection('course_slots')
       .getFullList<SlotRecord>({ filter: pb.filter('course = {:c}', { c: course.id }), sort: 'weekday,starts' })
-      .then((list) => setRows(list.map((s) => ({ weekday: s.weekday, starts: s.starts, ends: s.ends, room: s.room }))), () => {});
+      .then((list) => setRows(list.map((s) => ({ weekday: s.weekday, starts: s.starts, ends: s.ends, room: s.room }))), (e) => console.error('course slots', e));
   }, [course.id]);
 
   const set = (i: number, patch: Partial<Row>) => {

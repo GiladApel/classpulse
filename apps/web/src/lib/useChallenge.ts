@@ -33,11 +33,12 @@ export function useLatestChallenge(sessionId: string): ChallengeRecord | null {
     col
       .getList<ChallengeRecord>(1, 1, { filter, sort: '-started_at' })
       .then((r) => !cancelled && setChallenge((c) => c ?? r.items[0] ?? null))
-      .catch(() => {});
+      .catch((e) => console.error('challenges', e));
 
     return () => {
       cancelled = true;
-      unsubscribe.then((fn) => fn()).catch(() => {});
+      // Unsubscribing after the connection dropped can fail; there is nothing left to clean up then.
+      unsubscribe.then((fn) => fn()).catch(() => undefined);
     };
   }, [sessionId]);
 
@@ -77,7 +78,7 @@ export function useProtectedFileUrl(record: RecordModel | null, field: string): 
     pb.files
       .getToken()
       .then((token) => !cancelled && setUrl(pb.files.getURL(record, filename, { token })))
-      .catch(() => {});
+      .catch((e) => console.error('file token', e));
     return () => {
       cancelled = true;
     };

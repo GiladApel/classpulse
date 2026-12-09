@@ -18,7 +18,7 @@ export default function StudentAssignments({ courseId, sessionId }: { courseId: 
   useEffect(() => {
     pb.collection('submissions')
       .getFullList({ filter: pb.filter('assignment.course = {:c} && student = {:u}', { c: courseId, u: userId }) })
-      .then((list) => setMine(new Map(list.map((s) => [s.assignment, s]))), () => {});
+      .then((list) => setMine(new Map(list.map((s) => [s.assignment, s]))), (e) => console.error('submissions', e));
   }, [courseId, userId, assignments.length]);
 
   const sorted = [...assignments].sort((a, b) => b.created_at.localeCompare(a.created_at));

@@ -21,7 +21,7 @@ export default function AfterClassChecks() {
         const done = new Set(answered.map((r) => r.challenge as string));
         setPending(checks.filter((c) => isAfterClass(c) && !done.has(c.id)));
       })
-      .catch(() => {});
+      .catch((e) => console.error('after-class checks', e));
   }, []);
 
   return (

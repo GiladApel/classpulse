@@ -41,16 +41,16 @@ export default function AssignmentAdminPage() {
   const changeKey = live.map((s) => `${s.id}${s.status}${s.check_count}${s.final_status}`).join();
 
   useEffect(() => {
-    api.get<Insights | null>(`/assignments/${id}/insights`).then(setInsights, () => {});
+    api.get<Insights | null>(`/assignments/${id}/insights`).then(setInsights, (e) => console.error('insights', e));
   }, [id]);
   useEffect(() => {
-    api.get<SubmissionDto[]>(`/assignments/${id}/submissions`).then(setRows, () => {});
+    api.get<SubmissionDto[]>(`/assignments/${id}/submissions`).then(setRows, (e) => console.error('submissions', e));
   }, [id, changeKey]);
   useEffect(() => {
     api.get<Rubric>(`/assignments/${id}/rubric`).then((r) => {
       setRubric(r);
       setNotes(r.notes);
-    }, () => {});
+    }, (e) => console.error('rubric', e));
   }, [id, hw?.guide_status, rows.some((r) => r.handedInAt)]);
 
   const confirm = useConfirm();

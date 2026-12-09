@@ -5,7 +5,8 @@ export const pb = new PocketBase(import.meta.env.VITE_PB_URL ?? 'http://127.0.0.
 pb.autoCancellation(false);
 
 // A role changed by the admin reaches an open app on its next load, not only after signing in again.
-if (pb.authStore.isValid) pb.collection('users').authRefresh().catch(() => {});
+// A failed refresh (expired token, offline) keeps the stored sign-in; the next API call reports a real problem.
+if (pb.authStore.isValid) pb.collection('users').authRefresh().catch((e) => console.warn('authRefresh', e));
 
 export interface UserRecord {
   id: string;
