@@ -199,6 +199,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | §2.7 Content | FR-VS-01 … FR-VS-07, FR-HW-01 … FR-HW-10, FR-LP-01 … FR-LP-05 |
 | §2.8 AI | The AI parts of FR-AF-01, FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-LP-02 |
 | §2.9 Infrastructure | FR-ATT-09 and FR-FB-04 (exporters), FR-AF-04 (blur), FR-VS-01 (chunked upload) |
+| §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |
 | Whole system | NFR-01, NFR-02, NFR-05 … NFR-08 |
 
