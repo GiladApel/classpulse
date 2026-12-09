@@ -114,7 +114,7 @@ export default function LecturerHomePage() {
         onClose={() => setAddingCourse(false)}
         onCreated={(id) => {
           reload();
-          navigate(`/course/${id}?tab=students`);
+          navigate(`/course/${id}?tab=manage`);
         }}
       />
     </AppShell>

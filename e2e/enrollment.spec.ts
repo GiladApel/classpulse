@@ -25,12 +25,11 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByLabel('קוד קורס').fill('OOP');
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים');
   await lp.getByRole('dialog').getByRole('button', { name: 'יצירה' }).click();
-  await expect(lp.getByRole('tab', { name: 'סטודנטים' })).toHaveAttribute('aria-selected', 'true');
+  await expect(lp.getByRole('tab', { name: 'ניהול' })).toHaveAttribute('aria-selected', 'true');
   await lp.getByLabel('העלאת קובץ Excel או CSV').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
   await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();
   await expect(lp.getByRole('row', { name: new RegExp(yael.student_id) }).getByTitle('נכנס/ה לאפליקציה')).toContainText(yael.name);
 
-  await openTab(lp, 'מערכת שעות');
   await lp.getByRole('button', { name: '+ מפגש שבועי' }).click();
   await lp.getByLabel('יום', { exact: true }).selectOption(String(new Date().getDay()));
   await lp.getByLabel('משעה').fill('00:00');
@@ -83,7 +82,7 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
   try {
     const [roni] = mail.students;
     const lp = await lecturerPage(browser, mail.lecturer);
-    await lp.goto(`/course/${mail.courseId}?tab=students`);
+    await lp.goto(`/course/${mail.courseId}?tab=manage`);
     await lp.getByLabel('רשימה להדבקה').fill(`typo-${roni.email} רוני לב`);
     await lp.getByRole('button', { name: 'הוספת הרשימה' }).click();
     await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();

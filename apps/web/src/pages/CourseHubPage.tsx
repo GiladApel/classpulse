@@ -16,10 +16,13 @@ const CoachingTrend = lazy(() => import('../components/CoachingTrend'));
 const RosterPanel = lazy(() => import('../components/RosterPanel'));
 const TimetableEditor = lazy(() => import('../components/TimetableEditor'));
 
-const TABS = ['lessons', 'forum', 'homework', 'students', 'timetable'] as const;
+const TABS = ['lessons', 'forum', 'homework', 'manage'] as const;
 type Tab = (typeof TABS)[number];
 
-/** One page per course, for the lecturer and the students: its lessons, the course forum and homework; the lecturer also manages the roster and the timetable. */
+/**
+ * One page per course, for the lecturer and the students: its lessons, the course forum and homework; the lecturer also
+ * gets "ניהול" (the roster and the weekly timetable), so a phone still shows four tabs.
+ */
 export default function CourseHubPage() {
   const { id = '' } = useParams();
   const user = useUser()!;
@@ -38,7 +41,7 @@ export default function CourseHubPage() {
     { id: 'lessons', label: 'שיעורים' },
     { id: 'forum', label: 'פורום הקורס' },
     { id: 'homework', label: 'שיעורי בית' },
-    ...(lecturer ? [{ id: 'students' as const, label: 'סטודנטים' }, { id: 'timetable' as const, label: 'מערכת שעות' }] : []),
+    ...(lecturer ? [{ id: 'manage' as const, label: 'ניהול' }] : []),
   ];
 
   return (
@@ -54,8 +57,12 @@ export default function CourseHubPage() {
             {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
             {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
-            {tab === 'students' && lecturer && <RosterPanel courseId={id} />}
-            {tab === 'timetable' && lecturer && <TimetableEditor course={course} />}
+            {tab === 'manage' && lecturer && (
+              <>
+                <RosterPanel courseId={id} />
+                <TimetableEditor course={course} />
+              </>
+            )}
             </Suspense>
           </TabPanel>
         </>
