@@ -112,5 +112,8 @@ docs/         the design documents (below)
 ## Contributing
 Small commits, one part each (a class with its tests, a migration, a page, a document), with messages like `feat(api): …`, `docs(srs): …`, pushed after each part. A change to a domain class updates its EDD diagram in the same change; a renamed test updates its test case in the STD (`npm run trace` checks it).
 
+## License
+[MIT](LICENSE).
+
 ## Contact
 Gilad Apel — [GitHub @GiladApel](https://github.com/GiladApel).

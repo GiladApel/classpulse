@@ -1,6 +1,7 @@
 {
   "name": "classpulse",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "apps/api",
     "apps/web"
