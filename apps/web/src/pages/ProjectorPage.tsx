@@ -137,7 +137,7 @@ export default function ProjectorPage() {
         </div>
       ) : (
         <div className="flex w-full max-w-7xl flex-col items-center justify-center gap-10 lg:flex-row lg:gap-16">
-          <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-start">
+          <div className="flex flex-col items-center gap-6 text-center lg:w-[30rem] lg:shrink-0 lg:items-start lg:text-start">
             <h1 className="text-5xl leading-tight font-bold lg:text-6xl">{rollcallId ? 'בדיקת נוכחות: סרקו שוב' : 'סרקו עם מצלמת הטלפון'}</h1>
             {rollcallId ? (
               <p className="text-9xl font-bold tabular-nums">{left}</p>

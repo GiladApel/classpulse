@@ -1,4 +1,4 @@
-import { CircleCheck, MonitorPlay, Square, TriangleAlert, X } from '../lib/icons';
+import { CircleCheck, MonitorPlay, TriangleAlert, X } from '../lib/icons';
 import type { RecordModel } from 'pocketbase';
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -113,7 +113,7 @@ export default function LessonPage() {
                 <Button icon={MonitorPlay} onClick={() => window.open(`/projector/${id}`, '_blank')}>
                   מסך הקרנה
                 </Button>
-                <Button variant="secondary" icon={Square} loading={busy} onClick={end}>
+                <Button variant="secondary" loading={busy} onClick={end}>
                   סיום שיעור
                 </Button>
               </>

@@ -8,9 +8,10 @@ import { Feed, FeedBoard } from '../components/Feed';
 import RosterPanel from '../components/RosterPanel';
 import StudentAssignments from '../components/StudentAssignments';
 import TimetableEditor from '../components/TimetableEditor';
-import { ErrorText, type TabItem, Tabs } from '../components/ui';
+import { ErrorText, PageHeader, Skeleton, type TabItem, TabPanel, Tabs } from '../components/ui';
 import { pb, useUser } from '../lib/pb';
 import type { CourseRecord } from '../lib/timetable';
+import { errorMessage } from '../lib/useAction';
 import { useTab } from '../lib/useTab';
 
 const TABS = ['lessons', 'forum', 'homework', 'students', 'timetable'] as const;
@@ -26,29 +27,33 @@ export default function CourseHubPage() {
   const lecturer = !!course && course.lecturer === user.id;
 
   useEffect(() => {
-    pb.collection('courses').getOne<CourseRecord>(id).then(setCourse, () => setError('הקורס לא נמצא'));
+    pb.collection('courses')
+      .getOne<CourseRecord>(id)
+      .then(setCourse, (e) => setError(e?.status === 404 ? 'הקורס לא נמצא' : errorMessage(e)));
   }, [id]);
 
   const tabs: TabItem<Tab>[] = [
     { id: 'lessons', label: 'שיעורים' },
-    { id: 'forum', label: 'פורום' },
+    { id: 'forum', label: 'פורום הקורס' },
     { id: 'homework', label: 'שיעורי בית' },
     ...(lecturer ? [{ id: 'students' as const, label: 'סטודנטים' }, { id: 'timetable' as const, label: 'מערכת שעות' }] : []),
   ];
 
   return (
     <AppShell back="/">
-      <h1 className="text-2xl font-bold">{course ? `${course.code} · ${course.name}` : '\u00a0'}</h1>
+      {course ? <PageHeader eyebrow={course.code} title={course.name} /> : !error && <Skeleton lines={2} className="py-2" />}
       <ErrorText>{error}</ErrorText>
       {course && (
         <>
-          <Tabs tabs={tabs} value={tab} onChange={setTab} />
-          {tab === 'lessons' && <CourseLessons courseId={id} lecturer={lecturer} />}
-          {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
-          {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
-          {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
-          {tab === 'students' && lecturer && <RosterPanel courseId={id} />}
-          {tab === 'timetable' && lecturer && <TimetableEditor course={course} />}
+          <Tabs tabs={tabs} value={tab} onChange={setTab} label="חלקי הקורס" />
+          <TabPanel id={tab} className="flex flex-col gap-4">
+            {tab === 'lessons' && <CourseLessons courseId={id} lecturer={lecturer} />}
+            {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
+            {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
+            {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}
+            {tab === 'students' && lecturer && <RosterPanel courseId={id} />}
+            {tab === 'timetable' && lecturer && <TimetableEditor course={course} />}
+          </TabPanel>
         </>
       )}
     </AppShell>
