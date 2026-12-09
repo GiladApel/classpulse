@@ -75,7 +75,7 @@ flowchart TB
 Pages for students (phone layout), lecturers (wide layout) and the projector (full screen, light). Reads and live updates come straight from PocketBase (`useLiveList`); every write goes to the API (`useAction`). Hebrew RTL, Tailwind, nothing to install. Screens are composed from 15 shared primitives on design tokens ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)); lecturer and admin screens load lazily, so a student's phone downloads only the student app. **Interfaces used:** REST API, PocketBase SDK.
 
 **UI conventions** (checked in review and by `e2e/a11y.spec.ts`):
-- One main action per screen; on a phone it is the big button at the bottom.
+- One main action per screen, as the biggest button on it, never fixed over the content (a fixed button covered the poll answers in testing).
 - Black is the only accent. Green, amber and red mean status only, and a status is always an icon and a word too.
 - Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
 - Touch targets of at least 44 px; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.

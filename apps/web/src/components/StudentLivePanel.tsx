@@ -13,7 +13,7 @@ import { Badge, Button, Card, ErrorText, inputClass } from './ui';
 
 /**
  * The student's phone during a lesson. One thing at a time: an open poll they have not answered takes the whole
- * screen; otherwise the questions, with "I'm lost" always at hand at the bottom.
+ * screen; otherwise "I'm lost" first, then the questions. (A button fixed to the bottom covered the poll's answers.)
  */
 export default function StudentLivePanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   const poll = useStudentPoll(sessionId);
@@ -24,8 +24,8 @@ export default function StudentLivePanel({ sessionId, active, paused }: { sessio
       <PollCard {...poll} />
       {!focus && (
         <>
-          <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
           {active && <LostButton sessionId={sessionId} />}
+          <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
         </>
       )}
     </div>
@@ -53,35 +53,11 @@ function LostButton({ sessionId }: { sessionId: string }) {
   };
 
   return (
-    <div className="sticky bottom-3 z-20 flex flex-col gap-2">
-      {note === 'open' && (
-        <Card className="shadow-lg">
-          <form onSubmit={sendNote} className="flex flex-col gap-2">
-            <label className="text-sm font-medium" htmlFor="lost-note">
-              רוצים לכתוב מה לא ברור? (לא חובה)
-            </label>
-            <textarea id="lost-note" name="text" maxLength={500} rows={2} autoFocus placeholder="למשל: לא הבנתי את הדוגמה האחרונה" className={inputClass} />
-            <div className="flex items-center justify-between gap-2">
-              <Button type="button" variant="ghost" onClick={() => setNote('closed')}>
-                לא תודה
-              </Button>
-              <Button type="submit" loading={busy}>
-                שליחה כשאלה אנונימית
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-      {note === 'sent' && (
-        <p role="status" className="self-center rounded-full bg-white px-3 py-1 text-sm text-ok shadow">
-          נוסף לשאלות ✓ חברים לכיתה יכולים להצביע עליה
-        </p>
-      )}
-      <ErrorText>{error}</ErrorText>
+    <div className="flex flex-col gap-2">
       <button
         onClick={signal}
         disabled={left > 0 || busy}
-        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-accent px-4 text-xl font-bold text-white shadow-lg transition active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-700"
+        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-accent px-4 text-xl font-bold text-white transition active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-700"
       >
         {left > 0 ? (
           <>
@@ -99,6 +75,30 @@ function LostButton({ sessionId }: { sessionId: string }) {
         <EyeOff aria-hidden className="size-3.5" />
         אנונימי לגמרי: המרצה רואה רק כמה סטודנטים לחצו.
       </p>
+      {note === 'open' && (
+        <Card>
+          <form onSubmit={sendNote} className="flex flex-col gap-2">
+            <label className="text-sm font-medium" htmlFor="lost-note">
+              רוצים לכתוב מה לא ברור? (לא חובה)
+            </label>
+            <textarea id="lost-note" name="text" maxLength={500} rows={2} autoFocus placeholder="למשל: לא הבנתי את הדוגמה האחרונה" className={inputClass} />
+            <div className="flex items-center justify-between gap-2">
+              <Button type="button" variant="ghost" onClick={() => setNote('closed')}>
+                לא תודה
+              </Button>
+              <Button type="submit" loading={busy}>
+                שליחה כשאלה אנונימית
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+      {note === 'sent' && (
+        <p role="status" className="self-center text-sm text-ok">
+          נוסף לשאלות ✓ חברים לכיתה יכולים להצביע עליה
+        </p>
+      )}
+      <ErrorText>{error}</ErrorText>
     </div>
   );
 }
