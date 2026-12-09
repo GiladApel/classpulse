@@ -1,9 +1,10 @@
 import QRCode from 'qrcode';
-import PollTimer from '../components/PollTimer';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import PollBars from '../components/PollBars';
+import PollTimer from '../components/PollTimer';
 import { api, ApiError } from '../lib/api';
+import { Maximize, Smartphone } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAttendance } from '../lib/useAttendance';
 import { isRunning, useCountdown, useLatestChallenge } from '../lib/useChallenge';
@@ -14,7 +15,31 @@ interface QrTicket {
   refreshInMs: number;
 }
 
-/** Full-screen rotating QR. Fetches a new server-signed token at each window boundary; switches to the roll-call QR while one runs. */
+const QR_OPTIONS = { width: 720, margin: 1, errorCorrectionLevel: 'M' } as const;
+
+/** True for a few seconds after the mouse moves, so the projected screen shows no controls while the lecturer talks. */
+function useMouseActive(ms = 2500) {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setActive(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setActive(false), ms);
+    };
+    window.addEventListener('mousemove', wake);
+    return () => {
+      window.removeEventListener('mousemove', wake);
+      clearTimeout(timer);
+    };
+  }, [ms]);
+  return active;
+}
+
+/**
+ * The projected screen, readable from the back row: light background (projectors wash out dark ones), a large rotating
+ * QR with the live count, a poll's results or a seat check when one runs. The QR switches to the roll-call code while one runs.
+ */
 export default function ProjectorPage() {
   const { id = '' } = useParams();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,6 +53,7 @@ export default function ProjectorPage() {
   const running = isRunning(challenge, left);
   const rollcallId = running && challenge.type === 'rollcall' ? challenge.id : '';
   const visualPing = running && challenge.type === 'visual_ping';
+  const controls = useMouseActive();
   useTick(5000);
   const polls = useLiveRecords<PollRecord>('polls', pb.filter('session = {:s}', { s: id }));
   // A challenge outranks a poll; a closed poll's results stay up for 60 s.
@@ -47,7 +73,7 @@ export default function ProjectorPage() {
         setOffline(false);
         const target = `${location.origin}${prefix}${token}`;
         setUrl(target);
-        if (canvas.current) await QRCode.toCanvas(canvas.current, target, { width: 640, margin: 1, errorCorrectionLevel: 'M' });
+        if (canvas.current) await QRCode.toCanvas(canvas.current, target, QR_OPTIONS);
         setCycle((c) => ({ key: c.key + 1, ms: refreshInMs }));
         timer = setTimeout(tick, refreshInMs + 50);
       } catch (e) {
@@ -68,55 +94,82 @@ export default function ProjectorPage() {
   // The canvas unmounts while a poll or visual check is shown; redraw the last QR as soon as it is back.
   const showingQr = !ended && !poll && !visualPing;
   useEffect(() => {
-    if (showingQr && url && canvas.current) QRCode.toCanvas(canvas.current, url, { width: 640, margin: 1, errorCorrectionLevel: 'M' }).catch(() => {});
+    if (showingQr && url && canvas.current) QRCode.toCanvas(canvas.current, url, QR_OPTIONS).catch((e) => console.error('qr', e));
   }, [showingQr, url]);
 
+  const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
+
+  // A roll-call inverts the screen, so the room sees at once that the code changed.
+  const dark = !!rollcallId;
   return (
-    <main className={`flex min-h-dvh flex-col items-center justify-center gap-6 p-6 text-white transition-colors ${rollcallId ? 'bg-rose-950' : 'bg-slate-950'}`}>
+    <main className={`relative flex min-h-dvh flex-col items-center justify-center gap-8 p-8 transition-colors ${dark ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-950'}`}>
       {ended ? (
-        <h1 className="text-5xl font-bold">השיעור הסתיים · {present} נוכחים</h1>
+        <div className="text-center">
+          <h1 className="text-6xl font-bold">השיעור הסתיים</h1>
+          <p className="mt-6 text-5xl">
+            <b className="tabular-nums">{present}</b> נוכחים
+          </p>
+        </div>
       ) : poll ? (
-        <div className="flex w-full max-w-5xl flex-col gap-8">
-          <h1 className="text-center text-5xl font-bold leading-tight">{poll.question}</h1>
+        <div className="flex w-full max-w-6xl flex-col gap-10">
+          <h1 className="text-center text-6xl leading-tight font-bold">{poll.question}</h1>
           <PollBars
             size="xl"
             options={poll.options}
             counts={poll.status === 'closed' && poll.results ? poll.results.counts : tally(poll.options, votes)}
             correctIndex={poll.status === 'closed' ? poll.answer_index : -1}
           />
-          <p className="text-center text-2xl text-slate-300">
-            {poll.status === 'open' ? `הצביעו בטלפון · ${votes.length} הצבעות` : `${poll.results?.total ?? 0} הצבעות · הסקר נסגר`}
-            {poll.status === 'open' && <PollTimer closesAt={poll.closes_at} className="ms-4" />}
+          <p className="flex items-center justify-center gap-6 text-3xl text-zinc-700">
+            <span>{poll.status === 'open' ? 'הצביעו בטלפון' : 'הסקר נסגר'}</span>
+            <span aria-hidden>·</span>
+            <span>
+              <b className="tabular-nums text-zinc-950">{poll.status === 'open' ? votes.length : (poll.results?.total ?? 0)}</b> הצבעות
+            </span>
+            {poll.status === 'open' && <PollTimer closesAt={poll.closes_at} className="font-semibold text-zinc-950" />}
           </p>
         </div>
       ) : visualPing ? (
-        <div className="flex flex-col items-center gap-6 text-center">
-          <div className="text-8xl">📱</div>
-          <h1 className="text-5xl font-bold">בדיקת נוכחות</h1>
-          <p className="text-3xl">הקישו בטלפון על המקום שבו אתם יושבים</p>
-          <p className="text-7xl font-bold tabular-nums text-amber-300">{left}</p>
+        <div className="flex flex-col items-center gap-8 text-center">
+          <Smartphone aria-hidden className="size-28" strokeWidth={1.5} />
+          <h1 className="text-6xl font-bold">בדיקת נוכחות</h1>
+          <p className="text-4xl text-zinc-700">הקישו בטלפון על המקום שבו אתם יושבים</p>
+          <p className="text-9xl font-bold tabular-nums">{left}</p>
         </div>
       ) : (
-        <>
-          <h1 className="text-4xl font-bold">{rollcallId ? `בדיקת נוכחות! סרקו שוב · ${left}` : 'סרקו עם מצלמת הטלפון'}</h1>
-          <div className="rounded-3xl bg-white p-5">
-            <canvas ref={canvas} className="block h-[min(70vh,640px)] w-[min(70vh,640px)]" />
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200">
-              <div key={cycle.key} className="h-full bg-indigo-600" style={{ animation: `shrink ${cycle.ms}ms linear forwards` }} />
+        <div className="flex w-full max-w-7xl flex-col items-center justify-center gap-10 lg:flex-row lg:gap-16">
+          <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-start">
+            <h1 className="text-5xl leading-tight font-bold lg:text-6xl">{rollcallId ? 'בדיקת נוכחות: סרקו שוב' : 'סרקו עם מצלמת הטלפון'}</h1>
+            {rollcallId ? (
+              <p className="text-9xl font-bold tabular-nums">{left}</p>
+            ) : (
+              <p className="text-4xl text-zinc-700">
+                <span className="text-8xl font-bold tabular-nums text-zinc-950">{present}</span> נרשמו
+              </p>
+            )}
+            {offline && <p className="text-3xl font-semibold text-warn">אין חיבור לשרת. מנסה שוב…</p>}
+          </div>
+          <div className="rounded-3xl bg-white p-6 ring-4 ring-zinc-950">
+            <canvas ref={canvas} aria-label="קוד QR לסימון נוכחות" className="block size-[min(68vh,720px)]" />
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-200">
+              <div key={cycle.key} className="h-full bg-zinc-950" style={{ animation: `shrink ${cycle.ms}ms linear forwards` }} />
             </div>
           </div>
-          <p className="text-3xl tabular-nums">
-            <span className="font-bold text-emerald-400">{present}</span> נרשמו
-          </p>
-          {offline && <p className="text-amber-400">אין חיבור לשרת — מנסה שוב…</p>}
-          {/* Dev only: lets you test check-in on the same laptop (right-click → open in incognito). */}
-          {import.meta.env.DEV && url && (
-            <a href={url} target="_blank" rel="noreferrer" className="text-xs text-slate-500 underline" dir="ltr">
-              {url}
-            </a>
-          )}
-        </>
+        </div>
       )}
+      {/* Dev only: lets you test check-in on the same laptop (right-click → open in incognito). */}
+      {import.meta.env.DEV && url && showingQr && (
+        <a href={url} target="_blank" rel="noreferrer" className="absolute bottom-3 text-xs text-zinc-500 underline" dir="ltr">
+          {url}
+        </a>
+      )}
+      <button
+        onClick={fullscreen}
+        aria-label="מסך מלא"
+        title="מסך מלא"
+        className={`absolute top-4 end-4 inline-flex size-12 items-center justify-center rounded-xl bg-zinc-100 text-zinc-900 transition-opacity hover:bg-zinc-200 focus:opacity-100 ${controls ? 'opacity-100' : 'opacity-0'}`}
+      >
+        <Maximize aria-hidden className="size-6" />
+      </button>
       <style>{'@keyframes shrink { from { width: 100% } to { width: 0% } }'}</style>
     </main>
   );
