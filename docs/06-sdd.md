@@ -72,7 +72,23 @@ flowchart TB
 ```
 
 ### 2.1 Web client (`apps/web`)
-Pages for students (phone layout), lecturers (wide layout) and the projector (full screen). Reads and live updates come straight from PocketBase (`useLiveRecords`); every write goes to the API. Hebrew RTL, Tailwind, nothing to install. **Interfaces used:** REST API, PocketBase SDK.
+Pages for students (phone layout), lecturers (wide layout) and the projector (full screen, light). Reads and live updates come straight from PocketBase (`useLiveList`); every write goes to the API (`useAction`). Hebrew RTL, Tailwind, nothing to install. Screens are composed from 15 shared primitives on design tokens ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)); lecturer and admin screens load lazily, so a student's phone downloads only the student app. **Interfaces used:** REST API, PocketBase SDK.
+
+**UI conventions** (checked in review and by `e2e/a11y.spec.ts`):
+- One main action per screen; on a phone it is the big button at the bottom.
+- Black is the only accent. Green, amber and red mean status only, and a status is always an icon and a word too.
+- Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
+- Touch targets of at least 44 px; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
+- One word per concept:
+
+| Concept | Word on screen |
+|---------|----------------|
+| The live lesson's questions and polls (lesson tab) | שאלות וסקרים |
+| Questions between lessons (course tab) | פורום הקורס |
+| Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
+| Running now | עכשיו (with a live dot) |
+| The roll-call check | קריאת שמות |
+| A flagged check-in | לבדיקה |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
 One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Admin). Resolves the PocketBase token to a user, guards roles per route, validates bodies, and maps domain errors to HTTP status codes. Holds no business rules.
