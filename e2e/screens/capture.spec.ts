@@ -6,16 +6,32 @@ import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, qrT
 
 // Screenshots of the main screens, before and after a UI change (docs/assets/screens/<SCREENS_SET>/).
 // The class is set up through the API, not the UI, so the same script runs against any version of the screens.
-// axe.json counts the accessibility violations (WCAG 2.x A/AA) found on each screen.
+// axe.json counts the accessibility violations (WCAG 2.x A/AA) found on each screen; ui.json counts what each screen
+// shows at once: visible controls in <main>, tabs, and whether the tab row overflows (scrolls sideways).
 const dir = join(process.env.SCREENS_DIR!, process.env.SCREENS_SET ?? 'current');
 mkdirSync(dir, { recursive: true });
 const axe: Record<string, Record<string, number>> = {};
+const ui: Record<string, { controls: number; tabs: number; tabsOverflow: boolean }> = {};
 const shot = async (page: Page, name: string) => {
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(dir, `${name}.png`) });
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   axe[name] = Object.fromEntries(violations.map((v) => [`${v.impact}: ${v.id}`, v.nodes.length]));
+  ui[name] = await page.evaluate(() => {
+    const root = document.querySelector('main') ?? document.body;
+    const visible = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const controls = [...root.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')].filter(visible);
+    const list = root.querySelector('[role=tablist]');
+    return {
+      controls: controls.length,
+      tabs: list ? list.querySelectorAll('[role=tab]').length : 0,
+      tabsOverflow: list ? list.scrollWidth > list.clientWidth + 1 : false,
+    };
+  });
 };
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
@@ -24,6 +40,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   writeFileSync(join(dir, 'axe.json'), JSON.stringify(axe, null, 2));
+  writeFileSync(join(dir, 'ui.json'), JSON.stringify(ui, null, 2));
   await klass?.cleanup();
 });
 
@@ -60,7 +77,10 @@ test('capture the main screens', async ({ browser }) => {
 
   await dana.goto(`/lesson/${sessionId}`);
   await shot(dana, '03-student-live');
-  await openTab(dana, 'נוכחות');
+  // Before M17 the student's attendance had its own tab; after it, the status sits on the "שיעור" tab.
+  const attendanceTab = dana.getByRole('tab', { name: 'נוכחות' });
+  if (await attendanceTab.count()) await attendanceTab.click();
+  else await openTab(dana, 'שיעור');
   await shot(dana, '04-student-checked-in');
 
   await lp.goto(`/lesson/${sessionId}`);
@@ -87,4 +107,16 @@ test('capture the main screens', async ({ browser }) => {
 
   await lp.goto(`/course/${klass.courseId}`);
   await shot(lp, '10-course-hub');
+
+  // The lecturer on a phone: starting and running a lesson from the room.
+  const lm = await phone(browser, klass.lecturer, 0);
+  await lm.goto('/dash');
+  await shot(lm, '11-lecturer-home-phone');
+  await lm.goto(`/lesson/${sessionId}`);
+  await expect(lm.getByText('אבי לוי').first()).toBeVisible({ timeout: 15_000 });
+  await shot(lm, '12-lecturer-attendance-phone');
+  await openTab(lm, 'שאלות');
+  await shot(lm, '13-lecturer-questions-phone');
+  await lm.goto(`/course/${klass.courseId}`);
+  await shot(lm, '14-course-hub-phone');
 });
