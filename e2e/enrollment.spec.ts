@@ -27,7 +27,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(lp.getByRole('tab', { name: 'סטודנטים' })).toHaveAttribute('aria-selected', 'true');
   await lp.getByLabel('העלאת קובץ Excel או CSV').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`ת.ז.,שם\n${yael.student_id},${yael.name}\n`) });
   await expect(lp.getByText('נוספו 1, עודכנו 0')).toBeVisible();
-  await expect(lp.getByRole('row', { name: new RegExp(yael.student_id) })).toContainText(`✓ ${yael.name}`);
+  await expect(lp.getByRole('row', { name: new RegExp(yael.student_id) }).getByTitle('נכנס/ה לאפליקציה')).toContainText(yael.name);
 
   await openTab(lp, 'מערכת שעות');
   await lp.getByRole('button', { name: '+ מפגש שבועי' }).click();
@@ -36,7 +36,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByLabel('עד שעה').fill('23:59');
   await lp.getByLabel('חדר', { exact: true }).fill('305');
   await lp.getByRole('button', { name: 'שמירת מערכת השעות' }).click();
-  await expect(lp.getByRole('button', { name: '✓ נשמר' })).toBeVisible();
+  await expect(lp.getByRole('button', { name: 'נשמר' })).toBeVisible();
 
   // Yael signs in once and finds the course and its timetable at home.
   const yp = await phone(browser, yael, 0);
