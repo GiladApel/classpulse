@@ -42,17 +42,17 @@ export default function CourseLessons({ courseId, lecturer }: { courseId: string
         )}
       </div>
       <ErrorText>{error}</ErrorText>
-      {sorted.length === 0 && <p className="text-sm text-slate-500">עוד אין שיעורים.</p>}
-      <ul className="divide-y divide-slate-100">
+      {sorted.length === 0 && <p className="text-sm text-zinc-600">עוד אין שיעורים.</p>}
+      <ul className="divide-y divide-zinc-100">
         {sorted.map((x) => (
           <li key={x.id}>
-            <Link to={`/lesson/${x.id}`} className="flex items-center justify-between gap-2 py-3 hover:text-indigo-700">
+            <Link to={`/lesson/${x.id}`} className="flex items-center justify-between gap-2 py-3 hover:text-zinc-950">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-medium">{x.title}</span>
-                <span className="text-xs text-slate-500">{parseDate(x.started_at).toLocaleDateString('he-IL')}</span>
+                <span className="text-xs text-zinc-600">{parseDate(x.started_at).toLocaleDateString('he-IL')}</span>
                 {homework.get(x.id) && <HomeworkBadge hw={homework.get(x.id)!} lecturer={lecturer} />}
               </span>
-              {x.status === 'active' ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">● פעיל עכשיו</span> : <span className="text-slate-400">←</span>}
+              {x.status === 'active' ? <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs text-ok">● פעיל עכשיו</span> : <span className="text-zinc-500">←</span>}
             </Link>
           </li>
         ))}

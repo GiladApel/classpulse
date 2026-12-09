@@ -50,14 +50,14 @@ export default function CheckInPage() {
       <Card className="flex flex-col items-center gap-3 py-10 text-center">
         {state.kind === 'error' ? (
           <>
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-red-100 text-5xl text-red-600">!</div>
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-bad-soft text-5xl text-bad">!</div>
             <h1 className="text-xl font-bold">הנוכחות לא נרשמה</h1>
-            <p className="text-slate-700">{state.message}</p>
+            <p className="text-zinc-700">{state.message}</p>
           </>
         ) : (
           <>
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
-            <p className="text-lg text-slate-700">{state.kind === 'locating' ? 'מאתר מיקום…' : 'רושם נוכחות…'}</p>
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950" />
+            <p className="text-lg text-zinc-700">{state.kind === 'locating' ? 'מאתר מיקום…' : 'רושם נוכחות…'}</p>
           </>
         )}
       </Card>

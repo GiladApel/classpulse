@@ -45,33 +45,33 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
 
   if (isAfterClass(challenge)) {
     return (
-      <section className="flex flex-col gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200" aria-label="בדיקת נוכחות">
+      <section className="flex flex-col gap-3 rounded-2xl bg-warn-soft p-4 ring-1 ring-warn-line" aria-label="בדיקת נוכחות">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold text-amber-950">בדיקת נוכחות לשיעור הזה</h2>
-          <span className="text-sm text-amber-900">פתוחה עד {until(challenge.expires_at)}</span>
+          <h2 className="font-semibold text-warn">בדיקת נוכחות לשיעור הזה</h2>
+          <span className="text-sm text-warn">פתוחה עד {until(challenge.expires_at)}</span>
         </div>
-        <p className="text-amber-950">{state.kind === 'done' ? 'התקבל ✓ תודה!' : 'מספר הנוכחים לא התאים לתמונת הכיתה. הקישו על המקום שבו ישבתם.'}</p>
+        <p className="text-warn">{state.kind === 'done' ? 'התקבל ✓ תודה!' : 'מספר הנוכחים לא התאים לתמונת הכיתה. הקישו על המקום שבו ישבתם.'}</p>
         <div className="relative w-full max-w-xl">
           {imageUrl ? (
             <img src={imageUrl} alt="תמונת הכיתה (מטושטשת)" onClick={tap} className="block w-full cursor-crosshair select-none rounded-xl" draggable={false} />
           ) : (
-            <div className="aspect-video animate-pulse rounded-xl bg-amber-100" />
+            <div className="aspect-video animate-pulse rounded-xl bg-warn-soft" />
           )}
           {dot && dot.x !== undefined && dot.y !== undefined && (
             <span
-              className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-emerald-500 shadow-lg"
+              className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-ok shadow-lg"
               style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
             />
           )}
         </div>
-        {state.kind === 'error' && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-800">{state.message}</p>}
-        <p className="text-xs text-amber-900/80">התמונה מטושטשת בכוונה — אף אחד לא מזוהה בה. מי שלא יענה יסומן לבדיקה של המרצה.</p>
+        {state.kind === 'error' && <p className="rounded-lg bg-bad-soft px-3 py-2 text-bad">{state.message}</p>}
+        <p className="text-xs text-warn/80">התמונה מטושטשת בכוונה — אף אחד לא מזוהה בה. מי שלא יענה יסומן לבדיקה של המרצה.</p>
       </section>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 p-4 text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-zinc-950/95 p-4 text-white">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-xl font-bold">בדיקת נוכחות</h2>
         <span className="rounded-full bg-white/10 px-3 py-1 text-lg tabular-nums">{left}</span>
@@ -81,7 +81,7 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <div className="text-6xl">📷</div>
           <p className="text-2xl font-semibold">סרקו עכשיו את הקוד החדש שעל הלוח</p>
-          <p className="text-slate-300">פתחו את מצלמת הטלפון וכוונו אל המסך בכיתה</p>
+          <p className="text-zinc-500">פתחו את מצלמת הטלפון וכוונו אל המסך בכיתה</p>
         </div>
       ) : (
         <>
@@ -94,13 +94,13 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
             )}
             {dot && dot.x !== undefined && dot.y !== undefined && (
               <span
-                className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-emerald-500 shadow-lg"
+                className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-ok shadow-lg"
                 style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
               />
             )}
           </div>
-          {state.kind === 'error' && <p className="mt-3 rounded-lg bg-red-500/20 px-3 py-2 text-red-200">{state.message}</p>}
-          <p className="mt-auto pt-4 text-center text-xs text-slate-400">התמונה מטושטשת בכוונה — אף אחד לא מזוהה בה.</p>
+          {state.kind === 'error' && <p className="mt-3 rounded-lg bg-red-500/20 px-3 py-2 text-bad">{state.message}</p>}
+          <p className="mt-auto pt-4 text-center text-xs text-zinc-500">התמונה מטושטשת בכוונה — אף אחד לא מזוהה בה.</p>
         </>
       )}
     </div>

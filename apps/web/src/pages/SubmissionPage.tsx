@@ -48,19 +48,19 @@ export default function SubmissionPage() {
         <>
           <Card className="flex flex-col gap-2">
             <h1 className="text-xl font-bold">{s.studentName}</h1>
-            <p className="text-sm text-slate-500" dir="auto">
+            <p className="text-sm text-zinc-600" dir="auto">
               {shownStudentId(s.studentNumber) && `${s.studentNumber} · `}{s.checkCount}/{MAX_CHECKS} בדיקות
             </p>
             {s.handedInAt ? (
               <>
                 <p>
                   הוגש ב-{parseDate(s.handedInAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}
-                  {s.late && <span className="ms-2 text-red-600">באיחור</span>}
+                  {s.late && <span className="ms-2 text-bad">באיחור</span>}
                 </p>
                 <ul className="flex flex-wrap gap-3 text-sm">
                   {s.files.map((f, i) => (
                     <li key={f}>
-                      <button onClick={() => openHandInFile(s.id, f)} className="text-indigo-700 hover:underline">
+                      <button onClick={() => openHandInFile(s.id, f)} className="text-zinc-950 hover:underline">
                         📎 קובץ {i + 1}
                       </button>
                     </li>
@@ -68,17 +68,17 @@ export default function SubmissionPage() {
                 </ul>
               </>
             ) : (
-              <p className="text-slate-500">עוד לא הוגש.</p>
+              <p className="text-zinc-600">עוד לא הוגש.</p>
             )}
           </Card>
 
           {s.handedInAt && (
             <Card className="flex flex-col gap-3">
               <h2 className="font-semibold">הערכת ה-AI להגשה (טיוטה, רק לכם)</h2>
-              {s.finalStatus === 'processing' && <p className="text-slate-600">ה-AI בודק את ההגשה…</p>}
+              {s.finalStatus === 'processing' && <p className="text-zinc-600">ה-AI בודק את ההגשה…</p>}
               {s.finalStatus === 'failed' && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-red-700">{s.finalError || 'בדיקת ההגשה נכשלה'}</p>
+                  <p className="text-bad">{s.finalError || 'בדיקת ההגשה נכשלה'}</p>
                   <Button variant="secondary" onClick={regrade} disabled={busy}>
                     {busy ? 'שולח…' : 'ניסיון נוסף'}
                   </Button>

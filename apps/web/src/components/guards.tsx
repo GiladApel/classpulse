@@ -37,13 +37,13 @@ export function LinkStudent() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
       {error ? (
         <>
-          <p className="text-red-700">{error}</p>
-          <button onClick={() => setAttempt((n) => n + 1)} className="rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white">
+          <p className="text-bad">{error}</p>
+          <button onClick={() => setAttempt((n) => n + 1)} className="rounded-xl bg-accent px-4 py-2 font-medium text-white">
             ניסיון נוסף
           </button>
         </>
       ) : (
-        <p className="text-slate-500">מחפשים את הקורסים שלך…</p>
+        <p className="text-zinc-600">מחפשים את הקורסים שלך…</p>
       )}
     </div>
   );

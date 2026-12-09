@@ -22,17 +22,17 @@ export default function RollCallPage() {
   return (
     <Screen>
       <Card className="flex flex-col items-center gap-3 py-10 text-center">
-        {state.kind === 'sending' && <div className="h-12 w-12 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />}
+        {state.kind === 'sending' && <div className="h-12 w-12 animate-spin rounded-full border-4 border-zinc-300 border-t-zinc-950" />}
         {state.kind === 'ok' && (
           <>
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-5xl text-emerald-600">✓</div>
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-ok-soft text-5xl text-ok">✓</div>
             <h1 className="text-2xl font-bold">אומת — אתם בכיתה</h1>
           </>
         )}
         {state.kind === 'error' && (
           <>
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-red-100 text-5xl text-red-600">!</div>
-            <p className="text-slate-700">{state.message}</p>
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-bad-soft text-5xl text-bad">!</div>
+            <p className="text-zinc-700">{state.message}</p>
           </>
         )}
       </Card>

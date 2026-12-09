@@ -56,7 +56,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
         <h2 className="font-semibold">סיכום ההרצאה</h2>
         {latest?.status === 'done' && (
           <div className="flex items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs ${latest.published ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+            <span className={`rounded-full px-2 py-0.5 text-xs ${latest.published ? 'bg-ok-soft text-ok' : 'bg-zinc-100 text-zinc-600'}`}>
               {latest.published ? 'פורסם לסטודנטים' : 'טיוטה — רק אתם רואים'}
             </span>
             <Button variant={latest.published ? 'secondary' : 'primary'} onClick={() => publish(!latest.published)}>
@@ -71,26 +71,26 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
           <Field label="ההקלטה התחילה אחרי פתיחת השיעור (דקות)">
             <input type="number" step="0.5" min={-60} max={300} value={offsetMin} onChange={(e) => setOffsetMin(Number(e.target.value))} className={`${inputClass} w-32`} />
           </Field>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-hover">
             🎬 {latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'}
             <input type="file" accept="video/*,audio/*,.vtt,.srt,.txt" className="hidden" onChange={upload} />
           </label>
-          <p className="w-full text-xs text-slate-500">וידאו/אודיו עד 2GB, או תמליל vtt/srt/txt. ההקלטה עצמה לא נשמרת — רק הסיכום.</p>
+          <p className="w-full text-xs text-zinc-600">וידאו/אודיו עד 2GB, או תמליל vtt/srt/txt. ההקלטה עצמה לא נשמרת — רק הסיכום.</p>
         </div>
       )}
 
       {progress !== null && (
         <div className="mb-3">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full bg-indigo-600 transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-full bg-accent transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
-          <p className="mt-1 text-sm text-slate-600">מעלה… {Math.round(progress * 100)}%</p>
+          <p className="mt-1 text-sm text-zinc-600">מעלה… {Math.round(progress * 100)}%</p>
         </div>
       )}
 
       {latest && progress === null && latest.status !== 'done' && (
-        <p className={`text-sm ${latest.status === 'failed' ? 'text-red-700' : 'text-slate-600'}`}>
-          {latest.status !== 'failed' && <span className="me-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600 align-middle" />}
+        <p className={`text-sm ${latest.status === 'failed' ? 'text-bad' : 'text-zinc-600'}`}>
+          {latest.status !== 'failed' && <span className="me-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-950 align-middle" />}
           {latest.filename} · {STATUS_HE[latest.status]}
           {latest.error && ` — ${latest.error}`}
         </p>

@@ -9,12 +9,12 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="rounded-xl bg-indigo-50 p-3 leading-relaxed text-indigo-950">{summary.tldr}</p>
+      <p className="rounded-xl bg-zinc-100 p-3 leading-relaxed text-zinc-950">{summary.tldr}</p>
 
       {timeline && (
         <div>
-          <p className="mb-1 text-xs font-medium text-slate-500">ציר זמן: פרקים ו"הלכתי לאיבוד"</p>
-          <div className="relative h-16 overflow-hidden rounded-lg bg-slate-100" dir="ltr">
+          <p className="mb-1 text-xs font-medium text-zinc-600">ציר זמן: פרקים ו"הלכתי לאיבוד"</p>
+          <div className="relative h-16 overflow-hidden rounded-lg bg-zinc-100" dir="ltr">
             {timeline.buckets.map((b) =>
               b.count > 0 ? (
                 <div
@@ -26,19 +26,19 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
               ) : null,
             )}
             {summary.chapters.map((c) => (
-              <div key={c.startSec} className="absolute inset-y-0 border-s border-indigo-400" style={{ left: pos(c.startSec) }} title={c.title} />
+              <div key={c.startSec} className="absolute inset-y-0 border-s border-zinc-950" style={{ left: pos(c.startSec) }} title={c.title} />
             ))}
           </div>
           {timeline.spikes.length > 0 ? (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
               {timeline.spikes.map((s) => (
-                <li key={s.t} className="text-red-700">
+                <li key={s.t} className="text-bad">
                   ⚠ {formatSec(s.t)} · {s.count} סטודנטים הלכו לאיבוד{s.chapter && <> בפרק "{s.chapter}"</>}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-slate-500">לא היו נקודות בלבול משמעותיות.</p>
+            <p className="mt-2 text-sm text-zinc-600">לא היו נקודות בלבול משמעותיות.</p>
           )}
         </div>
       )}
@@ -48,12 +48,12 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
         <ol className="flex flex-col gap-2">
           {summary.chapters.map((c) => (
             <li key={c.startSec} className="flex gap-3">
-              <span className="w-14 shrink-0 text-sm tabular-nums text-indigo-700" dir="ltr">
+              <span className="w-14 shrink-0 text-sm tabular-nums text-zinc-950" dir="ltr">
                 {formatSec(c.startSec)}
               </span>
               <span>
                 <span className="font-medium">{c.title}</span>
-                {c.summary && <span className="text-slate-600"> — {c.summary}</span>}
+                {c.summary && <span className="text-zinc-600"> — {c.summary}</span>}
               </span>
             </li>
           ))}
@@ -65,9 +65,9 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
           <h3 className="mb-2 font-semibold">מושגי מפתח</h3>
           <dl className="grid gap-2 sm:grid-cols-2">
             {summary.concepts.map((c) => (
-              <div key={c.term} className="rounded-lg border border-slate-200 p-2">
+              <div key={c.term} className="rounded-lg border border-zinc-200 p-2">
                 <dt className="font-medium">{c.term}</dt>
-                <dd className="text-sm text-slate-600">{c.explanation}</dd>
+                <dd className="text-sm text-zinc-600">{c.explanation}</dd>
               </div>
             ))}
           </dl>
@@ -80,11 +80,11 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
           <ol className="flex flex-col gap-2">
             {summary.questions.map((q, i) => (
               <li key={i}>
-                <details className="rounded-lg border border-slate-200 p-2">
+                <details className="rounded-lg border border-zinc-200 p-2">
                   <summary className="cursor-pointer font-medium">
                     {i + 1}. {q.question}
                   </summary>
-                  <p className="mt-1 text-sm text-slate-700">{q.answer}</p>
+                  <p className="mt-1 text-sm text-zinc-700">{q.answer}</p>
                 </details>
               </li>
             ))}

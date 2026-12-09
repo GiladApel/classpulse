@@ -34,7 +34,7 @@ export default function OnboardingPage() {
     <Screen>
       <Card>
         <h1 className="text-xl font-bold">עוד צעד אחד</h1>
-        <p className="mb-4 text-sm text-slate-600">ממלאים פעם אחת בלבד. כך המרצה יזהה אתכם בגיליון הנוכחות.</p>
+        <p className="mb-4 text-sm text-zinc-600">ממלאים פעם אחת בלבד. כך המרצה יזהה אתכם בגיליון הנוכחות.</p>
         <form onSubmit={submit} className="flex flex-col gap-3">
           <Field label="שם מלא">
             <input name="name" required defaultValue={user.name} maxLength={80} className={inputClass} />

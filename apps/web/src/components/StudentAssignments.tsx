@@ -25,29 +25,29 @@ export default function StudentAssignments({ courseId, sessionId }: { courseId: 
   return (
     <Card>
       <h2 className="mb-1 font-semibold">שיעורי בית</h2>
-      <p className="mb-2 text-sm text-slate-500">לפני שמגישים: מעלים את הפתרון ומקבלים משוב לכל סעיף — עד {MAX_CHECKS} פעמים לכל מטלה, ואז מגישים.</p>
-      {assignments.length === 0 && <p className="text-sm text-slate-500">אין שיעורי בית עדיין.</p>}
-      <ul className="divide-y divide-slate-100">
+      <p className="mb-2 text-sm text-zinc-600">לפני שמגישים: מעלים את הפתרון ומקבלים משוב לכל סעיף — עד {MAX_CHECKS} פעמים לכל מטלה, ואז מגישים.</p>
+      {assignments.length === 0 && <p className="text-sm text-zinc-600">אין שיעורי בית עדיין.</p>}
+      <ul className="divide-y divide-zinc-100">
         {sorted.map((a) => {
           const s = mine.get(a.id);
           return (
             <li key={a.id}>
-              <Link to={`/a/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-indigo-700">
+              <Link to={`/a/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-zinc-950">
                 <span>
                   <span className="font-medium">{a.title}</span>
-                  {a.due_at && <span className="ms-2 text-xs text-slate-500">עד {parseDate(a.due_at).toLocaleDateString('he-IL')}</span>}
+                  {a.due_at && <span className="ms-2 text-xs text-zinc-600">עד {parseDate(a.due_at).toLocaleDateString('he-IL')}</span>}
                 </span>
                 <span className="text-sm">
                   {s?.handed_in_at ? (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">✓ הוגש</span>
+                    <span className="rounded-full bg-ok-soft px-2 py-0.5 text-ok">✓ הוגש</span>
                   ) : s && s.total >= 0 ? (
-                    <span className="text-slate-700">
-                      <b className="tabular-nums">{s.total}</b> · {s.check_count}/{MAX_CHECKS} בדיקות · <span className="text-amber-700">לא הוגש</span>
+                    <span className="text-zinc-700">
+                      <b className="tabular-nums">{s.total}</b> · {s.check_count}/{MAX_CHECKS} בדיקות · <span className="text-warn">לא הוגש</span>
                     </span>
                   ) : a.guide_status === 'ready' ? (
-                    <span className="text-indigo-600">לקבלת משוב ←</span>
+                    <span className="text-zinc-950">לקבלת משוב ←</span>
                   ) : (
-                    <span className="text-slate-400">בהכנה</span>
+                    <span className="text-zinc-500">בהכנה</span>
                   )}
                 </span>
               </Link>

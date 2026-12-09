@@ -48,29 +48,29 @@ export default function AdminPage() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 md:p-8">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-indigo-700">ניהול משתמשים</h1>
-        <Link to="/" className="text-sm text-indigo-600 hover:underline">
+        <h1 className="text-2xl font-bold text-zinc-950">ניהול משתמשים</h1>
+        <Link to="/" className="text-sm text-zinc-950 hover:underline">
           חזרה ←
         </Link>
       </header>
       <Card>
-        <p className="mb-3 text-sm text-slate-600">כל מי שנרשם מופיע כאן. הופכים משתמש למרצה, והוא יוצר לעצמו את הקורסים שלו.</p>
+        <p className="mb-3 text-sm text-zinc-600">כל מי שנרשם מופיע כאן. הופכים משתמש למרצה, והוא יוצר לעצמו את הקורסים שלו.</p>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם, מייל או מספר סטודנט" aria-label="חיפוש משתמש" className={`${inputClass} w-full`} />
         <div className="mt-3">
           <ErrorText>{error}</ErrorText>
         </div>
-        {users && users.length === 0 && <p className="py-4 text-center text-slate-500">לא נמצאו משתמשים.</p>}
-        <ul className="divide-y divide-slate-100">
+        {users && users.length === 0 && <p className="py-4 text-center text-zinc-600">לא נמצאו משתמשים.</p>}
+        <ul className="divide-y divide-zinc-100">
           {users?.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div className="min-w-0">
                 <div className="font-medium">
                   {u.name || '—'}{' '}
-                  <span className={`ms-1 rounded-full px-2 py-0.5 text-xs ${u.role === 'lecturer' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                  <span className={`ms-1 rounded-full px-2 py-0.5 text-xs ${u.role === 'lecturer' ? 'bg-zinc-100 text-zinc-950' : 'bg-zinc-100 text-zinc-600'}`}>
                     {u.role === 'lecturer' ? 'מרצה' : 'סטודנט'}
                   </span>
                 </div>
-                <div className="truncate text-sm text-slate-500" dir="ltr">
+                <div className="truncate text-sm text-zinc-600" dir="ltr">
                   {u.email}
                   {shownStudentId(u.studentNumber) && ` · ${u.studentNumber}`}
                 </div>

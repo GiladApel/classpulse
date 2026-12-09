@@ -8,9 +8,9 @@ import { useLiveRecords } from '../lib/useLiveRecords';
 import { Button, Card, ErrorText, Field, inputClass } from './ui';
 
 export const GUIDE_LABEL = {
-  generating: { text: 'ה-AI קורא…', className: 'bg-indigo-50 text-indigo-800' },
-  ready: { text: 'פתוח להגשה', className: 'bg-emerald-50 text-emerald-800' },
-  failed: { text: 'נכשל — לנסות שוב', className: 'bg-red-50 text-red-700' },
+  generating: { text: 'ה-AI קורא…', className: 'bg-zinc-100 text-zinc-950' },
+  ready: { text: 'פתוח להגשה', className: 'bg-ok-soft text-ok' },
+  failed: { text: 'נכשל — לנסות שוב', className: 'bg-bad-soft text-bad' },
 } as const;
 
 /**
@@ -55,25 +55,25 @@ export default function AssignmentManager({ courseId, sessionId }: { courseId: s
     <>
       <Card>
         <h2 className="mb-2 font-semibold">{sessionId ? 'שיעורי הבית של השיעור' : 'שיעורי הבית של הקורס'}</h2>
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-zinc-100">
           {sorted.map((a) => (
             <li key={a.id}>
-              <Link to={`/dash/assignment/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-indigo-700">
+              <Link to={`/dash/assignment/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:text-zinc-950">
                 <span className="font-medium">{a.title}</span>
-                <span className="flex items-center gap-2 text-sm text-slate-500">
+                <span className="flex items-center gap-2 text-sm text-zinc-600">
                   {a.due_at && `עד ${parseDate(a.due_at).toLocaleDateString('he-IL')}`}
                   <span className={`rounded-full px-2 py-0.5 text-xs ${GUIDE_LABEL[a.guide_status].className}`}>{GUIDE_LABEL[a.guide_status].text}</span>
                 </span>
               </Link>
             </li>
           ))}
-          {assignments.length === 0 && <li className="py-3 text-slate-500">עוד אין שיעורי בית.</li>}
+          {assignments.length === 0 && <li className="py-3 text-zinc-600">עוד אין שיעורי בית.</li>}
         </ul>
       </Card>
 
       <Card>
         <h2 className="mb-1 font-semibold">פרסום שיעורי בית</h2>
-        <p className="mb-3 text-sm text-slate-500">
+        <p className="mb-3 text-sm text-zinc-600">
           מעלים את המטלה כ-PDF. ה-AI בונה ממנה מחוון בדיקה (לכל סעיף: דרישות ותשובה מצופה) שרק אתם רואים. כל סטודנט מקבל משוב על הפתרון עד {MAX_CHECKS} פעמים, ואז מגיש; ה-AI בודק את ההגשה לפי המחוון וההערכה מוצגת רק לכם.
         </p>
         <form onSubmit={publish} className="grid gap-3 md:grid-cols-2">
@@ -84,7 +84,7 @@ export default function AssignmentManager({ courseId, sessionId }: { courseId: s
             <input name="dueAt" type="datetime-local" className={inputClass} />
           </Field>
           <Field label="קובץ המטלה (PDF, עד 20MB)">
-            <input name="file" type="file" accept="application/pdf" required aria-label="קובץ המטלה" className={`${inputClass} file:me-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-indigo-700`} />
+            <input name="file" type="file" accept="application/pdf" required aria-label="קובץ המטלה" className={`${inputClass} file:me-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1 file:text-zinc-950`} />
           </Field>
           <div className="md:col-span-2">
           <Field label="הנחיות ל-AI למחוון (לא חובה, לא מוצגות לסטודנטים)">

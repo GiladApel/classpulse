@@ -34,7 +34,7 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
   if (!summary?.summary && materials.length === 0 && practice.length === 0) {
     return (
       <Card>
-        <p className="text-center text-slate-500">עוד אין חומרים לשיעור הזה. המרצה מוסיף/ה סיכום, קבצים ושאלות לתרגול במהלך השיעור או אחריו.</p>
+        <p className="text-center text-zinc-600">עוד אין חומרים לשיעור הזה. המרצה מוסיף/ה סיכום, קבצים ושאלות לתרגול במהלך השיעור או אחריו.</p>
       </Card>
     );
   }
@@ -51,7 +51,7 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
       {materials.length > 0 && (
         <Card>
           <h2 className="mb-3 font-semibold">חומרים</h2>
-          <ul className="flex flex-col divide-y divide-slate-100">
+          <ul className="flex flex-col divide-y divide-zinc-100">
             {materials.map((m) => (
               <li key={m.id} className="py-2">
                 <MaterialLink material={m} />
@@ -64,7 +64,7 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
       {practice.length > 0 && (
         <Card>
           <h2 className="mb-1 font-semibold">שאלות לתרגול</h2>
-          <p className="mb-3 text-xs text-slate-500">שאלות לחזרה על החומר — נסו לענות לעצמכם.</p>
+          <p className="mb-3 text-xs text-zinc-600">שאלות לחזרה על החומר — נסו לענות לעצמכם.</p>
           <ol className="flex list-decimal flex-col gap-2 ps-5">
             {practice.map((q) => (
               <li key={q.id}>{q.question}</li>
@@ -90,13 +90,13 @@ function MaterialLink({ material: m }: { material: MaterialRecord }) {
   };
   const icon = m.kind === 'link' ? '🔗' : '📄';
   return m.kind === 'link' ? (
-    <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-indigo-700 hover:underline">
+    <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-zinc-950 hover:underline">
       {icon} {m.title}
     </a>
   ) : (
-    <button onClick={open} className="flex items-center gap-2 text-start text-indigo-700 hover:underline">
+    <button onClick={open} className="flex items-center gap-2 text-start text-zinc-950 hover:underline">
       {icon} {m.title}
-      {m.filename !== m.title && <span className="text-xs text-slate-400">({m.filename})</span>}
+      {m.filename !== m.title && <span className="text-xs text-zinc-500">({m.filename})</span>}
     </button>
   );
 }

@@ -43,11 +43,11 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">דוח למרצה</h2>
-        <span className="text-xs text-slate-500">רק אתם רואים את הדוח הזה</span>
+        <span className="text-xs text-zinc-600">רק אתם רואים את הדוח הזה</span>
       </div>
       {failed && (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-red-700">{failed}</p>
+          <p className="text-bad">{failed}</p>
           <Button variant="secondary" onClick={retry} disabled={busy}>
             {busy ? 'מכין…' : 'הכנת הדוח מחדש'}
           </Button>
@@ -57,14 +57,14 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
 
       {coaching && (
         <>
-          {coaching.verdict && <p className="text-lg text-slate-800">{coaching.verdict}</p>}
+          {coaching.verdict && <p className="text-lg text-zinc-800">{coaching.verdict}</p>}
           <dl className="grid grid-cols-3 gap-3">
             {SCORE_LABELS.map(([key, label]) => (
-              <div key={key} className="rounded-xl bg-slate-50 p-3 text-center">
-                <dt className="text-xs text-slate-500">{label}</dt>
-                <dd className="text-2xl font-bold tabular-nums text-slate-900">
+              <div key={key} className="rounded-xl bg-zinc-50 p-3 text-center">
+                <dt className="text-xs text-zinc-600">{label}</dt>
+                <dd className="text-2xl font-bold tabular-nums text-zinc-900">
                   {coaching.scores[key]}
-                  <span className="text-sm font-normal text-slate-400">/5</span>
+                  <span className="text-sm font-normal text-zinc-500">/5</span>
                 </dd>
               </div>
             ))}
@@ -72,13 +72,13 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
 
           <ol className="flex flex-col gap-3" aria-label="טיפים לשיפור">
             {coaching.tips.map((t, i) => (
-              <li key={i} className="rounded-xl border border-slate-200 p-3">
+              <li key={i} className="rounded-xl border border-zinc-200 p-3">
                 <p className="font-medium">
-                  {t.atSec !== null && <span className="me-2 rounded bg-indigo-50 px-1.5 py-0.5 text-xs tabular-nums text-indigo-800" dir="ltr">{formatSec(t.atSec)}</span>}
+                  {t.atSec !== null && <span className="me-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs tabular-nums text-zinc-950" dir="ltr">{formatSec(t.atSec)}</span>}
                   {t.title}
                 </p>
-                {t.evidence && <p className="text-sm text-slate-600">{t.evidence}</p>}
-                <p className="text-sm text-indigo-900">→ {t.suggestion}</p>
+                {t.evidence && <p className="text-sm text-zinc-600">{t.evidence}</p>}
+                <p className="text-sm text-zinc-950">→ {t.suggestion}</p>
               </li>
             ))}
           </ol>
@@ -87,8 +87,8 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
             <div className="grid gap-3 md:grid-cols-3">
               {coaching.promises.length > 0 && (
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-700">הבטחות שלא קוימו</h3>
-                  <ul className="ms-4 list-disc text-sm text-slate-700">
+                  <h3 className="text-sm font-semibold text-zinc-700">הבטחות שלא קוימו</h3>
+                  <ul className="ms-4 list-disc text-sm text-zinc-700">
                     {coaching.promises.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -97,8 +97,8 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
               )}
               {coaching.language.length > 0 && (
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-700">שפה</h3>
-                  <ul className="ms-4 list-disc text-sm text-slate-700">
+                  <h3 className="text-sm font-semibold text-zinc-700">שפה</h3>
+                  <ul className="ms-4 list-disc text-sm text-zinc-700">
                     {coaching.language.map((l) => (
                       <li key={l}>{l}</li>
                     ))}
@@ -107,8 +107,8 @@ export default function CoachingReport({ recordingId, refreshKey }: { recordingI
               )}
               {coaching.audio && (
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-700">סאונד</h3>
-                  <p className="text-sm text-slate-700">{coaching.audio}</p>
+                  <h3 className="text-sm font-semibold text-zinc-700">סאונד</h3>
+                  <p className="text-sm text-zinc-700">{coaching.audio}</p>
                 </div>
               )}
             </div>

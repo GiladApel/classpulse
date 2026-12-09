@@ -39,7 +39,7 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">מגמת דוחות השיעור</h2>
-        <ul className="flex flex-wrap gap-3 text-sm text-slate-700" aria-label="מקרא">
+        <ul className="flex flex-wrap gap-3 text-sm text-zinc-700" aria-label="מקרא">
           {SERIES.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-4 rounded" style={{ background: s.color }} />
@@ -96,14 +96,14 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
         </svg>
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-2 rounded-lg bg-white px-3 py-2 text-sm shadow ring-1 ring-slate-200"
+            className="pointer-events-none absolute top-2 rounded-lg bg-white px-3 py-2 text-sm shadow ring-1 ring-zinc-200"
             style={{ left: `${(x(hover) / W) * 100}%`, transform: 'translateX(-50%)' }}
           >
             <p className="font-medium">
               {points[hover].title} · {day(points[hover])}
             </p>
             {SERIES.map((s) => (
-              <p key={s.key} className="flex items-center gap-1.5 tabular-nums text-slate-700">
+              <p key={s.key} className="flex items-center gap-1.5 tabular-nums text-zinc-700">
                 <span className="inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />
                 {s.label}: {points[hover].scores[s.key]}/5
               </p>
@@ -113,9 +113,9 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-slate-600">הצגה כטבלה</summary>
+        <summary className="cursor-pointer text-zinc-600">הצגה כטבלה</summary>
         <table className="mt-2 w-full text-start">
-          <thead className="text-slate-500">
+          <thead className="text-zinc-600">
             <tr>
               <th className="py-1 text-start font-medium">שיעור</th>
               {SERIES.map((s) => (

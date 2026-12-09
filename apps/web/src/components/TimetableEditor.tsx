@@ -50,11 +50,11 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
   return (
     <Card>
       <h2 className="mb-1 font-semibold">מערכת שעות</h2>
-      <p className="mb-3 text-sm text-slate-500">המפגשים הקבועים בכל שבוע. הסטודנטים ברשימה רואים אותם במערכת השעות שלהם.</p>
+      <p className="mb-3 text-sm text-zinc-600">המפגשים הקבועים בכל שבוע. הסטודנטים ברשימה רואים אותם במערכת השעות שלהם.</p>
       <form onSubmit={save} className="flex flex-col gap-3">
-        {rows.length === 0 && <p className="text-sm text-slate-500">עוד אין מפגשים.</p>}
+        {rows.length === 0 && <p className="text-sm text-zinc-600">עוד אין מפגשים.</p>}
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 p-2 sm:grid-cols-[1fr_7rem_7rem_1fr_auto] sm:border-0 sm:p-0">
+          <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200 p-2 sm:grid-cols-[1fr_7rem_7rem_1fr_auto] sm:border-0 sm:p-0">
             <select value={r.weekday} onChange={(e) => set(i, { weekday: Number(e.target.value) })} aria-label="יום" className={inputClass}>
               {DAYS.map((d, n) => (
                 <option key={d} value={n}>
@@ -65,7 +65,7 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
             <input type="time" value={r.starts} required onChange={(e) => set(i, { starts: e.target.value })} aria-label="משעה" className={inputClass} />
             <input type="time" value={r.ends} required onChange={(e) => set(i, { ends: e.target.value })} aria-label="עד שעה" className={inputClass} />
             <input value={r.room} maxLength={40} placeholder="חדר" onChange={(e) => set(i, { room: e.target.value })} aria-label="חדר" className={inputClass} />
-            <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="col-span-2 text-sm text-red-600 hover:underline sm:col-span-1" aria-label="מחיקת מפגש">
+            <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="col-span-2 text-sm text-bad hover:underline sm:col-span-1" aria-label="מחיקת מפגש">
               מחיקה
             </button>
           </div>

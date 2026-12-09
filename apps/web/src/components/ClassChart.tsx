@@ -29,7 +29,7 @@ export default function ClassChart({ assignmentId, outline, refreshKey }: { assi
   }, [assignmentId, refreshKey]);
 
   if (!chart) return null;
-  if (chart.rows.length === 0) return <p className="text-sm text-slate-500">עוד אין הגשות שנבדקו.</p>;
+  if (chart.rows.length === 0) return <p className="text-sm text-zinc-600">עוד אין הגשות שנבדקו.</p>;
 
   const options = [
     { id: 'total', label: 'ציון כולל' },
@@ -46,7 +46,7 @@ export default function ClassChart({ assignmentId, outline, refreshKey }: { assi
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">ציוני ההגשות ({chart.graded})</h3>
-        <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="מדד בתרשים" className="rounded-lg border border-slate-300 px-2 py-1 text-sm">
+        <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="מדד בתרשים" className="rounded-lg border border-zinc-300 px-2 py-1 text-sm">
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -59,21 +59,21 @@ export default function ClassChart({ assignmentId, outline, refreshKey }: { assi
           const v = value(r);
           return (
             <li key={r.submissionId} className="grid grid-cols-[2rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-sm">
-              <span className="text-center tabular-nums text-slate-500">{place(r)}</span>
-              <span className="relative h-7 overflow-hidden rounded-lg bg-slate-100">
-                <span className="absolute inset-y-0 start-0 rounded-lg bg-indigo-200" style={{ width: `${Math.max(2, v)}%` }} />
-                <span className="relative flex h-full items-center px-2 font-medium text-slate-800">
+              <span className="text-center tabular-nums text-zinc-600">{place(r)}</span>
+              <span className="relative h-7 overflow-hidden rounded-lg bg-zinc-100">
+                <span className="absolute inset-y-0 start-0 rounded-lg bg-zinc-300" style={{ width: `${Math.max(2, v)}%` }} />
+                <span className="relative flex h-full items-center px-2 font-medium text-zinc-800">
                   <Link to={`/hw/${r.submissionId}`} className="hover:underline">
                     {r.studentName}
                   </Link>
                 </span>
               </span>
-              <span className="tabular-nums text-slate-600">{v}</span>
+              <span className="tabular-nums text-zinc-600">{v}</span>
             </li>
           );
         })}
       </ol>
-      <p className="text-xs text-slate-400">ציוני ה-AI הם טיוטה לבדיקה שלכם. הסטודנטים לא רואים את הציון ולא את הדירוג.</p>
+      <p className="text-xs text-zinc-500">ציוני ה-AI הם טיוטה לבדיקה שלכם. הסטודנטים לא רואים את הציון ולא את הדירוג.</p>
     </div>
   );
 }
