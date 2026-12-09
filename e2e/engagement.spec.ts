@@ -13,8 +13,8 @@ test('5b · "I\'m lost" with an optional note: the note lands in the feed anonym
   const sp = await phone(browser, klass.students[0], 0);
   await checkIn(sp, await qrToken(lp, sessionId));
 
-  await sp.getByRole('button', { name: '🤯 הלכתי לאיבוד' }).click();
-  await expect(sp.getByText('המרצה קיבל/ה את זה ✓')).toBeVisible();
+  await sp.getByRole('button', { name: 'הלכתי לאיבוד' }).click();
+  await expect(sp.getByText('המרצה קיבל/ה את זה')).toBeVisible();
   const note = 'לא הבנתי למה Observer ולא polling';
   await sp.getByLabel('רוצים לכתוב מה לא ברור?').fill(note);
   await sp.getByRole('button', { name: 'שליחה כשאלה אנונימית' }).click();

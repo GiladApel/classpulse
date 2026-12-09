@@ -1,147 +1,165 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed';
-import { api, ApiError } from '../lib/api';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { api } from '../lib/api';
+import { CircleCheck, CircleHelp, EyeOff } from '../lib/icons';
 import { pb } from '../lib/pb';
+import { useAction } from '../lib/useAction';
 import { useCountdown } from '../lib/useChallenge';
-import { currentPoll, type PollRecord, type PostRecord, useLiveRecords, useTick } from '../lib/useLiveRecords';
+import { currentPoll, type PollRecord, useLiveRecords, useTick } from '../lib/useLiveRecords';
+import { Feed } from './Feed';
 import FeedbackCard from './FeedbackCard';
 import PollBars from './PollBars';
 import PollTimer from './PollTimer';
-import { Button, Card, ErrorText, inputClass } from './ui';
+import { Badge, Button, Card, ErrorText, inputClass } from './ui';
 
-const message = (e: unknown) => (e instanceof ApiError && e.status < 500 ? e.message : 'שגיאת רשת — נסו שוב');
-
+/**
+ * The student's phone during a lesson. One thing at a time: an open poll they have not answered takes the whole
+ * screen; otherwise the questions, with "I'm lost" always at hand at the bottom.
+ */
 export default function StudentLivePanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
+  const poll = useStudentPoll(sessionId);
+  const focus = poll.poll?.status === 'open' && poll.mine < 0;
   return (
     <div className="flex w-full flex-col gap-4 text-start">
       <FeedbackCard sessionId={sessionId} ended={!active} />
-      <PollCard sessionId={sessionId} />
-      {active && <LostButton sessionId={sessionId} />}
-      <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
+      <PollCard {...poll} />
+      {!focus && (
+        <>
+          <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
+          {active && <LostButton sessionId={sessionId} />}
+        </>
+      )}
     </div>
   );
 }
 
 function LostButton({ sessionId }: { sessionId: string }) {
   const [until, setUntil] = useState<string>();
-  const [error, setError] = useState('');
-  const [note, setNote] = useState<'open' | 'sending' | 'sent' | 'closed'>('closed');
+  const [note, setNote] = useState<'open' | 'sent' | 'closed'>('closed');
   const left = useCountdown(until);
+  const { run, busy, error } = useAction();
 
-  const signal = async () => {
-    setError('');
-    try {
+  const signal = () =>
+    run(async () => {
       const r = await api.post<{ accepted: boolean; retryInSec: number }>(`/sessions/${sessionId}/lost`);
       setUntil(new Date(Date.now() + r.retryInSec * 1000).toISOString());
       setNote('open');
-    } catch (e) {
-      setError(message(e));
-    }
-  };
+    });
 
   // The tap says *when* students got lost; this optional note says *what*, as an anonymous post in the questions feed.
-  const sendNote = async (e: FormEvent<HTMLFormElement>) => {
+  const sendNote = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const text = String(new FormData(e.currentTarget).get('text') ?? '').trim();
-    if (!text) return;
-    setError('');
-    setNote('sending');
-    try {
-      await api.post(`/sessions/${sessionId}/posts`, { text, anonymous: true });
-      setNote('sent');
-    } catch (err) {
-      setNote('open');
-      setError(message(err));
-    }
+    if (text) run(() => api.post(`/sessions/${sessionId}/posts`, { text, anonymous: true }).then(() => setNote('sent')));
   };
 
   return (
-    <Card className="flex flex-col items-center gap-2 text-center">
+    <div className="sticky bottom-3 z-20 flex flex-col gap-2">
+      {note === 'open' && (
+        <Card className="shadow-lg">
+          <form onSubmit={sendNote} className="flex flex-col gap-2">
+            <label className="text-sm font-medium" htmlFor="lost-note">
+              רוצים לכתוב מה לא ברור? (לא חובה)
+            </label>
+            <textarea id="lost-note" name="text" maxLength={500} rows={2} autoFocus placeholder="למשל: לא הבנתי את הדוגמה האחרונה" className={inputClass} />
+            <div className="flex items-center justify-between gap-2">
+              <Button type="button" variant="ghost" onClick={() => setNote('closed')}>
+                לא תודה
+              </Button>
+              <Button type="submit" loading={busy}>
+                שליחה כשאלה אנונימית
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+      {note === 'sent' && (
+        <p role="status" className="self-center rounded-full bg-white px-3 py-1 text-sm text-ok shadow">
+          נוסף לשאלות ✓ חברים לכיתה יכולים להצביע עליה
+        </p>
+      )}
+      <ErrorText>{error}</ErrorText>
       <button
         onClick={signal}
-        disabled={left > 0}
-        className="w-full rounded-2xl bg-amber-400 py-5 text-2xl font-bold text-amber-950 shadow-sm transition active:scale-95 disabled:bg-amber-100 disabled:text-amber-700"
+        disabled={left > 0 || busy}
+        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-accent px-4 text-xl font-bold text-white shadow-lg transition active:scale-[0.98] disabled:bg-zinc-200 disabled:text-zinc-700"
       >
-        {left > 0 ? `המרצה קיבל/ה את זה ✓ (${left})` : '🤯 הלכתי לאיבוד'}
+        {left > 0 ? (
+          <>
+            <CircleCheck aria-hidden className="size-6" />
+            המרצה קיבל/ה את זה <span className="text-base font-normal tabular-nums">· שוב בעוד {left}</span>
+          </>
+        ) : (
+          <>
+            <CircleHelp aria-hidden className="size-6" />
+            הלכתי לאיבוד
+          </>
+        )}
       </button>
-      <p className="text-xs text-slate-500">אנונימי לגמרי — המרצה רואה רק כמה סטודנטים לחצו.</p>
-      {(note === 'open' || note === 'sending') && (
-        <form onSubmit={sendNote} className="flex w-full flex-col gap-2 text-start">
-          <label className="text-sm font-medium text-slate-700" htmlFor="lost-note">
-            רוצים לכתוב מה לא ברור? (לא חובה)
-          </label>
-          <textarea id="lost-note" name="text" maxLength={500} rows={2} autoFocus placeholder="למשל: לא הבנתי את הדוגמה האחרונה" className={inputClass} />
-          <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={() => setNote('closed')} className="text-sm text-slate-500 hover:underline">
-              לא תודה
-            </button>
-            <Button type="submit" disabled={note === 'sending'}>
-              שליחה כשאלה אנונימית
-            </Button>
-          </div>
-        </form>
-      )}
-      {note === 'sent' && <p className="text-sm text-emerald-700">נוסף לשאלות ✓ חברים לכיתה יכולים להצביע עליה</p>}
-      <ErrorText>{error}</ErrorText>
-    </Card>
+      <p className="flex items-center justify-center gap-1.5 text-xs text-zinc-600">
+        <EyeOff aria-hidden className="size-3.5" />
+        אנונימי לגמרי: המרצה רואה רק כמה סטודנטים לחצו.
+      </p>
+    </div>
   );
 }
 
-function PollCard({ sessionId }: { sessionId: string }) {
+/** The poll a student should see now (open, or closed in the last 2 minutes) and their vote in it. */
+function useStudentPoll(sessionId: string) {
   useTick(5000);
   const userId = pb.authStore.record?.id ?? '';
   const polls = useLiveRecords<PollRecord>('polls', pb.filter('session = {:s}', { s: sessionId }));
   const poll = currentPoll(polls, 120);
-  const myVotes = useLiveRecords<PollRecord & { option_index: number }>(
-    'poll_votes',
-    pb.filter('poll = {:p} && student = {:u}', { p: poll?.id ?? '', u: userId }),
-    '',
-    !!poll,
-  );
+  const myVotes = useLiveRecords<PollRecord & { option_index: number }>('poll_votes', pb.filter('poll = {:p} && student = {:u}', { p: poll?.id ?? '', u: userId }), '', !!poll);
   const [pending, setPending] = useState(-1);
-  const [error, setError] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-  const mine = myVotes[0]?.option_index ?? pending;
+  const { run, error, setError } = useAction();
 
-  // FR-PL-03: the phone "switches" to a newly opened poll.
   useEffect(() => {
     setPending(-1);
     setError('');
-    if (poll?.status === 'open') {
-      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      navigator.vibrate?.(150);
-    }
-  }, [poll?.id, poll?.status]);
+  }, [poll?.id, setError]);
 
-  if (!poll) return null;
-
-  const vote = async (i: number) => {
-    setError('');
+  const vote = (i: number) => {
+    if (!poll) return;
     setPending(i);
-    try {
-      await api.post(`/polls/${poll.id}/votes`, { optionIndex: i });
-    } catch (e) {
-      setPending(-1);
-      setError(message(e));
-    }
+    run(() => api.post(`/polls/${poll.id}/votes`, { optionIndex: i })).then((ok) => ok === undefined && setPending(-1));
   };
 
+  return { poll, mine: myVotes[0]?.option_index ?? pending, vote, error };
+}
+
+function PollCard({ poll, mine, vote, error }: ReturnType<typeof useStudentPoll>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const open = poll?.status === 'open';
+
+  // FR-PL-03: the phone "switches" to a newly opened poll.
+  useEffect(() => {
+    if (!open) return;
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    navigator.vibrate?.(150);
+  }, [poll?.id, open]);
+
+  if (!poll) return null;
   return (
-    <div ref={ref}>
-      <Card className={poll.status === 'open' ? 'ring-2 ring-indigo-500' : ''}>
-        <p className="mb-1 flex items-center justify-between text-xs font-semibold text-indigo-600">
-          {poll.status === 'open' ? 'סקר פתוח' : 'תוצאות הסקר'}
-          {poll.status === 'open' && <PollTimer closesAt={poll.closes_at} className="text-sm" />}
-        </p>
-        <h2 className="mb-3 text-lg font-bold">{poll.question}</h2>
-        {poll.status === 'open' ? (
+    <div ref={ref} className="scroll-mt-20">
+      <Card className={open ? 'border-2 border-accent' : ''}>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <Badge tone={open ? 'dark' : 'neutral'}>{open ? 'סקר פתוח' : 'תוצאות הסקר'}</Badge>
+          {open && <PollTimer closesAt={poll.closes_at} className="text-sm text-zinc-700" />}
+        </div>
+        <h2 className="mb-4 text-xl font-bold">{poll.question}</h2>
+        {open ? (
           <div className="flex flex-col gap-2">
             {poll.options.map((o, i) => (
-              <Button key={i} variant={mine === i ? 'primary' : 'secondary'} disabled={mine >= 0} onClick={() => vote(i)} className="justify-start py-3 text-start text-base">
+              <Button key={i} variant={mine === i ? 'primary' : 'secondary'} size="lg" disabled={mine >= 0} onClick={() => vote(i)} className="justify-start text-start">
                 {o}
               </Button>
             ))}
-            {mine >= 0 && <p className="text-sm text-emerald-700">ההצבעה נקלטה ✓ התוצאות יוצגו כשהסקר ייסגר</p>}
+            {mine >= 0 && (
+              <p role="status" className="flex items-center gap-1.5 text-sm text-ok">
+                <CircleCheck aria-hidden className="size-4" />
+                ההצבעה נקלטה. התוצאות יוצגו כשהסקר ייסגר.
+              </p>
+            )}
           </div>
         ) : (
           <PollBars options={poll.options} counts={poll.results?.counts ?? poll.options.map(() => 0)} correctIndex={poll.answer_index} mine={mine} />
@@ -152,94 +170,3 @@ function PollCard({ sessionId }: { sessionId: string }) {
   );
 }
 
-/**
- * Questions with the lecturer's answers, of a lesson or of the course forum. Course members post and upvote in a lesson
- * while it is live, and in the course forum at any time (`canPost`).
- */
-export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope; canPost: boolean; pausedNote?: boolean }) {
-  const userId = pb.authStore.record?.id ?? '';
-  const course = 'courseId' in scope;
-  const posts = useLiveRecords<PostRecord>('feed_posts', feedFilter(scope));
-  const myVotes = useLiveRecords<PostRecord & { post: string }>('post_votes', myVotesFilter(scope, userId));
-  const voted = useMemo(() => new Set(myVotes.map((v) => v.post)), [myVotes]);
-  const [anonymous, setAnonymous] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-
-  const sorted = useMemo(() => [...posts].sort((a, b) => Number(a.answered) - Number(b.answered) || b.votes - a.votes || a.posted_at.localeCompare(b.posted_at)), [posts]);
-
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const text = new FormData(form).get('text');
-    setError('');
-    setSending(true);
-    try {
-      await api.post(postUrl(scope), { text, anonymous });
-      form.reset();
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const upvote = async (id: string) => {
-    setError('');
-    try {
-      await api.post(`/posts/${id}/votes`);
-    } catch (err) {
-      setError(message(err));
-    }
-  };
-
-  return (
-    <Card>
-      <h2 className="mb-3 font-semibold">{course ? 'פורום הקורס' : 'שאלות והערות'}</h2>
-      {pausedNote && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">המרצה ביקש לשאול אחרי השיעור — בפורום של הקורס או בהערות על השיעור.</p>}
-      {canPost && (
-        <form onSubmit={submit} className="flex flex-col gap-2">
-          <textarea name="text" required maxLength={500} rows={2} placeholder={course ? 'שאלה לקורס…' : 'שאלה, הערה או הצעה למרצה…'} className={inputClass} />
-          <div className="flex items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-4 w-4" />
-              אנונימי
-            </label>
-            <Button type="submit" disabled={sending}>
-              שליחה
-            </Button>
-          </div>
-        </form>
-      )}
-      <ErrorText>{error}</ErrorText>
-      <ul className="mt-3 flex flex-col divide-y divide-slate-100">
-        {sorted.map((p) => (
-          <li key={p.id} className={`flex items-start gap-3 py-2 ${p.answered ? 'opacity-50' : ''}`}>
-            <button
-              onClick={() => upvote(p.id)}
-              disabled={!canPost || voted.has(p.id)}
-              aria-label="גם אני"
-              className="flex min-w-12 flex-col items-center rounded-lg border border-slate-200 px-2 py-1 text-sm tabular-nums enabled:hover:bg-indigo-50 disabled:border-indigo-200 disabled:bg-indigo-50 disabled:text-indigo-700"
-            >
-              ▲<span>{p.votes}</span>
-            </button>
-            <div className="flex-1">
-              <p className="whitespace-pre-wrap break-words">{p.text}</p>
-              <p className="text-xs text-slate-400">
-                {p.anonymous ? 'אנונימי' : p.display_name}
-                {p.answered && ' · נענה ✓'}
-              </p>
-              {p.answer && (
-                <p className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                  <span className="font-semibold">תשובת המרצה: </span>
-                  {p.answer}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-        {sorted.length === 0 && <li className="py-3 text-center text-sm text-slate-400">{canPost ? 'עוד אין שאלות. תהיו הראשונים!' : 'לא נשאלו שאלות בשיעור הזה.'}</li>}
-      </ul>
-    </Card>
-  );
-}

@@ -53,12 +53,12 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(yp.getByText('שיעור פעיל עכשיו')).toBeVisible({ timeout: 10_000 });
   await yp.getByRole('link', { name: /כניסה לשיעור/ }).click();
   await expect(yp.getByText('אפשר לשאול ולהצביע גם מהבית', { exact: false })).toBeVisible();
-  await expect(yp.getByRole('button', { name: '🤯 הלכתי לאיבוד' })).toBeVisible();
+  await expect(yp.getByRole('button', { name: 'הלכתי לאיבוד' })).toBeVisible();
   await yp.getByPlaceholder('שאלה, הערה או הצעה למרצה…').fill('שאלה מהבית');
   await yp.getByRole('button', { name: 'שליחה', exact: true }).click();
   await expect(yp.getByText('שאלה מהבית', { exact: true })).toBeVisible({ timeout: 10_000 });
   await checkIn(yp, await qrToken(lp, sessionId));
-  await expect(yp.getByRole('button', { name: '🤯 הלכתי לאיבוד' })).toBeVisible();
+  await expect(yp.getByRole('button', { name: 'הלכתי לאיבוד' })).toBeVisible();
 
   // Noa is in the room but not on the roster: she checks in, and the lecturer adds her with one tap.
   const np = await phone(browser, noa, 1);

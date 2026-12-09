@@ -5,7 +5,8 @@ import { type PollRecord, useLiveRecords } from '../../lib/useLiveRecords';
 import EngagementPanel from '../EngagementPanel';
 import FeedbackCard, { FeedbackResults } from '../FeedbackCard';
 import PollBars from '../PollBars';
-import StudentLivePanel, { Feed } from '../StudentLivePanel';
+import { Feed } from '../Feed';
+import StudentLivePanel from '../StudentLivePanel';
 import { Button, Card, FLIP } from '../ui';
 
 interface Props {

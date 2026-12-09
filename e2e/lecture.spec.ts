@@ -23,7 +23,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
 
   // Live poll from a slide (camera or gallery): the AI drafts 3 and the lecturer opens one.
   await openTab(lp, 'שאלות וסקרים');
-  await lp.getByLabel('🖼️ העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
+  await lp.getByLabel('העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   await lp.getByRole('button', { name: /איזה תבנית עיצוב/ }).click();
   // It closes by itself after the chosen time (2 minutes by default); everyone sees the countdown.
   await expect(lp.getByLabel('סגירה אוטומטית')).toHaveValue('120');

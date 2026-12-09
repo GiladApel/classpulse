@@ -1,4 +1,9 @@
-/** Horizontal result bars; highlights the correct option once it is revealed (correctIndex ≥ 0). */
+import { CircleCheck } from '../lib/icons';
+
+/**
+ * Horizontal result bars in answer order (they never jump while votes arrive), with the count and percentage at the
+ * end of each row. Marks the correct option once it is revealed (correctIndex ≥ 0) with an icon and green, never green alone.
+ */
 export default function PollBars({
   options,
   counts,
@@ -19,20 +24,18 @@ export default function PollBars({
       {options.map((o, i) => {
         const pct = total ? Math.round((counts[i] / total) * 100) : 0;
         const correct = i === correctIndex;
-        const wrongAfterReveal = correctIndex >= 0 && !correct;
+        const revealed = correctIndex >= 0;
+        const fill = correct ? 'bg-green-200' : revealed ? 'bg-zinc-200' : 'bg-zinc-300';
         return (
-          <li key={i} className={`relative overflow-hidden rounded-xl ${big ? 'bg-white/10 px-6 py-4 text-3xl' : 'bg-slate-100 px-3 py-2 text-sm'}`}>
-            <div
-              className={`absolute inset-y-0 start-0 transition-all duration-500 ${correct ? 'bg-emerald-500/70' : wrongAfterReveal ? (big ? 'bg-white/10' : 'bg-slate-300') : big ? 'bg-indigo-500/70' : 'bg-indigo-200'}`}
-              style={{ width: `${pct}%` }}
-            />
+          <li key={i} className={`relative overflow-hidden rounded-xl bg-zinc-100 ${big ? 'px-6 py-4 text-4xl' : 'px-3 py-2.5 text-sm'} ${correct ? 'ring-2 ring-ok' : ''}`}>
+            <div className={`absolute inset-y-0 start-0 transition-all duration-500 ${fill}`} style={{ width: `${pct}%` }} />
             <div className="relative flex items-center justify-between gap-3">
-              <span className="font-medium">
-                {correct && '✓ '}
+              <span className="flex items-center gap-2 font-medium">
+                {correct && <CircleCheck aria-label="התשובה הנכונה" className="size-[1.1em] shrink-0 text-ok" />}
                 {o}
-                {i === mine && <span className={`ms-2 ${big ? 'text-xl' : 'text-xs'} opacity-70`}>(בחרת)</span>}
+                {i === mine && <span className={`${big ? 'text-xl' : 'text-xs'} font-normal text-zinc-600`}>(בחרת)</span>}
               </span>
-              <span className="tabular-nums">
+              <span className="shrink-0 tabular-nums">
                 {counts[i]} · {pct}%
               </span>
             </div>

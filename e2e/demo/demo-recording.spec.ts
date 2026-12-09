@@ -58,20 +58,20 @@ test('demo: check-in, anti-fraud, I am lost, a poll from a slide, the end of the
   // 2. Anti-fraud: a class photo, then a Visual Ping; Avi taps an empty spot and is flagged.
   step('2 · Anti-fraud: a class photo, then a Visual Ping. Avi taps an empty seat and is flagged');
   const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: '#d9d2c3' } }).jpeg().toBuffer();
-  await lp.getByLabel('📷 צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await lp.getByLabel('צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
   await expect(lp.getByAltText('תמונת הכיתה', { exact: true })).toBeVisible({ timeout: 20_000 });
   await pause(lp);
-  await lp.getByText('בדיקה ויזואלית (45 ש׳)').click();
+  await lp.getByRole('button', { name: 'בדיקה ויזואלית · 45 ש׳' }).click();
   await tapSeat(dana, 0.19, 0.55);
   await tapSeat(avi, 0.5, 0.15);
   await pause(lp, 4000);
   await lp.getByText('סיום עכשיו').click();
-  await expect(lp.locator('tr.bg-amber-50')).toHaveCount(1, { timeout: 10_000 });
+  await expect(lp.locator('tbody tr').filter({ hasText: 'לבדיקה' })).toHaveCount(1, { timeout: 10_000 });
   await pause(lp, 4500);
 
   // 3. I'm lost, with an anonymous note that lands in the forum.
   step("3 · I'm lost: an anonymous note lands in the course forum");
-  await dana.getByRole('button', { name: '🤯 הלכתי לאיבוד' }).click();
+  await dana.getByRole('button', { name: 'הלכתי לאיבוד' }).click();
   await dana.getByLabel('רוצים לכתוב מה לא ברור?').fill('לא הבנתי את ההבדל בין Strategy ל-State');
   await pause(dana, 3000);
   await dana.getByRole('button', { name: 'שליחה כשאלה אנונימית' }).click();
@@ -81,7 +81,7 @@ test('demo: check-in, anti-fraud, I am lost, a poll from a slide, the end of the
 
   // 4. A poll from a slide: the AI drafts, the lecturer opens one with the 2-minute timer, the phones vote, then reveal.
   step('4 · A poll from a slide: the AI drafts it, the phones vote, the lecturer reveals the answer');
-  await lp.getByLabel('🖼️ העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
+  await lp.getByLabel('העלאת תמונה').setInputFiles({ name: 'slide.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   await lp.getByRole('button', { name: /איזה תבנית עיצוב/ }).click();
   await pause(lp);
   await lp.getByRole('button', { name: 'פתיחת הסקר' }).click();
