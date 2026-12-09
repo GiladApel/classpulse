@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // E2E scenarios of docs/08-stp-std.md §3. Needs the local PocketBase (docker compose up -d pocketbase).
-// Starts its own API (MockProvider, 3 s QR windows) on :8788 and Vite on :5174, so the dev servers can keep running.
+// Starts its own API (MockProvider, 5 s QR windows: short enough to test expiry, long enough for a cold dev-mode page load) on :8788 and Vite on :5174, so the dev servers can keep running.
 // Locally it runs on the installed Edge; CI runs Chromium and WebKit (Safari's engine, as on iPhones).
 const CI = !!process.env.CI;
 
@@ -27,7 +27,7 @@ export default defineConfig({
       command: 'node --import tsx src/index.ts',
       cwd: '../apps/api',
       url: 'http://127.0.0.1:8788/health',
-      env: { PORT: '8788', LLM_PROVIDER: 'mock', QR_WINDOW_SEC: '3', ADMIN_EMAILS: 'e2e-admin@classpulse.test' },
+      env: { PORT: '8788', LLM_PROVIDER: 'mock', QR_WINDOW_SEC: '5', ADMIN_EMAILS: 'e2e-admin@classpulse.test' },
       reuseExistingServer: false,
     },
     {

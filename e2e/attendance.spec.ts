@@ -33,7 +33,7 @@ test('2 · an expired token is rejected with a clear message', async ({ browser 
   const lp = await lecturerPage(browser, klass.lecturer);
   const sessionId = await startSession(lp);
   const token = await qrToken(lp, sessionId);
-  await lp.waitForTimeout(7_000); // QR_WINDOW_SEC=3 → accepted for at most 6 s
+  await lp.waitForTimeout(11_000); // QR_WINDOW_SEC=5 → accepted for at most 10 s
 
   const sp = await phone(browser, klass.students[1], 1);
   await sp.goto(`/c/${token}`);

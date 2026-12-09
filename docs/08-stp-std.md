@@ -104,7 +104,7 @@ The classes of the [EDD](07-edd/README.md), with their test cases. Type: **U** u
 **Coverage target:** ≥ 80 % of lines in `attendance/`, `challenge/`, `engagement/` and `content/` (NFR-07), enforced by `npm run coverage -w apps/api`; measured ≥ 98 %. The vendor adapter (`GeminiProvider`) is exercised by the spikes, not by unit tests.
 
 #### System test scenarios (E2E)
-Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10 and 10b, plus the optional note after "I'm lost", run locally on Edge and in CI on Chromium and WebKit, with iPhone 13 and Pixel 7 emulation for the phones and a desktop window for the lecturer. The suite starts its own API (mock provider, 3 s QR windows so expiry takes seconds, not minutes) and Vite instance next to the real PocketBase, and creates and deletes its own lecturer, course and students. Scenarios 5 and 7 need the real model, so they run as Puppeteer scripts with Gemini.
+Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10 and 10b, plus the optional note after "I'm lost", run locally on Edge and in CI on Chromium and WebKit, with iPhone 13 and Pixel 7 emulation for the phones and a desktop window for the lecturer. The suite starts its own API (mock provider, 5 s QR windows so expiry takes seconds, not minutes) and Vite instance next to the real PocketBase, and creates and deletes its own lecturer, course and students. Scenarios 5 and 7 need the real model, so they run as Puppeteer scripts with Gemini.
 
 1. **Happy check-in:** the lecturer starts a session, a student opens the token URL, the student sees ✅, and the dashboard row appears within 1 s.
 2. **Expired token:** opening a token older than two QR windows shows the expiry message; a malformed token shows "invalid code" (this caught the raw `TOKEN_INVALID` code leaking to students).
@@ -127,7 +127,7 @@ Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10
 |-------|-------------|------|
 | Unit, HTTP | Node 24, in memory | Fixtures in `apps/api/src/test/` (`USERS`, `makeSession`, `T0`) |
 | Integration | PocketBase 0.40.6 in Docker with all migrations | Each run creates its own users, course and lessons and deletes them |
-| E2E | Its own API (mock AI, 3 s QR windows) on :8788 and Vite on :5174 next to PocketBase | `makeClass()` creates a throwaway lecturer, course and students per spec; class photos are generated images |
+| E2E | Its own API (mock AI, 5 s QR windows) on :8788 and Vite on :5174 next to PocketBase | `makeClass()` creates a throwaway lecturer, course and students per spec; class photos are generated images |
 | Load | The production server | `loadtest.ts prepare` creates 80 students; `cleanup` removes them |
 | Field | Real phones, a TV or projector, a room | The field-test protocol in `docs/assets/field-tests/` |
 
