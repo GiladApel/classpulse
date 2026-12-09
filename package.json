@@ -8,7 +8,7 @@
   "scripts": {
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
-    "test": "npm test -w apps/api",
+    "test": "npm test -w apps/api && npm test -w apps/web",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "trace": "tsx tools/trace.ts",

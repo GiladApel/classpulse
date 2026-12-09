@@ -28,6 +28,8 @@ jobs:
         run: npm run typecheck -w apps/api && npx tsc -b apps/web
       - name: Unit and HTTP tests with coverage (NFR-07, ≥80% lines)
         run: npm run coverage -w apps/api
+      - name: Web component and hook tests
+        run: npm test -w apps/web
       - name: Build
         run: npm run build
       - name: Traceability (every Must requirement has a test case; referenced tests exist)
