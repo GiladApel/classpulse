@@ -1,1 +1,45 @@
 @import "tailwindcss";
+@import "@fontsource-variable/heebo";
+
+/* Design tokens (ADR-013): zinc neutrals, black as the only accent, and colour only for status. */
+@theme {
+  --font-sans: "Heebo Variable", system-ui, sans-serif;
+
+  --color-accent: var(--color-zinc-950);
+  --color-accent-hover: var(--color-zinc-800);
+  --color-accent-muted: var(--color-zinc-300);
+
+  --color-ok: var(--color-green-700);
+  --color-ok-soft: var(--color-green-50);
+  --color-ok-line: var(--color-green-200);
+  --color-warn: var(--color-amber-800);
+  --color-warn-soft: var(--color-amber-50);
+  --color-warn-line: var(--color-amber-200);
+  --color-bad: var(--color-red-700);
+  --color-bad-soft: var(--color-red-50);
+  --color-bad-line: var(--color-red-200);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-zinc-50 text-zinc-950 antialiased;
+  }
+  button,
+  [role="button"],
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+  dialog::backdrop {
+    background: rgb(9 9 11 / 0.4);
+  }
+}
