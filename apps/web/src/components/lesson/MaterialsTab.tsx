@@ -5,7 +5,8 @@ import { useLiveRecords } from '../../lib/useLiveRecords';
 import LectureContentPanel from '../LectureContentPanel';
 import RecordingPanel from '../RecordingPanel';
 import SummaryView from '../SummaryView';
-import { Card } from '../ui';
+import { BookOpen, FileText, Link } from '../../lib/icons';
+import { EmptyState, Section } from '../ui';
 
 /** Summary, files and links, review questions. The lecturer manages them; students read them. */
 export default function MaterialsTab({ sessionId, lecturer }: { sessionId: string; lecturer: boolean }) {
@@ -33,44 +34,41 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
 
   if (!summary?.summary && materials.length === 0 && practice.length === 0) {
     return (
-      <Card>
-        <p className="text-center text-zinc-600">עוד אין חומרים לשיעור הזה. המרצה מוסיף/ה סיכום, קבצים ושאלות לתרגול במהלך השיעור או אחריו.</p>
-      </Card>
+      <EmptyState icon={BookOpen} title="עוד אין חומרים לשיעור הזה">
+        המרצה מוסיף/ה סיכום, קבצים ושאלות לתרגול במהלך השיעור או אחריו.
+      </EmptyState>
     );
   }
 
   return (
     <>
       {summary?.summary && (
-        <Card>
-          <h2 className="mb-3 font-semibold">סיכום ההרצאה</h2>
+        <Section title="סיכום ההרצאה">
           <SummaryView summary={summary.summary} />
-        </Card>
+        </Section>
       )}
 
       {materials.length > 0 && (
-        <Card>
-          <h2 className="mb-3 font-semibold">חומרים</h2>
-          <ul className="flex flex-col divide-y divide-zinc-100">
+        <Section title="חומרים">
+          <ul className="-my-2 flex flex-col divide-y divide-zinc-100">
             {materials.map((m) => (
               <li key={m.id} className="py-2">
                 <MaterialLink material={m} />
               </li>
             ))}
           </ul>
-        </Card>
+        </Section>
       )}
 
       {practice.length > 0 && (
-        <Card>
-          <h2 className="mb-1 font-semibold">שאלות לתרגול</h2>
-          <p className="mb-3 text-xs text-zinc-600">שאלות לחזרה על החומר — נסו לענות לעצמכם.</p>
+        <Section title="שאלות לתרגול">
+          <p className="mb-3 text-sm text-zinc-600">שאלות לחזרה על החומר. נסו לענות לעצמכם.</p>
           <ol className="flex list-decimal flex-col gap-2 ps-5">
             {practice.map((q) => (
               <li key={q.id}>{q.question}</li>
             ))}
           </ol>
-        </Card>
+        </Section>
       )}
     </>
   );
@@ -88,15 +86,17 @@ function MaterialLink({ material: m }: { material: MaterialRecord }) {
     if (tab) tab.location.href = url;
     else location.href = url;
   };
-  const icon = m.kind === 'link' ? '🔗' : '📄';
+  const cls = 'flex min-h-11 items-center gap-2 text-start underline-offset-2 hover:underline';
   return m.kind === 'link' ? (
-    <a href={m.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-zinc-950 hover:underline">
-      {icon} {m.title}
+    <a href={m.url} target="_blank" rel="noopener noreferrer" className={cls}>
+      <Link aria-hidden className="size-4 shrink-0 text-zinc-500" />
+      {m.title}
     </a>
   ) : (
-    <button onClick={open} className="flex items-center gap-2 text-start text-zinc-950 hover:underline">
-      {icon} {m.title}
-      {m.filename !== m.title && <span className="text-xs text-zinc-500">({m.filename})</span>}
+    <button onClick={open} className={cls}>
+      <FileText aria-hidden className="size-4 shrink-0 text-zinc-500" />
+      {m.title}
+      {m.filename !== m.title && <span className="text-xs text-zinc-600">({m.filename})</span>}
     </button>
   );
 }

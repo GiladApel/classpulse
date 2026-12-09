@@ -55,15 +55,15 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await lp.getByRole('button', { name: 'פרסום שאלה' }).click();
   await expect(lp.getByText('1. מתי נעדיף Strategy על פני if/else?')).toBeVisible();
   // Open questions drafted from the slide deck: 8 come back checked; drop one and publish the rest.
-  await lp.getByLabel('קובץ ההרצאה').setInputFiles({ name: 'lecture.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await lp.getByLabel(/העלאת ההרצאה/).setInputFiles({ name: 'lecture.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await expect(lp.getByRole('checkbox')).toHaveCount(8);
   await lp.getByRole('checkbox').first().uncheck();
   await lp.getByRole('button', { name: 'פרסום המסומנות (7)' }).click();
   await expect(lp.getByRole('checkbox')).toHaveCount(0);
   // One button opens the file picker and uploads right away, titled by the file name.
-  await lp.getByLabel('קובץ', { exact: true }).setInputFiles({ name: 'slides.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
-  await expect(lp.getByText('📄 slides.pdf')).toBeVisible();
-  await lp.getByLabel('קישור').fill('https://refactoring.guru/design-patterns/strategy');
+  await lp.getByLabel('העלאת קובץ או תמונה').setInputFiles({ name: 'slides.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await expect(lp.getByText('slides.pdf', { exact: true })).toBeVisible();
+  await lp.getByLabel('קישור', { exact: true }).fill('https://refactoring.guru/design-patterns/strategy');
   await lp.getByRole('button', { name: 'הוספת קישור' }).click();
 
   // Ido finds the lecture from his course page.

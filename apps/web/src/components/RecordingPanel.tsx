@@ -1,11 +1,13 @@
-import { type ChangeEvent, useEffect, useState } from 'react';
-import { api, ApiError } from '../lib/api';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
 import { type RecordingRecord, STATUS_HE, type Timeline, uploadRecording } from '../lib/content';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import CoachingReport from './CoachingReport';
 import SummaryView from './SummaryView';
-import { Button, Card, ErrorText, Field, inputClass } from './ui';
+import { Film } from '../lib/icons';
+import { errorMessage } from '../lib/useAction';
+import { Badge, Button, ErrorText, Field, FilePicker, inputClass, Section, Spinner } from './ui';
 
 /** Lecturer: upload the lecture recording (or transcript), follow processing live, review the summary, publish it, and read the report on the lecture. */
 export default function RecordingPanel({ sessionId }: { sessionId: string }) {
@@ -20,19 +22,16 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     setTimeline(null);
     if (latest?.status !== 'done') return;
-    api.get<Timeline>(`/recordings/${latest.id}/timeline`).then(setTimeline, () => {});
+    api.get<Timeline>(`/recordings/${latest.id}/timeline`).then(setTimeline, (e) => console.error('timeline', e));
   }, [latest?.id, latest?.status]);
 
-  const upload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const upload = async (file: File) => {
     setError('');
     setProgress(0);
     try {
       await uploadRecording(sessionId, file, Math.round(offsetMin * 60), setProgress);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'ההעלאה נכשלה — בדקו את החיבור ונסו שוב');
+      setError(errorMessage(err));
     } finally {
       setProgress(null);
     }
@@ -43,7 +42,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
     try {
       await api.post(`/recordings/${latest!.id}/publish`, { published });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'שגיאה');
+      setError(errorMessage(err));
     }
   };
 
@@ -51,30 +50,26 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-    <Card>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">סיכום ההרצאה</h2>
-        {latest?.status === 'done' && (
-          <div className="flex items-center gap-2">
-            <span className={`rounded-full px-2 py-0.5 text-xs ${latest.published ? 'bg-ok-soft text-ok' : 'bg-zinc-100 text-zinc-600'}`}>
-              {latest.published ? 'פורסם לסטודנטים' : 'טיוטה — רק אתם רואים'}
-            </span>
+    <Section
+      title="סיכום ההרצאה"
+      actions={
+        latest?.status === 'done' && (
+          <>
+            <Badge tone={latest.published ? 'ok' : 'neutral'}>{latest.published ? 'פורסם לסטודנטים' : 'טיוטה: רק אתם רואים'}</Badge>
             <Button variant={latest.published ? 'secondary' : 'primary'} onClick={() => publish(!latest.published)}>
               {latest.published ? 'ביטול פרסום' : 'פרסום לסטודנטים'}
             </Button>
-          </div>
-        )}
-      </div>
+          </>
+        )
+      }
+    >
 
       {!busy && (
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <Field label="ההקלטה התחילה אחרי פתיחת השיעור (דקות)">
             <input type="number" step="0.5" min={-60} max={300} value={offsetMin} onChange={(e) => setOffsetMin(Number(e.target.value))} className={`${inputClass} w-32`} />
           </Field>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-hover">
-            🎬 {latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'}
-            <input type="file" accept="video/*,audio/*,.vtt,.srt,.txt" className="hidden" onChange={upload} />
-          </label>
+          <FilePicker label={latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'} icon={Film} accept="video/*,audio/*,.vtt,.srt,.txt" onFile={upload} variant="primary" />
           <p className="w-full text-xs text-zinc-600">וידאו/אודיו עד 2GB, או תמליל vtt/srt/txt. ההקלטה עצמה לא נשמרת — רק הסיכום.</p>
         </div>
       )}
@@ -90,7 +85,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
       {latest && progress === null && latest.status !== 'done' && (
         <p className={`text-sm ${latest.status === 'failed' ? 'text-bad' : 'text-zinc-600'}`}>
-          {latest.status !== 'failed' && <span className="me-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-950 align-middle" />}
+          {latest.status !== 'failed' && <Spinner className="me-2 align-middle" label={STATUS_HE[latest.status]} />}
           {latest.filename} · {STATUS_HE[latest.status]}
           {latest.error && ` — ${latest.error}`}
         </p>
@@ -98,7 +93,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
       <ErrorText>{error}</ErrorText>
       {latest?.status === 'done' && latest.summary && <SummaryView summary={latest.summary} timeline={timeline} />}
-    </Card>
+    </Section>
     {latest?.status === 'done' && <CoachingReport recordingId={latest.id} refreshKey={latest.updated} />}
     </>
   );
