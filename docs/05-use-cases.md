@@ -79,7 +79,7 @@ flowchart LR
   1. The student scans the QR with the phone camera; the browser opens `/c/:token`.
   2. The system finds the student's session and device id.
   3. The system asks for the location and records the check-in through the rule chain (duplicate → token → lesson active → device → location).
-  4. The student sees "✓ attendance recorded 10:02" on the lesson's forum tab; the lecturer's list updates live.
+  4. The student sees "✓ attendance recorded · 10:02" at the top of the lesson's "lesson" tab; the lecturer's list updates live.
 - **Alternative flows:**
   - 2a. **First visit:** the student signs in with Google; the system links them to every roster with that email (no ID to type) and continues at step 3.
   - 3a. **Token expired:** "the code expired, scan again".
@@ -135,7 +135,7 @@ flowchart LR
 - **Preconditions:** the student signed in once.
 - **Main flow:**
   1. The student opens the app. The home screen shows "lesson live now" for each live lesson of their courses, and the weekly timetable.
-  2. The student taps the live lesson; it opens on its forum tab, where they can ask, vote and press "I'm lost".
+  2. The student taps the live lesson; it opens on its "lesson" tab, where they can ask, vote and press "I'm lost".
   3. In the room, the student scans the QR to be marked present (UC-01).
 - **Alternative flows:**
   - 1a. No live lesson: the timetable shows the next meetings; each course opens its lessons.
@@ -212,7 +212,7 @@ flowchart LR
 - **Actor:** Lecturer.
 - **Preconditions:** the lecturer has a course.
 - **Main flow:**
-  1. The lecturer taps "start the lesson now" on the home screen (or picks a course, a location mode and a radius).
+  1. The lecturer taps "start the lesson now" on the home screen, or "start a lesson" on a course ("start with settings…" in the course's menu picks a title, a location mode and a radius).
   2. The system creates the lesson with the lecturer's location and a fresh secret.
   3. The lecturer opens the projector view; the QR changes every 10 s.
   4. The lecturer ends the lesson.
@@ -240,12 +240,12 @@ flowchart LR
   1. The lecturer takes or uploads a class photo.
   2. The LLM returns the count, confidence and boxes; the server blurs a copy.
   3. The lecturer sees "N checked in vs ~M people".
-  4. On a mismatch, the lecturer launches Roll-call or Visual Ping (UC-02).
+  4. On a mismatch, the lecturer launches Visual Ping, the main button then, or Roll-call from "more checks" (UC-02).
   5. When it closes, the labels appear on the heatmap; the lecturer keeps or removes each flagged record.
 - **Alternative flows:**
   - 2a. LLM failure: "count unavailable"; Roll-call still works.
   - 4a. No mismatch: done.
-  - 4b. **After class:** "after-class check (24 hours)", also after the lesson ended.
+  - 4b. **After class:** "after-class check (24 hours)" under "more checks", also after the lesson ended.
 - **Postconditions:** flagged records wait for the lecturer's decision.
 - **Covers:** FR-AF-01, FR-AF-02, FR-AF-03, FR-AF-04, FR-AF-05, FR-AF-06, FR-AF-07, FR-AF-09
 
@@ -310,7 +310,7 @@ flowchart LR
 #### UC-18: Create a course
 - **Actor:** Lecturer.
 - **Preconditions:** the user is a lecturer (UC-22).
-- **Main flow:** the lecturer enters a code and a name and taps "new course"; the course opens on its students tab (UC-19).
+- **Main flow:** the lecturer taps "new course", enters a code and a name and confirms; the course opens on its "manage" tab (UC-19).
 - **Alternative flows:** a course with that code already exists: refused.
 - **Postconditions:** the course exists with no students.
 - **Covers:** FR-AD-02
@@ -319,7 +319,7 @@ flowchart LR
 - **Actor:** Lecturer.
 - **Preconditions:** the course exists.
 - **Main flow:**
-  1. On the students tab the lecturer uploads the Excel or CSV file (or pastes a list): one student per row, email and name (an ID is optional).
+  1. On the "manage" tab the lecturer uploads the Excel or CSV file (or pastes a list): one student per row, email and name (an ID is optional).
   2. The system adds new rows, updates names and missing emails, and shows "added N, updated M" with any skipped lines.
   3. Rows of students who already signed in are linked at once; the others show "not yet — check the email".
 - **Alternative flows:**
@@ -386,7 +386,7 @@ flowchart TD
   geo -- yes --> rec[Record check-in]
   geo -- "no, lenient" --> flag[Record and flag]
   geo -- "no, strict" --> far[Refused with the distance] --> stop
-  rec --> done[Open the forum tab] --> stop
+  rec --> done[Open the lesson tab] --> stop
   flag --> done
 ```
 
