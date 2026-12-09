@@ -11,9 +11,9 @@ const VARIANTS: Record<Variant, string> = {
   ghost: 'text-zinc-700 hover:bg-zinc-100 disabled:text-zinc-400',
 };
 
-// md and lg meet the 44px touch target; sm is for dense desktop toolbars only.
+// Every size meets the 44px touch target on a phone (NFR-09); sm shrinks only on wider screens, for dense toolbars.
 const SIZES: Record<Size, string> = {
-  sm: 'min-h-9 px-3 text-sm',
+  sm: 'min-h-11 px-3 text-sm md:min-h-9',
   md: 'min-h-11 px-4',
   lg: 'min-h-13 px-6 text-lg',
 };

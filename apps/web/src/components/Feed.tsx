@@ -30,7 +30,7 @@ function OrderSwitch({ order, onChange }: { order: Order; onChange: (o: Order) =
           role="radio"
           aria-checked={order === o}
           onClick={() => onChange(o)}
-          className={`min-h-9 rounded-lg px-3 font-medium ${order === o ? 'bg-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'}`}
+          className={`min-h-11 rounded-lg px-3 font-medium md:min-h-9 ${order === o ? 'bg-white shadow-sm' : 'text-zinc-600 hover:text-zinc-950'}`}
         >
           {o === 'top' ? 'הכי מבוקשות' : 'חדשות'}
         </button>

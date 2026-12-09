@@ -36,7 +36,7 @@ export function EmptyState({ icon: Icon, title, children, action }: { icon?: Luc
 /** Grey placeholder lines while a list loads, so an empty state never flashes first. */
 export function Skeleton({ lines = 3, className = '' }: { lines?: number; className?: string }) {
   return (
-    <div aria-busy="true" aria-label="טוען" className={`flex flex-col gap-3 ${className}`}>
+    <div role="status" aria-busy="true" aria-label="טוען" className={`flex flex-col gap-3 ${className}`}>
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} className="h-4 animate-pulse rounded bg-zinc-200" style={{ width: `${90 - i * 15}%` }} />
       ))}
