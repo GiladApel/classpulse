@@ -36,6 +36,28 @@ After M15 the screens worked but each one styled itself. M16 rebuilt them on one
 
 The redesign also fixed two bugs found on the way: the projector glued the poll timer to the next word ("1:53הצבעות"), and the login page still asked students for an ID number after M15 had moved identity to email.
 
+### Simplification (M17)
+M16 made the screens consistent but left them busy: the student's lesson page had four tabs that did not fit a phone, and the lecturer saw every setting and every check at once. M17 applies progressive disclosure (SDD §2.1): one main action per screen, rare actions in a "עוד" menu or a dialog, and no empty sections. No feature was removed. Measured with the same script, which now also counts what each screen shows (`ui.json`):
+
+| Measure | Before (M16) | After (M17) |
+|---------|--------------|-------------|
+| Tabs on the student's lesson page | 4 | **3** (attendance is a line at the top of "שיעור") |
+| Screens whose tab row scrolls sideways on a 390 px phone | 6 of 14 | **0** (TC-080 in CI) |
+| Controls on the lecturer's home (desktop / phone) | 10 / 11 | **4 / 5** (start a lesson from the course row; settings and "new course" in dialogs) |
+| Controls on the lecturer's attendance tab | 16 | **14** (extra checks in a menu; the table in 5 columns, not 7) |
+| Tabs on the lecturer's course page | 5 | **4** (roster and timetable under "ניהול") |
+| Buttons under 44 px on a phone | small buttons were 36 px | **0** (TC-080) |
+| Serious accessibility violations | 0 | **0** (one found on the way: the loading skeleton had a label without a role) |
+
+The questions tab changed less in numbers (18 → 17): its controls are the questions' own actions, which grow with the questions. What changed there is what stays on screen when nothing happens: holding questions and grouping them into themes now sit in the list's menu.
+
+| Screen | Before | After |
+|--------|--------|-------|
+| Student: live lesson (phone) | [before](assets/screens/m17-before/03-student-live.png) | [after](assets/screens/after-m17/03-student-live.png) |
+| Lecturer: home (phone) | [before](assets/screens/m17-before/11-lecturer-home-phone.png) | [after](assets/screens/after-m17/11-lecturer-home-phone.png) |
+| Lecturer: attendance | [before](assets/screens/m17-before/05-lecturer-attendance.png) | [after](assets/screens/after-m17/05-lecturer-attendance.png) |
+| Lecturer: course page (phone) | [before](assets/screens/m17-before/14-course-hub-phone.png) | [after](assets/screens/after-m17/14-course-hub-phone.png) |
+
 ## 2. Plan vs. actual
 
 | Deliverable | Planned (SoW) | Actual | Accepted? |
@@ -43,16 +65,16 @@ The redesign also fixed two bugs found on the way: the projector glued the poll 
 | D-1 Repository + README | Clean clone runs; CI green | Done; CI on every push | Yes (CI) |
 | D-2 Tools report | Every tool tried for real; ADRs | 10 field tests (T1, T8–T10 complete; T2, T3 partial; T4–T7 open), 12 ADRs, `spikes/` | Partly: T4–T7 open |
 | D-3 SoW | Six parts, Zoom out of scope | Done | Yes |
-| D-4 SRS | Testable, traced, no Must in Gap | 75 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
+| D-4 SRS | Testable, traced, no Must in Gap | 77 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
 | D-5 Use cases | Full template | UC-01…UC-22, use-case and activity diagrams, user stories | Yes |
 | D-6 SDD | Every requirement allocated | Done | Yes |
 | D-7 EDD | Names match the code; Mermaid renders | 8 component EDDs, 5 state machines, API docs; all diagrams render | Yes |
-| D-8 STP/STD | Test plan per class; numbered test cases | STP A.1–A.7, TC-001…TC-077 | Yes |
+| D-8 STP/STD | Test plan per class; numbered test cases | STP A.1–A.7, TC-001…TC-080 | Yes |
 | D-9 Web app | Deployed, all tests pass | Deployed; CI green | Yes (CI, live URL) |
 | D-10 Demo | Every step maps to a requirement; backup video | [Demo plan](10-demo-plan.md) ready | After the demo |
 | D-11 Conclusion | Results, plan vs. actual, retrospective | This document | After the demo |
 
-**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted. M16, the UI redesign with its accessibility and size checks, followed on 9 December.
+**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted. M16, the UI redesign with its accessibility and size checks, followed on 9 December, and M17, the simplification for phones, the same day.
 
 ## 3. Demo results
 *To be filled in after the demo:* what worked live, timings against the plan, how many students checked in, what failed and how plan B worked, the lecturer's questions.
@@ -62,6 +84,7 @@ The redesign also fixed two bugs found on the way: the projector glued the poll 
 | Keep | Stop | Start |
 |------|------|-------|
 | Measuring a change before and after with the same script (the UI audit) | Styling each screen on its own | An accessibility check and a bundle budget in CI from the first screen |
+| Checking every screen at phone width, the lecturer's too | Showing every setting up front "just in case" | Deciding what a screen shows first before building it |
 | Measuring before deciding: two spikes overturned the first plan (T8 model, T9 embeddings) | Writing documents after the code; they drifted (a documented offline queue and a planned provider that never existed had to be removed) | Generating what can be generated (the traceability matrix) and checking it in CI |
 | Small commits, each with its tests | Large milestone commits (M1–M7 landed as one commit each) | Running the field tests early, on real phones, not just before the demo |
 | A fake for every port, so 211 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |

@@ -65,7 +65,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | End of lesson | 5 anonymous comments: 3 clear, 1 too fast, 1 unclear |
 | Export | 8 rows, one per student |
 
-The run takes 8 seconds and is repeated before the demo; the screens it drives are the ones in the [screenshots](assets/screens/after/).
+The run takes 8 seconds and is repeated before the demo; the screens it drives are the ones in the [screenshots](assets/screens/after-m17/).
 
 ## 6. After the demo
 Results, timings and the class's reactions go into the [conclusion](11-conclusion.md) §3.

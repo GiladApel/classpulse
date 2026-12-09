@@ -29,9 +29,9 @@ An in-person lecture runs on scattered tools: a paper sheet or a form for attend
 
 <table>
 <tr>
-<td align="center"><img src="docs/assets/screens/after/03-student-live.png" width="230" alt="A student's phone in a live lesson: the I'm lost button, the questions sorted by votes, an anonymous question box"><br><sub>Student: a live lesson</sub></td>
-<td align="center"><img src="docs/assets/screens/after/05-lecturer-attendance.png" width="420" alt="The lecturer's attendance tab: counts, the attendance check with a class photo, the list with status badges and the export menu"><br><sub>Lecturer: attendance and checks</sub></td>
-<td align="center"><img src="docs/assets/screens/after/07-projector-qr.png" width="420" alt="The projector: a large rotating QR code and the number checked in"><br><sub>Projector: the rotating QR</sub></td>
+<td align="center"><img src="docs/assets/screens/after-m17/03-student-live.png" width="230" alt="A student's phone in a live lesson: three tabs, attendance marked at the top, the I'm lost button, the questions sorted by votes"><br><sub>Student: a live lesson</sub></td>
+<td align="center"><img src="docs/assets/screens/after-m17/05-lecturer-attendance.png" width="420" alt="The lecturer's attendance tab: counts, the attendance check that starts with a class photo, the list with status badges and the export menu"><br><sub>Lecturer: attendance and checks</sub></td>
+<td align="center"><img src="docs/assets/screens/after-m17/07-projector-qr.png" width="420" alt="The projector: a large rotating QR code and the number checked in"><br><sub>Projector: the rotating QR</sub></td>
 </tr>
 </table>
 
