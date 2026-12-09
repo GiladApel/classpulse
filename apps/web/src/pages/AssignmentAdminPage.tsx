@@ -8,6 +8,7 @@ import { type AssignmentRecord, type GuideOutline, MAX_CHECKS, openHomeworkPdf, 
 import { parseDate } from '../lib/device';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
+import { ArrowLeftRight, FileText, Sparkles } from '../lib/icons';
 
 interface Who {
   submissionId: string;
@@ -96,8 +97,8 @@ export default function AssignmentAdminPage() {
               {hw.due_at && <p className="text-sm text-zinc-600">להגשה עד {when(hw.due_at)}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => openHomeworkPdf(hw)}>
-                📄 המטלה
+              <Button variant="secondary" icon={FileText} onClick={() => openHomeworkPdf(hw)}>
+                המטלה
               </Button>
               <Button variant="danger" onClick={remove} disabled={!!busy}>
                 מחיקת המטלה
@@ -239,8 +240,8 @@ export default function AssignmentAdminPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">ניתוח ההגשות</h2>
-            <Button onClick={analyze} disabled={!!busy || graded.length === 0}>
-              {busy === 'insights' ? 'מנתח…' : '✨ ניתוח ההגשות'}
+            <Button icon={Sparkles} onClick={analyze} loading={busy === 'insights'} disabled={!!busy || graded.length === 0}>
+              ניתוח ההגשות
             </Button>
           </div>
           {insights && (
@@ -270,7 +271,7 @@ export default function AssignmentAdminPage() {
                         <Link to={`/hw/${p.a.submissionId}`} className="text-zinc-950 hover:underline">
                           {p.a.studentName}
                         </Link>
-                        ↔
+                        <ArrowLeftRight aria-label="דומה ל" className="size-4 text-zinc-500" />
                         <Link to={`/hw/${p.b.submissionId}`} className="text-zinc-950 hover:underline">
                           {p.b.studentName}
                         </Link>

@@ -6,6 +6,7 @@ import { Button, Card, ErrorText } from '../components/ui';
 import { api, ApiError, shownStudentId } from '../lib/api';
 import { MAX_CHECKS, openHandInFile, type SubmissionView } from '../lib/content';
 import { parseDate } from '../lib/device';
+import { Paperclip } from '../lib/icons';
 
 /** Lecturer: one student's hand-in (files and the AI's grading draft) and their last practice check. */
 export default function SubmissionPage() {
@@ -60,9 +61,9 @@ export default function SubmissionPage() {
                 <ul className="flex flex-wrap gap-3 text-sm">
                   {s.files.map((f, i) => (
                     <li key={f}>
-                      <button onClick={() => openHandInFile(s.id, f)} className="text-zinc-950 hover:underline">
-                        📎 קובץ {i + 1}
-                      </button>
+                      <Button variant="secondary" size="sm" icon={Paperclip} onClick={() => openHandInFile(s.id, f)}>
+                        קובץ {i + 1}
+                      </Button>
                     </li>
                   ))}
                 </ul>

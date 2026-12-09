@@ -5,7 +5,8 @@ import { type AssignmentRecord, MAX_CHECKS } from '../lib/content';
 import { parseDate } from '../lib/device';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
-import { Card } from './ui';
+import { Badge, Card } from './ui';
+import { ChevronLeft, CircleCheck } from '../lib/icons';
 
 /** Student: the homework of a course (or of one lesson): handed in or not, my latest feedback score and the checks used. */
 export default function StudentAssignments({ courseId, sessionId }: { courseId: string; sessionId?: string }) {
@@ -39,15 +40,20 @@ export default function StudentAssignments({ courseId, sessionId }: { courseId: 
                 </span>
                 <span className="text-sm">
                   {s?.handed_in_at ? (
-                    <span className="rounded-full bg-ok-soft px-2 py-0.5 text-ok">✓ הוגש</span>
+                    <Badge tone="ok" icon={CircleCheck}>
+                      הוגש
+                    </Badge>
                   ) : s && s.total >= 0 ? (
                     <span className="text-zinc-700">
                       <b className="tabular-nums">{s.total}</b> · {s.check_count}/{MAX_CHECKS} בדיקות · <span className="text-warn">לא הוגש</span>
                     </span>
                   ) : a.guide_status === 'ready' ? (
-                    <span className="text-zinc-950">לקבלת משוב ←</span>
+                    <span className="flex items-center gap-1 font-medium">
+                      לקבלת משוב
+                      <ChevronLeft aria-hidden className="size-4" />
+                    </span>
                   ) : (
-                    <span className="text-zinc-500">בהכנה</span>
+                    <span className="text-zinc-600">בהכנה</span>
                   )}
                 </span>
               </Link>
