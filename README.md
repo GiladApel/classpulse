@@ -5,6 +5,10 @@
 **One web app for the in-person lecture: attendance that is hard to fake, a live channel from the class to the lecturer, and AI help after class — on every student's phone, with nothing to install.**
 Built for *Introduction to Software Engineering*, Ariel University (Assignment 2).
 
+[![The demo: check-in, anti-fraud, I'm lost, a poll from a slide, the end of the lecture (2:23)](docs/assets/demo/classpulse-demo.png)](docs/assets/demo/classpulse-demo.mp4)
+
+**[Watch the demo video (2:23)](docs/assets/demo/classpulse-demo.mp4):** the lecturer's laptop and two phones side by side, recorded from the real app by a repeatable script ([`e2e/demo/`](e2e/demo/)), with a caption per step and the measured numbers at the end.
+
 ## Problem
 An in-person lecture runs on scattered tools: a paper sheet or a form for attendance that is easy to fake, a separate app for polls, questions that never get asked, and feedback that arrives after the course is over. Recordings and homework pile up without anyone analysing them. Lecturers need **one simple tool** that students open with the phone camera, and that uses AI where it actually helps.
 
@@ -22,6 +26,16 @@ An in-person lecture runs on scattered tools: a paper sheet or a form for attend
 | F8 | **Lecture comments:** anonymous, for a week, shown from 3 answers, exported to Excel | A suggestion box |
 | F9 | **Administration:** admins appoint lecturers; lecturers create courses | — |
 | F10 | **Courses and timetable:** the roster by email, the weekly timetable, live lessons on the home screen | The guest list at the door |
+
+<table>
+<tr>
+<td align="center"><img src="docs/assets/screens/after/03-student-live.png" width="230" alt="A student's phone in a live lesson: the I'm lost button, the questions sorted by votes, an anonymous question box"><br><sub>Student: a live lesson</sub></td>
+<td align="center"><img src="docs/assets/screens/after/05-lecturer-attendance.png" width="420" alt="The lecturer's attendance tab: counts, the attendance check with a class photo, the list with status badges and the export menu"><br><sub>Lecturer: attendance and checks</sub></td>
+<td align="center"><img src="docs/assets/screens/after/07-projector-qr.png" width="420" alt="The projector: a large rotating QR code and the number checked in"><br><sub>Projector: the rotating QR</sub></td>
+</tr>
+</table>
+
+One small design system for every screen ([ADR-013](docs/adr/ADR-013-ui-design-system.md)): black as the only accent, colour only for status, Heebo and lucide icons, no serious accessibility violation (checked in CI), and 140 KB of JavaScript to open the app on a phone. [Before and after](docs/11-conclusion.md#the-ui-redesign-m16).
 
 **Out of scope:** Zoom/Meet attendance, Moodle and the university's personal-information system, face recognition, store apps, submitting grades ([SoW §3](docs/03-sow.md#3-scope)).
 
@@ -55,7 +69,10 @@ Settings are environment variables in `.env` (never committed; names only here):
 npm test                                   # unit + HTTP (in memory, ~5 s)
 npm run coverage -w apps/api               # with the ≥ 80 % line gate on the domain packages
 npm run test:int -w apps/api               # integration, against the running PocketBase
-npm run e2e                                # browser scenarios (Playwright), against PocketBase
+npm test -w apps/web                       # web components and hooks (jsdom)
+npm run e2e                                # browser scenarios (Playwright) on the production build, with an accessibility check
+npm run budget                             # after npm run build: the JavaScript a phone downloads first, ≤ 150 KB gzipped
+npm run demo:run                           # the demo timeline with 8 synthetic students, numbers in docs/assets/demo-run.json
 npm run trace                              # rebuild the requirements traceability matrix
 ```
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of them on every push, the browser scenarios on Chromium and WebKit. The plan and the test cases are in the [STP/STD](docs/08-stp-std.md).
@@ -63,12 +80,12 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of them on 
 ## Repository structure
 ```
 apps/api      Hono API in TypeScript: the domain classes (attendance, challenge, engagement, content, ai, infra)
-apps/web      React app: student, lecturer and projector screens (Hebrew, right to left)
+apps/web      React app: student, lecturer and projector screens (Hebrew, right to left), on shared UI primitives
 pocketbase/   schema migrations (schema as code)
 e2e/          Playwright browser scenarios
 spikes/       hands-on tests of the tools, against the real services
 loadtest/     k6 load test
-tools/        trace.ts (traceability matrix)
+tools/        trace.ts (traceability matrix), bundle-budget.mjs
 deploy/       Docker Compose and the deploy script
 docs/         the design documents (below)
 ```
