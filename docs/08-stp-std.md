@@ -15,8 +15,11 @@ Everything in the [SRS](04-srs.md): the API's domain classes (`apps/api/src`), t
 | Unit | Vitest | Every domain class. No network, no PocketBase: `FixedClock`, `MockProvider`, `InMemory*` repositories | Every push (CI) |
 | Contract | Vitest + JSON schema | AI task classes: malformed model output raises `LLMOutputError` | Every push (CI) |
 | HTTP | Vitest + `app.request()` | Routes, roles, validation, error codes, on the in-memory container | Every push (CI) |
+| Component | Vitest + Testing Library (jsdom) | The web primitives and hooks: dialogs, tables, tabs, file picker, live lists, actions ([EDD-Web](07-edd/web.md)) | Every push (CI) |
 | Integration | Vitest + PocketBase in Docker | `Pb*` repositories, access rules and hidden fields, realtime, concurrency, migrations | Every push (CI) |
-| System (E2E) | Playwright | Whole flows through the web app, API and PocketBase, with phones emulated (iPhone 13, Pixel 7) | Every push (CI: Chromium and WebKit) |
+| System (E2E) | Playwright | Whole flows through the production build of the web app, the API and PocketBase, with phones emulated (iPhone 13, Pixel 7) | Every push (CI: Chromium and WebKit) |
+| Accessibility | axe-core in Playwright | WCAG 2.2 A/AA on the main screens, no serious or critical violation (NFR-09) | Every push (CI) |
+| Budget | `npm run budget` | Gzipped JS a student's phone downloads first, ≤ 150 KB (NFR-10) | Every push (CI) |
 | Load | k6 + 80 SSE listeners | 80 check-ins in 30 s with live updates | Before the demo, on the production server |
 | Acceptance / field | Real phones and a classroom | QR at a distance, sign-in, location, blur, the demo script | Before the demo (field-test protocol) |
 
@@ -93,18 +96,26 @@ The classes of the [EDD](07-edd/README.md), with their test cases. Type: **U** u
 | Access rules (homework, M12) | the rubric, its outline and the lecturer's notes are absent from every PocketBase read, the lecturer's too; a practice row has no files; the hand-in files open with a file token for the student and the lecturer, not for a classmate; `final_report`, `final_total` and the fingerprint are hidden from the student and the lecturer alike; a student cannot write any homework collection; restart recovery finds an interrupted grading | I | HW-02, 07, 08, NFR-04 |
 
 
+#### apps/web (components and hooks)
+| Unit | Test cases | Type | Requirements |
+|---|---|---|---|
+| `useAction`, `errorMessage` | busy while an action runs and its result returned; a failure kept as a Hebrew message, not thrown; the next action clears the old error; the API's own message for a rule, a generic one for 5xx and network errors | U | NFR-09 |
+| `useLiveList` | loading until the first list arrives (no false "empty"); an event that arrives during the load is kept; updates and deletes applied; a failed load shows an error and `retry` loads again; a cancelled request is not an error; nothing loads while disabled; unsubscribes on unmount | U | NFR-09 |
+| `DialogProvider` | confirm resolves true on its button and false on cancel; prompt resolves the trimmed text, or null when closed | U | NFR-09 |
+| `DataTable`, `Tabs`, `FilePicker` | a skeleton while loading, then the empty message or the rows; the left arrow moves to the next tab in RTL and wraps; only the selected tab is in the tab order; the chosen file is handed over and the same file can be picked again | U | NFR-09 |
+
 ### A.4 Approach and tools
 - **Test-first where rules are subtle** (token windows, the rule chain, scores, seat hit-testing), test-after for glue.
 - **Fakes, not mocks of internals:** every port has an in-memory implementation that behaves like the real one (including unique indexes).
 - **Every hidden or restricted field gets an integration test** against the real PocketBase.
 - **E2E reloads pages mid-flow**, so initial loads are tested, not only live events.
-- **CI** (`.github/workflows/ci.yml`) runs typecheck, unit + HTTP with the coverage gate, the build, integration and E2E on every push; a red run blocks the change.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, unit + HTTP with the coverage gate, the web component tests, the build and its JavaScript budget, integration and E2E (with the accessibility check) on every push; a red run blocks the change.
 - **Traceability:** `npm run trace` checks that every test referenced in Part B exists and regenerates the matrix; CI fails if a Must requirement has no test case.
 
 **Coverage target:** ≥ 80 % of lines in `attendance/`, `challenge/`, `engagement/` and `content/` (NFR-07), enforced by `npm run coverage -w apps/api`; measured ≥ 98 %. The vendor adapter (`GeminiProvider`) is exercised by the spikes, not by unit tests.
 
 #### System test scenarios (E2E)
-Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10 and 10b, plus the optional note after "I'm lost", run locally on Edge and in CI on Chromium and WebKit, with iPhone 13 and Pixel 7 emulation for the phones and a desktop window for the lecturer. The suite starts its own API (mock provider, 5 s QR windows so expiry takes seconds, not minutes) and Vite instance next to the real PocketBase, and creates and deletes its own lecturer, course and students. Scenarios 5 and 7 need the real model, so they run as Puppeteer scripts with Gemini.
+Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10 and 10b, the optional note after "I'm lost" and the accessibility check (TC-078), run locally on Edge and in CI on Chromium and WebKit, with iPhone 13 and Pixel 7 emulation for the phones and a desktop window for the lecturer. The suite starts its own API (mock provider, 5 s QR windows so expiry takes seconds, not minutes) and Vite instance next to the real PocketBase, and creates and deletes its own lecturer, course and students. Scenarios 5 and 7 need the real model, so they run as Puppeteer scripts with Gemini.
 
 1. **Happy check-in:** the lecturer starts a session, a student opens the token URL, the student sees ✅, and the dashboard row appears within 1 s.
 2. **Expired token:** opening a token older than two QR windows shows the expiry message; a malformed token shows "invalid code" (this caught the raw `TOKEN_INVALID` code leaking to students).
