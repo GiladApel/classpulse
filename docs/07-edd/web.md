@@ -39,7 +39,12 @@ classDiagram
     +ok(text) void
     +error(text) void
   }
-  class LessonPage
+  class LessonPage {
+    +studentTabs lesson, materials, homework
+    +lecturerTabs attendance, forum, materials, homework
+  }
+  class ForumTab
+  class AttendanceStatus
   class LecturerAttendance
   class StudentLivePanel
   class EngagementPanel
@@ -59,8 +64,10 @@ classDiagram
   }
   LessonPage --> useSession
   LessonPage --> LecturerAttendance : lazy, lecturer only
-  LessonPage --> StudentLivePanel : student
-  LessonPage --> EngagementPanel : lazy, lecturer only
+  LessonPage --> ForumTab
+  ForumTab --> AttendanceStatus : student
+  ForumTab --> StudentLivePanel : student, live
+  ForumTab --> EngagementPanel : lazy, lecturer only
   StudentLivePanel --> Feed
   EngagementPanel --> FeedBoard
   LecturerAttendance --> DataTable
@@ -84,9 +91,13 @@ classDiagram
 | `lib/useAction.ts` | `useAction` and `errorMessage`: one busy flag and one Hebrew message per action |
 | `lib/icons.ts` | Every lucide icon, one file each |
 | `components/ExportMenu.tsx` | Excel/CSV/Sheets in one menu; asks `/config` once per page load |
+| `components/lesson/ForumTab.tsx` | The lecturer's "שאלות וסקרים" tab, and the student's "שיעור" tab: `AttendanceStatus` on top, then the live panel (or, after the lesson, feedback, closed polls and the read-only questions) |
+| `components/lesson/AttendanceStatus.tsx` | The student's attendance in one line: marked at a time (with a flag or location note), or how to mark it |
 
 ## 2. Algorithms and rules
 - **Live list merge.** Events that arrive while the first list loads are kept (the list adds only records not yet seen); `update` replaces, `delete` removes.
+- **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, as the main button when more students are marked than counted.
+- **Tabs on a phone.** Tabs share the row's width below 640 px; the student's lesson page has three, so every row fits 390 px (TC-080).
 - **One poll at a time on the phone.** An open poll the student has not answered replaces the questions and "I'm lost"; after voting the normal view returns with the poll on top.
 - **Questions order.** Open before answered; among open ones by votes (or newest first), ties by time.
 - **Seat picker.** A tap gives `(x, y)` as fractions of the photo; with the keyboard, arrows move a marker by 5 % and Enter sends it.

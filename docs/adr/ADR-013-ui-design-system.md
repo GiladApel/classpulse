@@ -42,3 +42,6 @@ We studied products that do the same jobs well and simply: Slido and Wooclap (qu
 
 ## Evidence
 Before and after, measured with the same script ([`e2e/screens/capture.spec.ts`](../../e2e/screens/capture.spec.ts), [screenshots](../assets/screens/)): serious axe violations, the student's first-load JavaScript (TC-079), colour families, browser dialogs and silent errors, reported in the [conclusion](../11-conclusion.md).
+
+## Update (M17): fewer things on screen at once
+The redesign made the screens consistent but left them busy: the student's lesson page had four tabs that did not fit a phone, and the lecturer saw every setting and every check at all times. The same system now adds progressive disclosure (SDD §2.1). The student's lesson has three tabs, with their attendance as one line at the top. The lecturer starts a lesson from the course row, with settings in a dialog. Rare actions sit in a "עוד" menu, and empty sections are not drawn. Small buttons are 44 px tall on a phone too. `e2e/a11y.spec.ts` checks that tab rows fit a 390 px screen and controls are 44 px (TC-080); `capture.spec.ts` counts the controls each screen shows (`ui.json`).
