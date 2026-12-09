@@ -18,11 +18,12 @@ test('1 · happy check-in appears on the dashboard within 1 s, then 6 · export'
   const [dana] = klass.students;
   const sp = await phone(browser, dana, 0);
   await checkIn(sp, await qrToken(lp, sessionId));
-  await expect(lp.getByRole('cell', { name: dana.name })).toBeVisible({ timeout: 1_000 });
+  await expect(lp.getByRole('cell', { name: dana.name, exact: true })).toBeVisible({ timeout: 1_000 });
 
   // 6 · the Excel export lists every present student.
   const download = lp.waitForEvent('download');
-  await lp.getByRole('button', { name: 'Excel' }).click();
+  await lp.getByRole('button', { name: 'ייצוא' }).click();
+  await lp.getByRole('menuitem', { name: 'Excel' }).click();
   const file = await (await download).path();
   const sheet = XLSX.readFile(file);
   const rows = XLSX.utils.sheet_to_json(sheet.Sheets[sheet.SheetNames[0]], { header: 1 }) as unknown[][];
@@ -56,5 +57,5 @@ test('3 · strict geofence rejects 300 m away; lenient accepts and flags', async
   const far2 = await phone(browser, klass.students[3], 1, metersNorth(300));
   await checkIn(far2, await qrToken(lp, lenientId));
   await expect(far2.getByText('לא הצלחנו לאמת שאתם בכיתה לפי המיקום')).toBeVisible();
-  await expect(lp.getByRole('row', { name: new RegExp(klass.students[3].name) })).toContainText(/\d+ מ׳ ⚠/);
+  await expect(lp.getByRole('row', { name: new RegExp(klass.students[3].name) })).toContainText(/\d+ מ׳ מהכיתה/);
 });

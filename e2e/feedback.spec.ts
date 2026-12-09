@@ -19,7 +19,7 @@ test('comments appear on open phones when the lecture ends; a member who missed 
     await checkIn(p, await qrToken(lp, sessionId));
     phones.push(p);
   }
-  await expect(phones[0].getByRole('button', { name: '🤯 הלכתי לאיבוד' })).toBeVisible();
+  await expect(phones[0].getByRole('button', { name: 'הלכתי לאיבוד' })).toBeVisible();
 
   await endLesson(lp);
   await openTab(lp, 'שאלות וסקרים');
@@ -28,11 +28,11 @@ test('comments appear on open phones when the lecture ends; a member who missed 
   for (const p of phones) {
     await expect(p.getByText('איך היה השיעור?')).toBeVisible({ timeout: 5_000 });
     await expect(p.getByText('המשוב אנונימי')).toBeVisible();
-    await expect(p.getByRole('button', { name: '🤯 הלכתי לאיבוד' })).toHaveCount(0);
+    await expect(p.getByRole('button', { name: 'הלכתי לאיבוד' })).toHaveCount(0);
   }
 
   const send = async (p: Page, option: string, comment = '') => {
-    await p.getByRole('button', { name: option }).click();
+    await p.getByRole('radio', { name: option }).click();
     if (comment) await p.getByLabel('פירוט').fill(comment);
     await p.getByRole('button', { name: 'שליחת משוב' }).click();
     await expect(p.getByText('תודה על המשוב!')).toBeVisible();
@@ -61,7 +61,8 @@ test('comments appear on open phones when the lecture ends; a member who missed 
 
   // Export: an anonymous spreadsheet of the comments.
   const download = lp.waitForEvent('download');
-  await lp.getByRole('button', { name: 'CSV' }).last().click();
+  await lp.getByRole('button', { name: 'ייצוא ההערות' }).click();
+  await lp.getByRole('menuitem', { name: 'CSV' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toContain('הערות');
   const text = (await (await file.createReadStream()).toArray()).join('');

@@ -1,18 +1,48 @@
 // Every icon the app uses, imported one file each. The package's main entry re-exports all ~1,900 icons, which the
-// dev server cannot tree-shake: every new browser then downloads 1.5 MB, slow enough to outlive a 3 s QR window in the
-// E2E tests. A new icon is one more line here (file names: https://lucide.dev/icons).
+// dev server cannot tree-shake: every new browser then downloads 1.5 MB, slow enough to outlive a short QR window in
+// the E2E tests. A new icon is one more line here (file names: https://lucide.dev/icons).
 export type { LucideIcon } from 'lucide-react';
+export { default as ArrowBigUp } from 'lucide-react/icons/arrow-big-up';
 export { default as ArrowLeft } from 'lucide-react/icons/arrow-left';
+export { default as Camera } from 'lucide-react/icons/camera';
+export { default as Check } from 'lucide-react/icons/check';
 export { default as ChevronDown } from 'lucide-react/icons/chevron-down';
+export { default as ChevronLeft } from 'lucide-react/icons/chevron-left';
 export { default as CircleAlert } from 'lucide-react/icons/circle-alert';
 export { default as CircleCheck } from 'lucide-react/icons/circle-check';
+export { default as CircleHelp } from 'lucide-react/icons/circle-help';
+export { default as CircleX } from 'lucide-react/icons/circle-x';
+export { default as ClipboardCheck } from 'lucide-react/icons/clipboard-check';
+export { default as Download } from 'lucide-react/icons/download';
+export { default as EllipsisVertical } from 'lucide-react/icons/ellipsis-vertical';
+export { default as Eye } from 'lucide-react/icons/eye';
+export { default as EyeOff } from 'lucide-react/icons/eye-off';
+export { default as FileSpreadsheet } from 'lucide-react/icons/file-spreadsheet';
+export { default as FileText } from 'lucide-react/icons/file-text';
+export { default as Hand } from 'lucide-react/icons/hand';
+export { default as Image } from 'lucide-react/icons/image';
+export { default as ImageUp } from 'lucide-react/icons/image-up';
 export { default as Loader2 } from 'lucide-react/icons/loader-circle';
+export { default as Lock } from 'lucide-react/icons/lock';
+export { default as LockOpen } from 'lucide-react/icons/lock-open';
 export { default as LogOut } from 'lucide-react/icons/log-out';
+export { default as MapPin } from 'lucide-react/icons/map-pin';
+export { default as Maximize } from 'lucide-react/icons/maximize';
+export { default as MessagesSquare } from 'lucide-react/icons/messages-square';
 export { default as MonitorPlay } from 'lucide-react/icons/monitor-play';
+export { default as Pencil } from 'lucide-react/icons/pencil';
+export { default as Plus } from 'lucide-react/icons/plus';
 export { default as ScanLine } from 'lucide-react/icons/scan-line';
+export { default as Sheet } from 'lucide-react/icons/sheet';
 export { default as ShieldCheck } from 'lucide-react/icons/shield-check';
+export { default as Smartphone } from 'lucide-react/icons/smartphone';
+export { default as Sparkles } from 'lucide-react/icons/sparkles';
 export { default as Square } from 'lucide-react/icons/square';
+export { default as Timer } from 'lucide-react/icons/timer';
 export { default as TriangleAlert } from 'lucide-react/icons/triangle-alert';
 export { default as Upload } from 'lucide-react/icons/upload';
+export { default as UserCheck } from 'lucide-react/icons/user-check';
+export { default as UserPlus } from 'lucide-react/icons/user-plus';
 export { default as UserRound } from 'lucide-react/icons/user-round';
+export { default as Users } from 'lucide-react/icons/users';
 export { default as X } from 'lucide-react/icons/x';

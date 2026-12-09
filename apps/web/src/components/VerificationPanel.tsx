@@ -1,9 +1,12 @@
 import type { RecordModel } from 'pocketbase';
-import { type ChangeEvent, useEffect, useState } from 'react';
-import { api, ApiError } from '../lib/api';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
+import { Camera, CircleCheck, CircleHelp, Timer, TriangleAlert } from '../lib/icons';
 import { pb } from '../lib/pb';
+import { useAction } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
-import { Button, Card, ErrorText } from './ui';
+import { useLiveList } from '../lib/useLiveRecords';
+import { Badge, Button, ErrorText, FilePicker, Section } from './ui';
 
 interface Box {
   x: number;
@@ -15,11 +18,11 @@ interface Box {
 type Verdict = 'pending' | 'ok' | 'empty_seat' | 'collision' | 'no_response';
 
 const VERDICT: Record<Verdict, { label: string; dot: string }> = {
-  pending: { label: 'ממתין', dot: 'bg-sky-400' },
-  ok: { label: 'תקין', dot: 'bg-emerald-500' },
-  empty_seat: { label: 'מקום ריק', dot: 'bg-red-500' },
-  collision: { label: 'התנגשות', dot: 'bg-orange-500' },
-  no_response: { label: 'לא הגיב', dot: 'bg-slate-400' },
+  pending: { label: 'ממתין', dot: 'bg-zinc-400' },
+  ok: { label: 'תקין', dot: 'bg-green-600' },
+  empty_seat: { label: 'מקום ריק', dot: 'bg-red-600' },
+  collision: { label: 'שניים באותו מקום', dot: 'bg-amber-500' },
+  no_response: { label: 'לא הגיב', dot: 'bg-zinc-700' },
 };
 
 interface Props {
@@ -28,40 +31,24 @@ interface Props {
   presentCount: number;
 }
 
-/** Headcount photo → AI count → optional challenge → live heatmap of taps on the clear photo. */
+/** Headcount photo → AI count → optional check (visual, roll-call, after class) → live map of taps on the clear photo. */
 export default function VerificationPanel({ sessionId, active, presentCount }: Props) {
   const [headcount, setHeadcount] = useState<RecordModel | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { run, busy, error } = useAction();
   const challenge = useLatestChallenge(sessionId);
   const left = useCountdown(challenge?.expires_at);
   const running = isRunning(challenge, left);
-  const responses = useResponses(challenge?.id);
+  const responses = useLiveList<RecordModel>('challenge_responses', pb.filter('challenge = {:c}', { c: challenge?.id ?? '' }), '', !!challenge).items;
   const photoUrl = useProtectedFileUrl(headcount, 'photo');
 
   useEffect(() => {
     pb.collection('headcounts')
       .getList(1, 1, { filter: pb.filter('session = {:s}', { s: sessionId }), sort: '-created' })
       .then((r) => setHeadcount(r.items[0] ?? null))
-      .catch(() => {});
+      .catch((e) => console.error('headcounts', e));
   }, [sessionId]);
 
-  const run = async (fn: () => Promise<unknown>) => {
-    setError('');
-    setBusy(true);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'שגיאה');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const onPhoto = (file: File) => {
     const form = new FormData();
     form.set('photo', file);
     return run(async () => {
@@ -79,126 +66,120 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const boxes: Box[] = headcount?.boxes ?? [];
   const mismatch = people !== null && presentCount > people + Math.max(1, Math.round(people * 0.1));
   const showTaps = challenge?.type === 'visual_ping' && challenge.headcount === headcount?.id;
-  const counts = responses.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.verdict]: (acc[r.verdict] ?? 0) + 1 }), {});
+  const counts = new Map<string, number>();
+  for (const r of responses) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
+  const anyFlagged = !!(counts.get('empty_seat') || counts.get('collision') || counts.get('no_response'));
 
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">אימות נוכחות</h2>
-        {active && (
-          <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-            📷 {busy ? 'מנתח…' : 'צילום כיתה'}
-            <input type="file" accept="image/*" capture="environment" onChange={onPhoto} className="hidden" />
-          </label>
+    <Section
+      title="בדיקת נוכחות"
+      actions={active && <FilePicker label="צילום כיתה" icon={Camera} accept="image/*" capture="environment" onFile={onPhoto} busy={busy} variant="secondary" />}
+    >
+      <div className="flex flex-col gap-4">
+        {!headcount && (
+          <p className="text-sm text-zinc-600">
+            {active ? 'צלמו את הכיתה: ה-AI סופר כמה אנשים בתמונה, ואפשר לבקש מהנוכחים להצביע על המקום שלהם בה.' : 'לא צולמה הכיתה בשיעור הזה.'}
+          </p>
         )}
-      </div>
 
-      {headcount && (
-        <div className={`mb-3 rounded-xl px-4 py-3 ${people === null ? 'bg-slate-100' : mismatch ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}>
-          {people === null ? (
-            <span>לא הצלחנו לספור אנשים בתמונה — אפשר להריץ Roll-call.</span>
+        {headcount &&
+          (people === null ? (
+            <Callout tone="neutral" icon={CircleHelp}>
+              לא הצלחנו לספור אנשים בתמונה. אפשר להריץ קריאת שמות.
+            </Callout>
           ) : (
-            <span className="text-lg">
-              <b className="tabular-nums">~{people}</b> בתמונה · <b className="tabular-nums">{presentCount}</b> רשומים
-              {mismatch ? ' — ייתכנו סימוני נוכחות מרחוק ⚠' : ' — תואם ✓'}
-              <span className="ms-2 text-sm opacity-70">(ביטחון {Math.round(headcount.confidence * 100)}%)</span>
-            </span>
-          )}
-        </div>
-      )}
-
-      {(active || people !== null) && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {running ? (
-            <>
-              <span className="rounded-full bg-indigo-100 px-3 py-1.5 font-medium text-indigo-800">
-                {isAfterClass(challenge)
-                  ? `בדיקה אחרי השיעור פתוחה עד ${until(challenge.expires_at)} · ${responses.length} תגובות`
-                  : `${challenge.type === 'rollcall' ? 'Roll-call' : 'בדיקה ויזואלית'} פעילה · ${left} ש׳ · ${responses.length} תגובות`}
+            <Callout tone={mismatch ? 'warn' : 'ok'} icon={mismatch ? TriangleAlert : CircleCheck}>
+              <span className="text-lg">
+                <b className="tabular-nums">~{people}</b> בתמונה · <b className="tabular-nums">{presentCount}</b> רשומים
               </span>
+              <span className="block text-sm">
+                {mismatch ? 'יותר רשומים מאנשים בתמונה: ייתכן שמישהו סימן נוכחות מרחוק.' : 'המספרים תואמים.'}{' '}
+                <span className="opacity-80">ביטחון {Math.round(headcount.confidence * 100)}%</span>
+              </span>
+            </Callout>
+          ))}
+
+        {(active || people !== null) &&
+          (running ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="dark" icon={Timer}>
+                {isAfterClass(challenge)
+                  ? `בדיקה אחרי השיעור פתוחה עד ${until(challenge.expires_at)}`
+                  : `${challenge.type === 'rollcall' ? 'קריאת שמות' : 'בדיקה ויזואלית'} פעילה · ${left} ש׳`}
+                {` · ${responses.length} תגובות`}
+              </Badge>
               <Button variant="secondary" onClick={closeNow} disabled={busy}>
                 סיום עכשיו
               </Button>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="flex flex-wrap gap-2">
               {active && (
                 <>
-                  <Button onClick={() => launch('visual_ping')} disabled={busy || people === null}>
-                    בדיקה ויזואלית (45 ש׳)
+                  <Button onClick={() => launch('visual_ping')} disabled={busy || people === null} title={people === null ? 'צריך קודם תמונת כיתה' : undefined}>
+                    בדיקה ויזואלית · 45 ש׳
                   </Button>
                   <Button variant="secondary" onClick={() => launch('rollcall')} disabled={busy}>
-                    Roll-call (30 ש׳)
+                    קריאת שמות · 30 ש׳
                   </Button>
                 </>
               )}
               <Button variant="secondary" onClick={() => launch('visual_ping', true)} disabled={busy || people === null}>
-                בדיקה אחרי השיעור (24 שעות)
+                בדיקה אחרי השיעור · 24 שעות
               </Button>
-            </>
-          )}
-        </div>
-      )}
-      <ErrorText>{error}</ErrorText>
-
-      {headcount && photoUrl && (
-        <div className="relative mt-2 overflow-hidden rounded-xl">
-          <img src={photoUrl} alt="תמונת הכיתה" className="block w-full" />
-          {boxes.map((b, i) => (
-            <span
-              key={i}
-              className="pointer-events-none absolute rounded border-2 border-white/70"
-              style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
-            />
+            </div>
           ))}
-          {showTaps &&
-            responses
-              .filter((r) => r.x >= 0 && r.y >= 0)
-              .map((r) => (
-                <span key={r.id} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%` }}>
-                  <span className={`absolute -inset-5 rounded-full opacity-30 blur-md ${VERDICT[r.verdict as Verdict].dot}`} />
-                  <span className={`relative block h-4 w-4 rounded-full border-2 border-white ${VERDICT[r.verdict as Verdict].dot}`} title={r.student_number} />
+        <ErrorText>{error}</ErrorText>
+
+        {headcount && photoUrl && (
+          <details open className="group">
+            <summary className="mb-2 min-h-11 content-center text-sm font-medium text-zinc-700">תמונת הכיתה{showTaps && ' והתגובות'}</summary>
+            <div className="relative overflow-hidden rounded-xl">
+              <img src={photoUrl} alt="תמונת הכיתה" className="block w-full" />
+              {boxes.map((b, i) => (
+                <span
+                  key={i}
+                  className="pointer-events-none absolute rounded border-2 border-white/70"
+                  style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+                />
+              ))}
+              {showTaps &&
+                responses
+                  .filter((r) => r.x >= 0 && r.y >= 0)
+                  .map((r) => (
+                    <span key={r.id} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%` }}>
+                      <span className={`absolute -inset-5 rounded-full opacity-30 blur-md ${VERDICT[r.verdict as Verdict].dot}`} />
+                      <span className={`relative block size-4 rounded-full border-2 border-white ${VERDICT[r.verdict as Verdict].dot}`} title={VERDICT[r.verdict as Verdict].label} />
+                    </span>
+                  ))}
+            </div>
+          </details>
+        )}
+
+        {challenge?.status === 'closed' && responses.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span className="text-zinc-600">תוצאות הבדיקה האחרונה:</span>
+            {(Object.keys(VERDICT) as Verdict[])
+              .filter((v) => counts.get(v))
+              .map((v) => (
+                <span key={v} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className={`size-2.5 rounded-full ${VERDICT[v].dot}`} /> {VERDICT[v].label}: <b className="tabular-nums">{counts.get(v)}</b>
                 </span>
               ))}
-        </div>
-      )}
-
-      {challenge && challenge.status === 'closed' && responses.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          <span className="text-slate-500">תוצאות הבדיקה האחרונה:</span>
-          {(Object.keys(VERDICT) as Verdict[])
-            .filter((v) => counts[v])
-            .map((v) => (
-              <span key={v} className="inline-flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${VERDICT[v].dot}`} /> {VERDICT[v].label}: {counts[v]}
-              </span>
-            ))}
-          {(counts.empty_seat || counts.collision || counts.no_response) && <span className="text-amber-700">· המסומנים מופיעים בטבלה לבדיקה</span>}
-        </div>
-      )}
-    </Card>
+            {anyFlagged && <span className="text-warn">המסומנים מופיעים ברשימה עם "לבדיקה".</span>}
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 
-function useResponses(challengeId: string | undefined): RecordModel[] {
-  const [list, setList] = useState<RecordModel[]>([]);
-  useEffect(() => {
-    setList([]);
-    if (!challengeId) return;
-    let cancelled = false;
-    const col = pb.collection('challenge_responses');
-    const filter = pb.filter('challenge = {:c}', { c: challengeId });
-    const unsubscribe = col.subscribe(
-      '*',
-      ({ action, record }) =>
-        setList((prev) => (action === 'delete' ? prev.filter((r) => r.id !== record.id) : [...prev.filter((r) => r.id !== record.id), record])),
-      { filter },
-    );
-    col.getFullList({ filter }).then((items) => !cancelled && setList(items)).catch(() => {});
-    return () => {
-      cancelled = true;
-      unsubscribe.then((fn) => fn()).catch(() => {});
-    };
-  }, [challengeId]);
-  return list;
+function Callout({ tone, icon: Icon, children }: { tone: 'ok' | 'warn' | 'neutral'; icon: typeof CircleCheck; children: React.ReactNode }) {
+  const cls = { ok: 'border-ok-line bg-ok-soft text-ok', warn: 'border-warn-line bg-warn-soft text-warn', neutral: 'border-zinc-200 bg-zinc-50 text-zinc-700' }[tone];
+  return (
+    <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${cls}`}>
+      <Icon aria-hidden className="mt-1 size-5 shrink-0" />
+      <div>{children}</div>
+    </div>
+  );
 }
