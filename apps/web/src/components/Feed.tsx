@@ -1,11 +1,11 @@
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed';
-import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Pencil, Sparkles } from '../lib/icons';
+import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Sparkles } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { type PostRecord, useLiveList, useLiveRecords } from '../lib/useLiveRecords';
-import { Badge, Button, EmptyState, ErrorText, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
+import { Badge, Button, EmptyState, ErrorText, IconButton, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
 
 type Order = 'top' | 'new';
 
@@ -228,8 +228,19 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
                   {p.votes}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="whitespace-pre-wrap break-words">{p.text}</p>
-                  <p className="text-xs text-zinc-500">{author(p)}</p>
+                  {/* The question itself opens its answer box, so a long list carries one small button per row, not two. */}
+                  <button
+                    onClick={() => {
+                      setDraft(p.answer ?? '');
+                      setAnswering(p.id);
+                    }}
+                    className="-m-1 block min-h-11 w-[calc(100%+0.5rem)] rounded-lg p-1 text-start hover:bg-zinc-50"
+                  >
+                    <span className="block whitespace-pre-wrap break-words">{p.text}</span>
+                    <span className="block text-xs text-zinc-500">
+                      {author(p)} · <span className="underline underline-offset-2">{p.answer ? 'עריכת תשובה' : 'כתיבת תשובה'}</span>
+                    </span>
+                  </button>
                   {p.answer && answering !== p.id && <Answer text={p.answer} />}
                   {answering === p.id && (
                     <div className="mt-2 flex flex-col gap-2">
@@ -245,22 +256,13 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
                     </div>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={Pencil}
-                    onClick={() => {
-                      setDraft(p.answer ?? '');
-                      setAnswering(p.id);
-                    }}
-                  >
-                    {p.answer ? 'עריכת תשובה' : 'כתיבת תשובה'}
-                  </Button>
-                  <Button variant="ghost" size="sm" icon={p.answered ? undefined : CircleCheck} onClick={() => setAnswered(p)}>
-                    {p.answered ? 'החזרה לפתוחות' : 'נענתה'}
-                  </Button>
-                </div>
+                <IconButton
+                  icon={CircleCheck}
+                  label={p.answered ? `החזרה לפתוחות: ${p.text.slice(0, 40)}` : `נענתה: ${p.text.slice(0, 40)}`}
+                  variant="ghost"
+                  onClick={() => setAnswered(p)}
+                  className={p.answered ? 'text-ok' : ''}
+                />
               </li>
             ))}
           </ul>
