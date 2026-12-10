@@ -1,19 +1,13 @@
 import type { RecordModel } from 'pocketbase';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
-import { Camera, Check, CircleCheck, CircleHelp, Pencil, Timer, TriangleAlert, X } from '../lib/icons';
+import { Camera, Check, CircleCheck, CircleHelp, Pencil, RotateCw, Timer, TriangleAlert, X } from '../lib/icons';
 import { pb } from '../lib/pb';
+import { type Box, boxAt, boxBetween, boxUnder } from '../lib/photoBoxes';
 import { useAction } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
 import { useLiveList } from '../lib/useLiveRecords';
 import { Badge, Button, ErrorText, FilePicker, IconButton, Section } from './ui';
-
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 type Verdict = 'pending' | 'ok' | 'empty_seat' | 'collision' | 'no_response';
 
@@ -31,23 +25,8 @@ interface Props {
   presentCount: number;
 }
 
-const median = (xs: number[], fallback: number) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : fallback);
-
-/** A box for a person the AI missed: centred on the tap, the size of a typical box in this photo. */
-function boxAt(x: number, y: number, boxes: Box[]): Box {
-  const w = median(boxes.map((b) => b.w), 0.07);
-  const h = median(boxes.map((b) => b.h), 0.16);
-  return { x: Math.min(Math.max(0, x - w / 2), 1 - w), y: Math.min(Math.max(0, y - h / 2), 1 - h), w, h };
-}
-
-/** The smallest box under the point, or -1. */
-function boxUnder(x: number, y: number, boxes: Box[]): number {
-  let best = -1;
-  boxes.forEach((b, i) => {
-    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h && (best < 0 || b.w * b.h < boxes[best].w * boxes[best].h)) best = i;
-  });
-  return best;
-}
+/** A press that moves less than this many pixels is a tap, not a drag. */
+const DRAG_PX = 8;
 
 /**
  * Class photo → AI count (the lecturer can fix its boxes) → optional visual check → live map of taps on the clear photo.
@@ -57,6 +36,10 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const [headcount, setHeadcount] = useState<RecordModel | null>(null);
   const [editing, setEditing] = useState<Box[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Box | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const press = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const img = useRef<HTMLImageElement>(null);
   const { run, busy, error } = useAction();
   const challenge = useLatestChallenge(sessionId);
   const left = useCountdown(challenge?.expires_at);
@@ -77,7 +60,19 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
     const form = new FormData();
     form.set('photo', file);
     setEditing(null);
-    return run(async () => reload((await api.upload<{ headcount: { id: string } }>(`/sessions/${sessionId}/headcounts`, form)).headcount.id));
+    return run(async () => {
+      const res = await api.upload<{ headcount: { id: string }; aiBusy: boolean }>(`/sessions/${sessionId}/headcounts`, form);
+      setAiBusy(res.aiBusy);
+      await reload(res.headcount.id);
+    });
+  };
+
+  const detectAgain = async () => {
+    if (!headcount) return;
+    const res = await run(() => api.post<{ headcount: { id: string } }>(`/headcounts/${headcount.id}/detect`));
+    if (!res) return;
+    setAiBusy(false);
+    await reload(headcount.id);
   };
 
   const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
@@ -112,15 +107,42 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
     await reload(headcount.id);
     stopEditing();
   };
-  const tapPhoto = (e: MouseEvent<HTMLDivElement>) => {
-    if (!editing) return;
+  // A tap adds a box sized for that spot (or selects the box under it); a drag draws a box of its own size.
+  const at = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    const hit = boxUnder(x, y, editing);
+    return { px: e.clientX, py: e.clientY, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  };
+  const pressPhoto = (e: PointerEvent<HTMLDivElement>) => {
+    if (!editing) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    press.current = at(e);
+  };
+  const dragPhoto = (e: PointerEvent<HTMLDivElement>) => {
+    const start = press.current;
+    if (!start) return;
+    const p = at(e);
+    if (Math.hypot(p.px - start.px, p.py - start.py) >= DRAG_PX) setDraft(boxBetween(start, p));
+  };
+  const releasePhoto = (e: PointerEvent<HTMLDivElement>) => {
+    const start = press.current;
+    press.current = null;
+    setDraft(null);
+    if (!start || !editing) return;
+    const p = at(e);
+    if (Math.hypot(p.px - start.px, p.py - start.py) >= DRAG_PX) {
+      const drawn = boxBetween(start, p);
+      if (drawn.w > 0.005 && drawn.h > 0.005) setEditing([...editing, drawn]);
+      return setSelected(null);
+    }
+    const hit = boxUnder(start.x, start.y, editing);
     if (hit >= 0) return setSelected(hit === selected ? null : hit);
-    setEditing([...editing, boxAt(x, y, editing)]);
+    const aspect = img.current?.naturalWidth && img.current.naturalHeight ? img.current.naturalWidth / img.current.naturalHeight : 4 / 3;
+    setEditing([...editing, boxAt(start.x, start.y, editing, aspect)]);
     setSelected(null);
+  };
+  const cancelPress = () => {
+    press.current = null;
+    setDraft(null);
   };
   const removeSelected = (e: MouseEvent) => {
     e.stopPropagation();
@@ -143,7 +165,12 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
         {headcount &&
           (people === null ? (
             <Callout tone="neutral" icon={CircleHelp}>
-              לא הצלחנו לספור אנשים בתמונה. אפשר לסמן אותם בעצמכם בתמונה למטה, או לצלם שוב.
+              {aiBusy ? 'שירות ה-AI עמוס כרגע ולא ספר את האנשים. נסו שוב בעוד דקה, או סמנו אותם בעצמכם בתמונה למטה.' : 'לא הצלחנו לספור אנשים בתמונה. אפשר לנסות שוב, לסמן אותם בעצמכם בתמונה למטה, או לצלם שוב.'}
+              {photoUrl && !usedByCheck && !editing && (
+                <Button size="sm" variant="secondary" icon={RotateCw} onClick={detectAgain} loading={busy} className="mt-2 flex">
+                  ניסיון חוזר
+                </Button>
+              )}
             </Callout>
           ) : (
             <Callout tone={mismatch ? 'warn' : 'ok'} icon={mismatch ? TriangleAlert : CircleCheck}>
@@ -196,7 +223,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                 {editing ? (
                   <>
                     <p className="text-sm text-zinc-700">
-                      <b className="tabular-nums">{editing.length}</b> מסומנים. הקישו על אדם בלי ריבוע כדי להוסיף, או על ריבוע כדי להסיר אותו.
+                      <b className="tabular-nums">{editing.length}</b> מסומנים. הקישו על אדם בלי ריבוע כדי להוסיף, גררו כדי לצייר ריבוע בגודל שלכם, או הקישו על ריבוע כדי להסיר אותו.
                     </p>
                     <span className="flex gap-2">
                       <Button size="sm" icon={Check} onClick={saveBoxes} loading={busy}>
@@ -214,8 +241,15 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                 )}
               </div>
             )}
-            <div className={`relative overflow-hidden rounded-xl ${editing ? 'cursor-crosshair' : ''}`} onClick={tapPhoto} data-testid="class-photo">
-              <img src={photoUrl} alt="תמונת הכיתה" className="block w-full select-none" draggable={false} />
+            <div
+              className={`relative overflow-hidden rounded-xl ${editing ? 'cursor-crosshair touch-none' : ''}`}
+              onPointerDown={pressPhoto}
+              onPointerMove={dragPhoto}
+              onPointerUp={releasePhoto}
+              onPointerCancel={cancelPress}
+              data-testid="class-photo"
+            >
+              <img ref={img} src={photoUrl} alt="תמונת הכיתה" className="block w-full select-none" draggable={false} />
               {boxes.map((b, i) => (
                 <span
                   key={i}
@@ -225,12 +259,19 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                   style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
                 />
               ))}
+              {draft && (
+                <span
+                  className="pointer-events-none absolute rounded border-2 border-dashed border-amber-400 bg-amber-400/15"
+                  style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }}
+                />
+              )}
               {editing && selected !== null && editing[selected] && (
                 <IconButton
                   icon={X}
                   label="הסרת הריבוע"
                   variant="danger"
                   onClick={removeSelected}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="absolute -translate-x-1/2 -translate-y-1/2 shadow"
                   style={{ left: `${(editing[selected].x + editing[selected].w / 2) * 100}%`, top: `${editing[selected].y * 100}%` }}
                 />

@@ -37,6 +37,7 @@ export { default as MonitorPlay } from 'lucide-react/icons/monitor-play';
 export { default as Paperclip } from 'lucide-react/icons/paperclip';
 export { default as Pencil } from 'lucide-react/icons/pencil';
 export { default as Plus } from 'lucide-react/icons/plus';
+export { default as RotateCw } from 'lucide-react/icons/rotate-cw';
 export { default as ScanLine } from 'lucide-react/icons/scan-line';
 export { default as Search } from 'lucide-react/icons/search';
 export { default as Send } from 'lucide-react/icons/send';
