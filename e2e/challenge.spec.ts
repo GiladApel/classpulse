@@ -70,6 +70,14 @@ test('4 · Visual Ping: the lecturer fixes the AI boxes; a tap outside the fixed
   await lp.getByRole('button', { name: 'הסרת הריבוע' }).click();
   await at(0.5, 0.15);
   await expect(lp.getByText(/3 מסומנים/)).toBeVisible();
+  // A drag draws a box of its own size (top corner, away from everyone's taps).
+  await classPhoto.scrollIntoViewIfNeeded();
+  const b = (await classPhoto.boundingBox())!;
+  await lp.mouse.move(b.x + b.width * 0.86, b.y + b.height * 0.05);
+  await lp.mouse.down();
+  await lp.mouse.move(b.x + b.width * 0.95, b.y + b.height * 0.2, { steps: 5 });
+  await lp.mouse.up();
+  await expect(lp.getByText(/4 מסומנים/)).toBeVisible();
   await lp.getByRole('button', { name: 'שמירה' }).click();
   await expect(lp.getByText('סומן ידנית')).toBeVisible({ timeout: 8_000 });
 
