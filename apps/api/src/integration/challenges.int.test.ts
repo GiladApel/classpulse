@@ -73,6 +73,14 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     await h.call(h.lecturer, 'POST', `/challenges/${ch.id}/close`);
   });
 
+  it('the detection runs again on the stored clear photo, and not after the lesson ended and deleted it', async () => {
+    const s = await h.startSession();
+    const { headcount } = await upload(s.id);
+    expect((await h.call(h.lecturer, 'POST', `/headcounts/${headcount.id}/detect`)).body).toMatchObject({ headcount: { peopleCount: 3 } });
+    await h.call(h.lecturer, 'POST', `/sessions/${s.id}/end`);
+    expect((await h.call(h.lecturer, 'POST', `/headcounts/${headcount.id}/detect`)).body.code).toBe('PHOTO_GONE');
+  });
+
   it('corrected boxes are stored with the new count, and lock once a check used the photo', async () => {
     const s = await h.startSession();
     const { headcount } = await upload(s.id);
