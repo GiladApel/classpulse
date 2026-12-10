@@ -102,7 +102,7 @@ export default function ProjectorPage() {
   // A roll-call inverts the screen, so the room sees at once that the code changed.
   const dark = !!rollcallId;
   return (
-    <main className={`relative flex min-h-dvh flex-col items-center justify-center gap-8 p-8 transition-colors ${dark ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-950'}`}>
+    <main className={`relative flex min-h-dvh flex-col items-center justify-center gap-8 p-6 transition-colors ${dark ? 'bg-zinc-950 text-white' : 'bg-white text-zinc-950'}`}>
       {ended ? (
         <div className="text-center">
           <h1 className="text-6xl font-bold">השיעור הסתיים</h1>
@@ -137,19 +137,20 @@ export default function ProjectorPage() {
         </div>
       ) : (
         <div className="flex w-full max-w-7xl flex-col items-center justify-center gap-10 lg:flex-row lg:gap-16">
-          <div className="flex flex-col items-center gap-6 text-center lg:w-[30rem] lg:shrink-0 lg:items-start lg:text-start">
-            <h1 className="text-5xl leading-tight font-bold lg:text-6xl">{rollcallId ? 'בדיקת נוכחות: סרקו שוב' : 'סרקו עם מצלמת הטלפון'}</h1>
+          <div className="flex flex-col items-center gap-6 text-center lg:w-[26rem] lg:shrink-0 lg:items-start lg:text-start">
+            <h1 className="text-[clamp(2rem,5vh,3.75rem)] leading-tight font-bold">{rollcallId ? 'בדיקת נוכחות: סרקו שוב' : 'סרקו עם מצלמת הטלפון'}</h1>
             {rollcallId ? (
               <p className="text-9xl font-bold tabular-nums">{left}</p>
             ) : (
               <p className="text-4xl text-zinc-700">
-                <span className="text-8xl font-bold tabular-nums text-zinc-950">{present}</span> נרשמו
+                <span className="text-[clamp(3.5rem,11vh,6rem)] font-bold tabular-nums text-zinc-950">{present}</span> נרשמו
               </p>
             )}
             {offline && <p className="text-3xl font-semibold text-warn">אין חיבור לשרת. מנסה שוב…</p>}
           </div>
           <div className="rounded-3xl bg-white p-6 ring-4 ring-zinc-950">
-            <canvas ref={canvas} aria-label="קוד QR לסימון נוכחות" className="block size-[min(68vh,720px)]" />
+            {/* qrcode writes an inline 720px size; the ! keeps the code inside the window on a laptop as well as on a projector. */}
+            <canvas ref={canvas} aria-label="קוד QR לסימון נוכחות" className="block size-[min(45dvh,80vw,720px)]! lg:size-[min(62dvh,42vw,720px)]!" />
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-zinc-200">
               <div key={cycle.key} className="h-full bg-zinc-950" style={{ animation: `shrink ${cycle.ms}ms linear forwards` }} />
             </div>
