@@ -1,0 +1,87 @@
+{
+  "01-lecturer-home": {
+    "controls": 4,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "02-student-home": {
+    "controls": 2,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "03-student-live": {
+    "controls": 12,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "04-student-checked-in": {
+    "controls": 12,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "05-lecturer-attendance": {
+    "controls": 14,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "06-lecturer-questions": {
+    "controls": 17,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "07-projector-qr": {
+    "controls": 1,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "08-student-poll": {
+    "controls": 8,
+    "tabs": 3,
+    "tabsOverflow": false
+  },
+  "09-projector-poll": {
+    "controls": 1,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "10-course-hub": {
+    "controls": 5,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "11-lecturer-home-phone": {
+    "controls": 5,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "12-lecturer-attendance-phone": {
+    "controls": 14,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "13-lecturer-questions-phone": {
+    "controls": 18,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "14-course-hub-phone": {
+    "controls": 5,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "15-lecturer-homework-tab-phone": {
+    "controls": 10,
+    "tabs": 4,
+    "tabsOverflow": false
+  },
+  "16-lecturer-homework-phone": {
+    "controls": 8,
+    "tabs": 0,
+    "tabsOverflow": false
+  },
+  "17-lecturer-homework": {
+    "controls": 8,
+    "tabs": 0,
+    "tabsOverflow": false
+  }
+}

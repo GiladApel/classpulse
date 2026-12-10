@@ -58,6 +58,15 @@ The questions tab changed less in numbers (18 → 17): its controls are the ques
 | Lecturer: attendance | [before](assets/screens/m17-before/05-lecturer-attendance.png) | [after](assets/screens/after-m17/05-lecturer-attendance.png) |
 | Lecturer: course page (phone) | [before](assets/screens/m17-before/14-course-hub-phone.png) | [after](assets/screens/after-m17/14-course-hub-phone.png) |
 
+### Homework and questions (M18)
+The same method applied to the two screens M17 left out. The lecturer's homework tab had an always-open publish form under the list; it is now a "שיעורי בית חדשים" button that opens the form in a dialog (controls on a phone: 14 → 10). An assignment's page now opens on who checked and handed in, with the AI's grade. The rubric follows, folded once it is locked, and deleting the homework sits in the page's menu. In the questions list, each row had two text buttons ("כתיבת תשובה", "נענתה"). The question itself now opens its answer box and "answered" is one icon, so each row is half as tall. The control count stays the same (two per question), but the list reads as questions, not buttons. TC-080 now covers both homework screens, and it found one more small target: the homework badge in the lesson header (26 px → 44 px).
+
+| Screen | Before | After |
+|--------|--------|-------|
+| Lecturer: lesson homework tab (phone) | [before](assets/screens/m18-before/15-lecturer-homework-tab-phone.png) | [after](assets/screens/after-m18/15-lecturer-homework-tab-phone.png) |
+| Lecturer: an assignment's page (phone) | [before](assets/screens/m18-before/16-lecturer-homework-phone.png) | [after](assets/screens/after-m18/16-lecturer-homework-phone.png) |
+| Lecturer: questions and polls | [before](assets/screens/m18-before/06-lecturer-questions.png) | [after](assets/screens/after-m18/06-lecturer-questions.png) |
+
 ## 2. Plan vs. actual
 
 | Deliverable | Planned (SoW) | Actual | Accepted? |
@@ -74,7 +83,7 @@ The questions tab changed less in numbers (18 → 17): its controls are the ques
 | D-10 Demo | Every step maps to a requirement; backup video | [Demo plan](10-demo-plan.md) ready | After the demo |
 | D-11 Conclusion | Results, plan vs. actual, retrospective | This document | After the demo |
 
-**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted. M16, the UI redesign with its accessibility and size checks, followed on 9 December, and M17, the simplification for phones, the same day.
+**Time.** The core (M1–M7) was built on 5 November; the scope then grew through M8–M14 (5–17 November) with features the lecturer asked for in class (comments with export, a report for the lecturer, polls that close by themselves, identity by email). M15, the move of every document to the lecturer's templates, CI and identity by email, started on 23 November against a plan of 30 November. Most time went to the features added after the first plan, not to the planned ones: scope was the main schedule risk (R-7), as the SoW predicted. M16, the UI redesign with its accessibility and size checks, followed on 9 December, M17, the simplification for phones, the same day, and M18, the homework and questions screens, on 10 December.
 
 ## 3. Demo results
 *To be filled in after the demo:* what worked live, timings against the plan, how many students checked in, what failed and how plan B worked, the lecturer's questions.
