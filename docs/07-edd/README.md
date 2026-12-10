@@ -316,10 +316,10 @@ The contract for anyone calling the ClassPulse API.
 | DELETE | `/attendance/:id` | L | Remove a record | `?reason=` |
 | POST | `/attendance/:id/confirm` | L | Keep a flagged record | — |
 | POST | `/sessions/:id/headcounts` | L | Class photo → count and boxes | file `photo` |
-| POST | `/sessions/:id/challenges` | L | Launch Roll-call or Visual Ping | `{type, headcountId?, afterClass?}` |
-| GET | `/challenges/:id/qr` | L | Roll-call QR token | — |
+| PUT | `/headcounts/:id/boxes` | L | Replace the person boxes (before a check used the photo) | `{boxes: [{x, y, w, h}]}` |
+| POST | `/sessions/:id/challenges` | L | Launch a Visual Ping | `{type: visual_ping, headcountId, afterClass?}` |
 | POST | `/challenges/:id/close` | L | Close a challenge early | — |
-| POST | `/challenges/:id/responses` | any | Tap or roll-call scan | `{x, y}` or `{token}` |
+| POST | `/challenges/:id/responses` | any | Tap your seat | `{tap: {x, y}}` |
 | POST | `/sessions/:id/lost` | any | "I'm lost" (the optional note is a separate anonymous post) | — |
 | GET | `/sessions/:id/confusion` | L | Confusion level | — |
 | POST | `/sessions/:id/posts` | any | Ask in a live lesson | `{text, anonymous}` |

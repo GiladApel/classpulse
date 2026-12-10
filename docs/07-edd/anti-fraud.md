@@ -20,12 +20,6 @@ classDiagram
     #validatePayload(payload: ResponsePayload, now: Date)* void
     #evaluate(responses: SubmittedResponse[])* Map~string, Verdict~
   }
-  class RollCallChallenge {
-    -tokens: QrTokenService
-    +currentToken() string
-    #validatePayload(payload) void
-    #evaluate(responses) Map~string, Verdict~
-  }
   class VisualPingChallenge {
     -boxes: Box[]
     -hitTester: SeatHitTester
@@ -46,12 +40,12 @@ classDiagram
     -challenges: ChallengeRepository
     -responses: ChallengeResponseRepository
     -attendance: AttendanceService
-    -tokens: QrTokenService
     -clock: Clock
     +snapHeadcount(session, photo: Attachment) Promise~HeadcountResult~
+    +correctBoxes(session, headcountId, boxes: Box[]) Promise~HeadcountResult~
+    +getHeadcount(id) Promise~Headcount~
     +launch(session, type: ChallengeType, headcountId, opts: afterClass) Promise~ChallengeData~
     +submitResponse(challengeId, student, payload) Promise~void~
-    +rollcallToken(challenge) token, refreshInMs
     +get(challengeId) Promise~ChallengeData~
     +close(challengeId, force) Promise~Map~
     +closeExpired() Promise~number~
@@ -65,12 +59,14 @@ classDiagram
   class HeadcountRepository {
     <<interface>>
     +create(data, files) Promise~Headcount~
+    +update(id, boxes, peopleCount, confidence) Promise~Headcount~
     +getBlurred(id) Promise~Buffer~
     +purgeClearPhotos(sessionId) Promise~void~
   }
   class ChallengeRepository {
     <<interface>>
     +findActiveBySession(sessionId) Promise~ChallengeData~
+    +existsForHeadcount(headcountId) Promise~boolean~
     +listActiveExpired(now) Promise~ChallengeData[]~
   }
   class ChallengeResponseRepository {
@@ -80,7 +76,6 @@ classDiagram
     +setVerdict(id, verdict) Promise~void~
   }
 
-  Challenge <|-- RollCallChallenge
   Challenge <|-- VisualPingChallenge
   ChallengeFactory ..> Challenge : creates
   VisualPingChallenge o-- SeatHitTester
@@ -99,7 +94,8 @@ The challenge's life (pending → active → closed) is the [Challenge state mac
 ## 2. Algorithms and rules
 
 - **Headcount.** `PeopleDetector` returns person boxes; the count is the number of valid boxes, so the number shown always matches the boxes drawn ([EDD-AI](ai.md)). The server blurs a copy (`ImageProcessor.blur`: downscale, blur, upscale, so faces cannot be recovered) and stores both; `mismatch` is true when present check-ins exceed the count by more than the tolerance (10 %).
-- **Template Method.** `start`, `accept` and `close` fix the order of the guards: state, then expiry, then eligibility, then one answer per student. Subclasses supply only `validatePayload` (a Roll-call checks its own rotating token; a Visual Ping checks the tap is inside the photo) and `evaluate`. `close` adds `no_response` for every eligible student who did not answer, and flags every record whose label is not `ok`.
+- **Correcting the boxes.** `correctBoxes` replaces the boxes with the lecturer's: each must lie inside the photo, at most 300. The count becomes the number of boxes and the confidence 1 (the lecturer counted), and `mismatch` is computed again. It also turns a photo the model could not read into a usable one. It is refused once any challenge used the photo (`PHOTO_IN_USE`), because the boxes decide that challenge's labels.
+- **Template Method.** `start`, `accept` and `close` fix the order of the guards: state, then expiry, then eligibility, then one answer per student. A subclass supplies only `validatePayload` (a Visual Ping checks the tap is inside the photo) and `evaluate`; Visual Ping is the one subclass since roll-call was removed (M20), and the template keeps another check type a new subclass. `close` adds `no_response` for every eligible student who did not answer, and flags every record whose label is not `ok`.
 - **Eligibility.** Only students checked in (and not removed) when the challenge *started* are challenged; students who arrive later are not penalised.
 - **`SeatHitTester`** (coordinates normalised to 0..1, each box padded by 0.03):
   - a tap inside no box → `empty_seat`;
@@ -177,30 +173,31 @@ sequenceDiagram
   L->>API: DELETE /attendance/:recordId or POST /attendance/:recordId/confirm
 ```
 
-### SD3: Roll-call (UC-13 alternative)
+### SD3: Correcting the boxes (UC-13, step 4)
 ```mermaid
 sequenceDiagram
   autonumber
-  actor L as Lecturer
+  actor L as Lecturer attendance tab
   participant API as ChallengeController
   participant CM as ChallengeManager
-  participant P as Projector view
+  participant AS as AttendanceService
   participant PB as PocketBase
-  actor S as Students in the room
 
-  L->>API: POST /sessions/:id/challenges {type: rollcall}
-  API->>CM: launch(session, rollcall)
-  CM->>CM: RollCallChallenge.start() [fresh secret, expires_at = now + 30 s]
-  CM->>PB: create challenges {rollcall, active}
-  PB--)P: realtime, the projector switches to the roll-call QR
-  P->>API: GET /challenges/:id/qr (rotating)
-  S->>API: POST /challenges/:id/responses {token}
-  API->>CM: submitResponse(...)
-  CM->>CM: RollCallChallenge.validatePayload, token valid for this challenge?
-  CM->>PB: create challenge_responses
-  CM->>CM: closeExpired(), evaluate(), missing students get no_response
-  CM->>PB: flag the missing students
-  PB--)L: realtime, flagged list
+  L->>L: "תיקון הזיהוי", tap a person to add a box, tap a box and × to remove it
+  L->>API: PUT /headcounts/:id/boxes {boxes}
+  API->>CM: getHeadcount(id), then the lecturer must own its lesson
+  API->>CM: correctBoxes(session, headcountId, boxes)
+  CM->>CM: every box inside the photo, at most 300
+  CM->>PB: existsForHeadcount(headcountId)
+  alt a check already used the photo
+    CM-->>API: PHOTO_IN_USE
+    API-->>L: 409
+  else
+    CM->>PB: update headcounts {boxes, people_count = boxes, confidence 1}
+    CM->>AS: presentCount(sessionId)
+    CM-->>API: HeadcountResult {count, present, mismatch}
+    API-->>L: "33 checked in vs 31 people", marked by hand
+  end
 ```
 
 ## 5. Errors and edge cases
@@ -208,19 +205,21 @@ sequenceDiagram
 | Code | HTTP | When |
 |------|------|------|
 | `CHALLENGE_ACTIVE` | 409 | Launching while another challenge of the lesson is active |
-| `PHOTO_REQUIRED` | 409 | An after-class check that is not a Visual Ping on a class photo |
+| `PHOTO_REQUIRED` | 409 | An after-class check without a class photo |
+| `PHOTO_IN_USE` | 409 | Correcting the boxes of a photo a check already used |
+| `BAD_BOX` / `TOO_MANY_BOXES` | 400 | A box outside the photo, or more than 300 |
 | `NOT_FOUND` | 404 | A headcount that does not exist or belongs to another lesson |
 | `SESSION_ENDED` | 409 | A live challenge on an ended lesson (only the after-class check is allowed) |
 | `NOT_CHECKED_IN` | 409 | A response from a student who was not checked in when it started |
 | Challenge state errors | 409 | Answering a closed challenge, or answering twice |
 
-Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count unavailable"), and Roll-call still works; a student removed during the challenge is not labelled.
+Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count unavailable"); the lecturer can mark the people by hand or take another photo. A student removed during the challenge is not labelled.
 
 ## 6. Configuration and performance
 
 | Setting | Default |
 |---------|---------|
-| Roll-call / Visual Ping / after-class duration | 30 s / 45 s / 24 h |
+| Visual Ping / after-class duration | 45 s / 24 h |
 | Mismatch tolerance | 10 % |
 | Blur strength | σ = 30 (field test T6 checks the lowest σ where faces are unidentifiable) |
 | Box padding | 0.03 |
@@ -234,11 +233,12 @@ Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count u
 | Face recognition per student | Privacy (NFR-04), consent, and accuracy in a lecture hall |
 | Show students the clear photo | They would see each other's faces |
 | Automatic removal of flagged records | The lecturer keeps the decision (FR-AF-07); `collision` is ambiguous by nature |
-| Only Roll-call | A friend at the door can rescan for others; a seat tap is harder to fake from outside |
+| Roll-call (rescan a one-time QR within 30 s) | Built in M4 and removed in M20: a student in the room can photograph the code and send it to a friend outside within 30 s, so it is weaker than a seat tap, and a second check type was one more thing to explain. The hand-corrected boxes cover the case it was the fallback for (a photo the model could not count) |
+| Automatic re-detection when the count looks wrong | The lecturer sees the room; fixing a box by hand is faster than another model call and cannot get worse |
 
 ## 8. Testing
 
-- **Unit:** `Challenge.test.ts` (template order, state, expiry, eligibility), `SeatHitTester.test.ts` (empty seat, collision, overlap, padding), `ChallengeManager.test.ts` (headcount mismatch, launch rules, after-class, close and flags), `PeopleDetector.test.ts`.
-- **HTTP:** `app.challenge.test.ts` (roles, responses, roll-call token).
-- **Integration:** `challenges.int.test.ts` (only checked-in students see the challenge, the secret and the clear photo are hidden).
-- **E2E:** `challenge.spec.ts` (Visual Ping labels, after-class check from home).
+- **Unit:** `Challenge.test.ts` (template order, state, expiry, eligibility), `SeatHitTester.test.ts` (empty seat, collision, overlap, padding), `ChallengeManager.test.ts` (headcount mismatch, correcting the boxes, launch rules, after-class, close and flags), `PeopleDetector.test.ts`.
+- **HTTP:** `app.challenge.test.ts` (roles, responses, correcting the boxes).
+- **Integration:** `challenges.int.test.ts` (only checked-in students see the challenge, the secret and the clear photo are hidden, corrected boxes are stored and lock once used).
+- **E2E:** `challenge.spec.ts` (the lecturer fixes the boxes and they decide the Visual Ping labels; the flagged student is told to see the lecturer; after-class check from home).
