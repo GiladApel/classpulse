@@ -39,7 +39,7 @@
 | Feature | What it gives | Priority |
 |---------|---------------|----------|
 | F1 Attendance | Rotating QR, one-tap check-in, live list, Excel/CSV/Google Sheets export | Must |
-| F2 Anti-fraud | AI headcount from a class photo; Roll-call and Visual Ping checks, live or after class | Must |
+| F2 Anti-fraud | AI headcount from a class photo that the lecturer can correct; a Visual Ping check, live or after class | Must |
 | F3 Live backchannel | "I'm lost" meter, questions with upvotes, course forum | Must |
 | F4 Polls | From a slide (AI drafts) or written by hand, with an automatic close | Must |
 | F5 Lecture summary and report | Summary for students; a short improvement report for the lecturer with a trend | Should |
