@@ -94,6 +94,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The after-class check (a button next to the visual check) | בדיקה אחרי השיעור · 24 שעות |
 | Fixing the AI's boxes on the class photo / marking people when it could not count | תיקון הזיהוי / סימון האנשים בתמונה |
 | Removing the selected box / a count the lecturer fixed | הסרת הריבוע / סומן ידנית |
+| The model service was overloaded / running the detection again on the same photo | שירות ה-AI עמוס כרגע / ניסיון חוזר |
 | A student whose check-in a check flagged | הנוכחות שלך סומנה לבדיקה · גשו למרצה בסוף השיעור כדי לאמת את הנוכחות. |
 | Start a lesson with a title and a location rule | התחלה עם הגדרות… |
 | Questions held until after class | שאלות מושהות |
