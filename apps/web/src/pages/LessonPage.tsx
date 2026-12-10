@@ -100,7 +100,7 @@ export default function LessonPage() {
                 <Badge>הסתיים</Badge>
               )}
               {homework && (
-                <button onClick={() => setTab('homework')} aria-label="לשיעורי הבית של השיעור">
+                <button onClick={() => setTab('homework')} aria-label="לשיעורי הבית של השיעור" className="inline-flex min-h-11 items-center">
                   <HomeworkBadge hw={homework} lecturer={lecturer} />
                 </button>
               )}
