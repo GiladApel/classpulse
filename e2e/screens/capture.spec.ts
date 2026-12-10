@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, qrToken } from '../support';
+import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from '../support';
 
 // Screenshots of the main screens, before and after a UI change (docs/assets/screens/<SCREENS_SET>/).
 // The class is set up through the API, not the UI, so the same script runs against any version of the screens.
@@ -119,4 +119,16 @@ test('capture the main screens', async ({ browser }) => {
   await shot(lm, '13-lecturer-questions-phone');
   await lm.goto(`/course/${klass.courseId}`);
   await shot(lm, '14-course-hub-phone');
+
+  // Homework: the lesson's list and one assignment's page, on the phone and the laptop.
+  const homeworkId = await publishHomework(lp, klass.courseId, 'תרגיל 2 · Strategy', sessionId);
+  await lm.goto(`/lesson/${sessionId}?tab=homework`);
+  await expect(lm.getByRole('link', { name: /תרגיל 2/ })).toBeVisible({ timeout: 15_000 });
+  await shot(lm, '15-lecturer-homework-tab-phone');
+  await lm.goto(`/dash/assignment/${homeworkId}`);
+  await expect(lm.getByRole('heading', { name: 'תרגיל 2 · Strategy' })).toBeVisible({ timeout: 15_000 });
+  await shot(lm, '16-lecturer-homework-phone');
+  await lp.goto(`/dash/assignment/${homeworkId}`);
+  await expect(lp.getByRole('heading', { name: 'תרגיל 2 · Strategy' })).toBeVisible({ timeout: 15_000 });
+  await shot(lp, '17-lecturer-homework');
 });

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, qrToken } from './support';
+import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from './support';
 
 // NFR-09: the main screens have no serious or critical WCAG 2.2 A/AA violation (axe-core), for students and the lecturer.
 let klass: Awaited<ReturnType<typeof makeClass>>;
@@ -108,4 +108,12 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await expectPhoneLayout(lm, 'lecturer questions and polls');
   await lm.goto(`/course/${klass.courseId}`);
   await expectPhoneLayout(lm, 'lecturer course page');
+
+  const homeworkId = await publishHomework(lm, klass.courseId, 'תרגיל בטלפון', sessionId);
+  await lm.goto(`/lesson/${sessionId}?tab=homework`);
+  await expect(lm.getByRole('link', { name: /תרגיל בטלפון/ })).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(lm, 'lecturer lesson homework');
+  await lm.goto(`/dash/assignment/${homeworkId}`);
+  await expect(lm.getByRole('heading', { name: 'תרגיל בטלפון' })).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(lm, 'lecturer homework page');
 });

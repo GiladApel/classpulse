@@ -141,6 +141,22 @@ export const apiAs = (page: Page, method: string, path: string, body?: unknown) 
     { method, path, body },
   );
 
+/** Publishes a homework PDF through the API (multipart) and returns the assignment's id. */
+export const publishHomework = (lecturer: Page, courseId: string, title: string, sessionId?: string): Promise<string> =>
+  lecturer.evaluate(
+    async ({ courseId, title, sessionId }) => {
+      const { token } = JSON.parse(localStorage.getItem('pocketbase_auth')!);
+      const form = new FormData();
+      form.set('title', title);
+      if (sessionId) form.set('sessionId', sessionId);
+      form.set('file', new File(['%PDF-1.4\n% homework\n'], 'hw.pdf', { type: 'application/pdf' }));
+      const res = await fetch(`/api/courses/${courseId}/assignments`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+      const body = await res.json();
+      return body.id ?? body.assignment?.id;
+    },
+    { courseId, title, sessionId },
+  );
+
 export async function checkIn(student: Page, token: string) {
   await student.goto(`/c/${token}`);
   await expect(student.getByText('הנוכחות נרשמה')).toBeVisible({ timeout: 15_000 });
