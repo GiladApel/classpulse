@@ -22,6 +22,11 @@ export class InMemoryCourseRepository implements CourseRepository {
     return { ...course };
   }
 
+  async delete(id: string): Promise<void> {
+    const i = this.courses.findIndex((c) => c.id === id);
+    if (i >= 0) this.courses.splice(i, 1);
+  }
+
   async findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null> {
     return this.courses.find((c) => c.lecturerId === lecturerId && c.code === code) ?? null;
   }

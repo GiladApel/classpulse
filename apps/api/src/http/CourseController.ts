@@ -44,6 +44,19 @@ export class CourseController {
       return c.json({ id: course.id, code: course.code, name: course.name }, 201);
     });
 
+    app.put('/courses/:id', requireLecturer, async (c) => {
+      const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+      const b = await jsonBody(c.req);
+      const saved = await this.courses.update(course, str(b, 'code', { max: 20 }), str(b, 'name', { max: 120 }));
+      return c.json({ id: saved.id, code: saved.code, name: saved.name });
+    });
+
+    app.delete('/courses/:id', requireLecturer, async (c) => {
+      const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);
+      await this.courses.remove(course);
+      return c.json({ ok: true });
+    });
+
     // Multipart {file} for an Excel/CSV file, JSON {text} for a pasted list.
     app.post('/courses/:id/roster', requireLecturer, async (c) => {
       const course = await this.sessions.getOwnedCourse(c.req.param('id'), c.get('user').id);

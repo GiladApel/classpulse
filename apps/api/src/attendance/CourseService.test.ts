@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ManagedUser } from '../admin/types.js';
 import { FixedClock } from '../infra/Clock.js';
-import { InMemoryRepository } from '../infra/InMemoryRepository.js';
 import { InMemoryAttendanceRepository } from '../infra/memory/InMemoryAttendanceRepository.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemoryCourseSlotRepository, InMemoryEnrollmentRepository } from '../infra/memory/InMemoryEnrollmentRepositories.js';
+import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { InMemoryUserRepository } from '../infra/memory/InMemoryUserRepository.js';
 import { makeSession, T0 } from '../test/fixtures.js';
 import { CourseService, MAX_SLOTS } from './CourseService.js';
 import { RosterParser } from './RosterParser.js';
 import { StudentLinker } from './StudentLinker.js';
-import type { Course, Session } from './types.js';
+import type { Course } from './types.js';
 
 describe('CourseService', () => {
   let courses: InMemoryCourseRepository;
@@ -19,19 +19,20 @@ describe('CourseService', () => {
   let people: ManagedUser[];
   let service: CourseService;
   let course: Course;
+  let sessions: InMemorySessionRepository;
   let sessionId: string;
 
   const code = async (p: Promise<unknown>) => p.then(() => 'OK', (e) => e.code);
 
   beforeEach(async () => {
     courses = new InMemoryCourseRepository();
-    const sessions = new InMemoryRepository<Session>();
+    sessions = new InMemorySessionRepository();
     attendance = new InMemoryAttendanceRepository(sessions);
     slots = new InMemoryCourseSlotRepository();
     people = [];
     const enrollments = new InMemoryEnrollmentRepository();
     const linker = new StudentLinker(enrollments, new InMemoryUserRepository(people), () => '000000000777');
-    service = new CourseService(courses, enrollments, slots, attendance, new RosterParser(), linker, new FixedClock(T0));
+    service = new CourseService(courses, enrollments, slots, attendance, sessions, new RosterParser(), linker, new FixedClock(T0));
     course = await service.create('lect1', 'I2SE', 'הנדסת תוכנה');
     sessionId = (await sessions.create(makeSession({ courseId: course.id }))).id;
   });
@@ -39,6 +40,20 @@ describe('CourseService', () => {
   it('creates a course once per code and lecturer', async () => {
     expect(await code(service.create('lect1', 'I2SE', 'x'))).toBe('COURSE_EXISTS');
     expect((await service.create('lect2', 'I2SE', 'x')).lecturerId).toBe('lect2');
+  });
+
+  it("renames a course and changes its code, unless another of the lecturer's courses has that code", async () => {
+    await service.create('lect1', 'OOP', 'תכנות מונחה עצמים');
+    expect(await service.update(course, 'I2SE-B', 'הנדסת תוכנה ב')).toMatchObject({ code: 'I2SE-B', name: 'הנדסת תוכנה ב' });
+    expect(await code(service.update(course, 'OOP', 'x'))).toBe('COURSE_EXISTS');
+    expect(await code(service.update((await courses.get(course.id))!, 'I2SE-B', 'שם חדש'))).toBe('OK');
+  });
+
+  it('deletes a course only when no lesson in it is live', async () => {
+    expect(await code(service.remove(course))).toBe('SESSION_ACTIVE');
+    await sessions.update(sessionId, { status: 'ended' });
+    await service.remove(course);
+    expect(await courses.get(course.id)).toBeNull();
   });
 
   it('imports a roster: adds new students, updates changed names, keeps the rest, reports skipped rows', async () => {

@@ -18,6 +18,7 @@ export interface CourseRepository {
   get(id: string): Promise<Course | null>;
   create(data: Omit<Course, 'id'>): Promise<Course>;
   update(id: string, data: Partial<Omit<Course, 'id' | 'lecturerId'>>): Promise<Course>;
+  delete(id: string): Promise<void>;
   findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null>;
 }
 

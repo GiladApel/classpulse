@@ -156,7 +156,7 @@ export function buildContainer(p: Ports): Container {
   ];
   const attendance = new AttendanceService(rules, p.attendanceRepo, p.clock);
   const linker = new StudentLinker(p.enrollmentRepo, p.userRepo);
-  const courses = new CourseService(p.courseRepo, p.enrollmentRepo, p.slotRepo, p.attendanceRepo, new RosterParser(), linker, p.clock);
+  const courses = new CourseService(p.courseRepo, p.enrollmentRepo, p.slotRepo, p.attendanceRepo, p.sessionRepo, new RosterParser(), linker, p.clock);
   // The forum, polls and "I'm lost" are open to the whole course; attendance and challenges stay with those in the room.
   const lesson = new LessonAccess(attendance, p.sessionRepo, courses);
   const confusion = new ConfusionMeter(p.lostRepo, { requireParticipant: (s, n) => lesson.requireParticipant(s, n), presentCount: (s) => attendance.presentCount(s) }, p.clock);

@@ -28,6 +28,19 @@ describe('HTTP: course setup (roster and weekly timetable)', () => {
     expect(s.status).toBe(201);
   });
 
+  it("the course's lecturer renames it and deletes it once no lesson is live; nobody else can", async () => {
+    expect(await call('lect', 'PUT', '/courses/c1', { code: 'I2SE-B', name: 'הנדסת תוכנה ב' })).toMatchObject({ status: 200, body: { code: 'I2SE-B', name: 'הנדסת תוכנה ב' } });
+    expect((await call('lect', 'PUT', '/courses/c1', { code: '', name: 'x' })).status).toBe(400);
+    expect((await call('boss', 'PUT', '/courses/c1', { code: 'X', name: 'x' })).status).toBe(403);
+    expect((await call('boss', 'DELETE', '/courses/c1')).status).toBe(403);
+
+    const s = await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L1', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+    expect((await call('lect', 'DELETE', '/courses/c1')).body.code).toBe('SESSION_ACTIVE');
+    await call('lect', 'POST', `/sessions/${s.body.id}/end`);
+    expect(await call('lect', 'DELETE', '/courses/c1')).toMatchObject({ status: 200, body: { ok: true } });
+    expect((await call('lect', 'PUT', '/courses/c1', { code: 'X', name: 'x' })).status).toBe(404);
+  });
+
   it("roster: the course's lecturer uploads a pasted list or a CSV file; nobody else can", async () => {
     const pasted = await call('lect', 'POST', '/courses/c1/roster', { text: '111111111 דנה כהן\n222222222 אבי\nבלי מספר 7' });
     expect(pasted).toMatchObject({ status: 200, body: { added: 2, updated: 0, skipped: [{ line: 3, reason: 'NO_EMAIL_OR_ID' }] } });

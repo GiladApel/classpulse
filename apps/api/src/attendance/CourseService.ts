@@ -1,6 +1,6 @@
 import type { Clock } from '../infra/Clock.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
-import type { AttendanceRepository, CourseRepository, CourseSlotRepository, EnrollmentRepository } from './repositories.js';
+import type { AttendanceRepository, CourseRepository, CourseSlotRepository, EnrollmentRepository, SessionRepository } from './repositories.js';
 import { isEmail, normalizeEmail, type RosterParser, type RosterRow, type SkippedRow } from './RosterParser.js';
 import type { StudentLinker } from './StudentLinker.js';
 import type { Course, CourseSlot, Enrollment } from './types.js';
@@ -39,6 +39,7 @@ export class CourseService {
     private readonly enrollments: EnrollmentRepository,
     private readonly slots: CourseSlotRepository,
     private readonly attendance: Pick<AttendanceRepository, 'attendedCourse'>,
+    private readonly sessions: Pick<SessionRepository, 'listByCourse'>,
     private readonly parser: Pick<RosterParser, 'fromText' | 'fromFile'>,
     private readonly linker: Pick<StudentLinker, 'linkRow'>,
     private readonly clock: Clock,
@@ -47,6 +48,19 @@ export class CourseService {
   async create(lecturerId: string, code: string, name: string): Promise<Course> {
     if (await this.courses.findByLecturerAndCode(lecturerId, code)) throw new ConflictError('COURSE_EXISTS', 'כבר יש לך קורס עם הקוד הזה');
     return this.courses.create({ code, name, lecturerId });
+  }
+
+  async update(course: Course, code: string, name: string): Promise<Course> {
+    const same = code === course.code ? null : await this.courses.findByLecturerAndCode(course.lecturerId, code);
+    if (same) throw new ConflictError('COURSE_EXISTS', 'כבר יש לך קורס עם הקוד הזה');
+    return this.courses.update(course.id, { code, name });
+  }
+
+  /** Deletes the course with everything in it (the database cascades to lessons, attendance, posts, homework and hand-ins). */
+  async remove(course: Course): Promise<void> {
+    const sessions = await this.sessions.listByCourse(course.id);
+    if (sessions.some((s) => s.status === 'active')) throw new ConflictError('SESSION_ACTIVE', 'יש בקורס שיעור פעיל. צריך לסיים אותו קודם');
+    await this.courses.delete(course.id);
   }
 
   /**

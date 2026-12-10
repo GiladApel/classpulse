@@ -33,6 +33,10 @@ export class PbCourseRepository implements CourseRepository {
     return toCourse(await this.pb.collection('courses').update(id, record));
   }
 
+  async delete(id: string): Promise<void> {
+    await this.pb.collection('courses').delete(id);
+  }
+
   findByLecturerAndCode(lecturerId: string, code: string): Promise<Course | null> {
     return this.orNull(() => this.pb.collection('courses').getFirstListItem(this.pb.filter('lecturer = {:l} && code = {:c}', { l: lecturerId, c: code })));
   }
