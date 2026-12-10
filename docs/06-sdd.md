@@ -46,7 +46,7 @@ flowchart TB
     HTTP["2.2 http/<br/>controllers, auth, validation, errors"]
     ATT["2.3 attendance/<br/>sessions, QR, check-in rules, export"]
     CRS["2.4 courses and identity<br/>CourseService, RosterParser, StudentLinker, LessonAccess, admin/"]
-    CH["2.5 challenge/<br/>headcount, Roll-call, Visual Ping"]
+    CH["2.5 challenge/<br/>headcount, Visual Ping"]
     ENG["2.6 engagement/<br/>feed, confusion, polls, comments"]
     CON["2.7 content/<br/>recordings, homework, materials"]
     AI["2.8 ai/<br/>LLMProvider + one class per AI task"]
@@ -79,7 +79,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - Black is the only accent. Green, amber and red mean status only, and a status is always an icon and a word too.
 - Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
 - Touch targets of at least 44 px on a phone, small buttons included; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
-- Progressive disclosure: a screen shows its main content and one main action. Settings and rare actions (a lesson with custom settings, roll-call, the after-class check, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
+- Progressive disclosure: a screen shows its main content and one main action. Settings and rare actions (a lesson with custom settings, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -91,14 +91,16 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | The course's code and name (top of ניהול) / opening ניהול from the lecturer home | פרטי הקורס / ניהול הקורס |
 | Deleting a course (bottom of ניהול; the dialog asks for the course code) | מחיקת הקורס / מחיקה לצמיתות |
 | The menu of rare actions | עוד |
-| Roll-call and the after-class check (menu under the attendance check) | בדיקות נוספות |
+| The after-class check (a button next to the visual check) | בדיקה אחרי השיעור · 24 שעות |
+| Fixing the AI's boxes on the class photo / marking people when it could not count | תיקון הזיהוי / סימון האנשים בתמונה |
+| Removing the selected box / a count the lecturer fixed | הסרת הריבוע / סומן ידנית |
+| A student whose check-in a check flagged | הנוכחות שלך סומנה לבדיקה · גשו למרצה בסוף השיעור כדי לאמת את הנוכחות. |
 | Start a lesson with a title and a location rule | התחלה עם הגדרות… |
 | Questions held until after class | שאלות מושהות |
 | Publish homework (opens the form) | שיעורי בית חדשים |
 | Questions between lessons (course tab) | פורום הקורס |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
-| The roll-call check | קריאת שמות |
 | A flagged check-in | לבדיקה |
 
 ### 2.2 HTTP layer (`apps/api/src/http`)
@@ -111,7 +113,7 @@ Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), th
 Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers (`UserAdminService`).
 
 ### 2.5 Anti-fraud (`challenge/`)
-Headcount from a class photo, the challenge lifecycle (`ChallengeManager`, `Challenge` with `RollCallChallenge` and `VisualPingChallenge`), and labelling taps against person boxes (`SeatHitTester`).
+Headcount from a class photo and the lecturer's corrections to its boxes, the challenge lifecycle (`ChallengeManager`, `Challenge` with `VisualPingChallenge`), and labelling taps against person boxes (`SeatHitTester`).
 
 ### 2.6 Engagement (`engagement/`)
 "I'm lost" meter (`ConfusionMeter`), lesson and course forum (`FeedService`), polls with timers (`PollService`), anonymous lecture comments (`FeedbackService`) and their export (`CommentsExportService`).

@@ -18,7 +18,7 @@ We studied products that do the same jobs well and simply: Slido and Wooclap (qu
 - **lucide** icons, each imported from its own file through `lib/icons.ts` (the package entry pulls in all ~1,900 icons in development). Icons that point somewhere mirror in RTL.
 - **Our own primitives** in `components/ui/`: `Button`, `IconButton` (44 px), `Card`, `Section`, `PageHeader`, `Stat`, `Badge`, `Tabs` (WAI-ARIA, arrow keys), `DataTable`, `Menu` (HTML popover), `Dialog` with `useConfirm`/`usePrompt` (native `<dialog>`), `Toast`, `FilePicker`, `EmptyState`, `Skeleton`, `ErrorText`.
 - **One way to run an action** (`useAction`: busy flag + Hebrew error) and **one way to read live data** (`useLiveList`: loading, error, retry), so no screen swallows an error or shows a false "empty".
-- **The projector is light** (dark text on white): projectors wash out dark backgrounds. A roll-call inverts it so the room notices the new code.
+- **The projector is light** (dark text on white): projectors wash out dark backgrounds.
 - **Lecturer and admin screens load lazily**, so a student's phone downloads only the student app (NFR-10).
 
 ## Options considered
