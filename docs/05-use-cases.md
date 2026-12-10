@@ -295,15 +295,15 @@ flowchart LR
 - **Actor:** Lecturer. **Secondary:** LLM Provider.
 - **Preconditions:** a course exists.
 - **Main flow:**
-  1. The lecturer enters a title, an optional due date, the PDF and optional instructions to the AI, and publishes.
-  2. The AI builds the rubric; the lecturer sees it with the expected answer of each section.
-  3. The lecturer follows each student: checks used, hand-in, AI grade and report, and the chart.
+  1. The lecturer taps "new homework" on the course's or the lesson's homework tab, enters a title, the PDF, an optional due date and optional instructions to the AI, and publishes.
+  2. The AI builds the rubric; the lecturer sees it with the expected answer of each section (folded once the rubric is locked).
+  3. The lecturer follows each student, first on the homework's page: checks used, hand-in, AI grade and report, and the chart.
   4. "Analyse hand-ins" lists common mistakes and very similar hand-ins.
 - **Alternative flows:**
   - 2a. No questions found in the PDF: "failed" with "try again".
   - 2b. New instructions: "update rubric", until the first hand-in.
   - 3a. Grading failed: "try again" on that row.
-  - 3b. Delete the homework: files, rubric, checks and hand-ins go with it.
+  - 3b. Delete the homework (in the page's menu): files, rubric, checks and hand-ins go with it.
 - **Postconditions:** the rubric is locked after the first hand-in.
 - **Covers:** FR-HW-01, FR-HW-02, FR-HW-03, FR-HW-08, FR-HW-09, FR-HW-10
 
