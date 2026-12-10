@@ -87,7 +87,9 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 |---------|----------------|
 | The live lesson's questions and polls (lecturer's lesson tab) | שאלות וסקרים |
 | The lesson itself: attendance, poll, "I'm lost", questions (student's lesson tab) | שיעור |
-| The roster and the timetable (lecturer's course tab) | ניהול |
+| The course's details, roster and timetable, and deleting it (lecturer's course tab) | ניהול |
+| The course's code and name (top of ניהול) / opening ניהול from the lecturer home | פרטי הקורס / ניהול הקורס |
+| Deleting a course (bottom of ניהול; the dialog asks for the course code) | מחיקת הקורס / מחיקה לצמיתות |
 | The menu of rare actions | עוד |
 | Roll-call and the after-class check (menu under the attendance check) | בדיקות נוספות |
 | Start a lesson with a title and a location rule | התחלה עם הגדרות… |
