@@ -46,10 +46,11 @@ flowchart LR
     UC20[UC-20 Fix an unmatched email]
     UC21[UC-21 Set the weekly timetable]
     UC22[UC-22 Make a user a lecturer]
+    UC23[UC-23 Edit or delete a course]
     SIGN[Sign in and link by email]
   end
   S --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10
-  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21
+  L --- UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC23
   A --- UC22
   UC01 -. include .-> SIGN
   UC05 -. include .-> SIGN
@@ -353,6 +354,20 @@ flowchart LR
 - **Alternative flows:** 1a. Overlapping meetings, or a meeting that ends before it starts: refused.
 - **Postconditions:** the timetable replaces the previous one.
 - **Covers:** FR-TT-01, FR-TT-02, FR-TT-03
+
+#### UC-23: Edit or delete a course
+- **Actor:** Lecturer.
+- **Preconditions:** the lecturer owns the course.
+- **Main flow:**
+  1. The lecturer opens the course's "ניהול" tab (from the course page, or "ניהול הקורס" in the course row's menu on the lecturer home).
+  2. The lecturer changes the code or the name in "פרטי הקורס"; "שמירה" appears and saves it.
+  3. At the bottom the lecturer taps "מחיקת הקורס". The dialog lists what goes with it (lessons, students on the roster, homework, hand-ins) and asks for the course code.
+  4. The lecturer types the code and taps "מחיקה לצמיתות"; the course and everything in it are deleted and the lecturer returns home.
+- **Alternative flows:**
+  - 2a. Another of the lecturer's courses has that code: refused.
+  - 4a. A lesson of the course is live: refused ("end it first").
+- **Postconditions:** the course has its new code and name, or it no longer exists for anyone.
+- **Covers:** FR-AD-03
 
 ### Admin
 
