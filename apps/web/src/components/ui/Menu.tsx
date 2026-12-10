@@ -33,6 +33,7 @@ export function Menu({
   if (shown.length === 0) return null;
 
   // Opens under the trigger, aligned to its start edge (the right edge in RTL), and stays on screen.
+  // inset-auto: a popover gets inset 0 from the browser, and in RTL a set right wins over our left.
   const place = (e: React.ToggleEvent<HTMLDivElement>) => {
     if (e.newState !== 'open' || !trigger.current) return;
     const r = trigger.current.getBoundingClientRect();
@@ -52,7 +53,7 @@ export function Menu({
       ) : (
         <IconButton ref={trigger} icon={icon!} label={iconLabel ?? ''} variant={variant} popoverTarget={id} aria-haspopup="menu" />
       )}
-      <div id={id} popover="auto" role="menu" onToggle={place} className="fixed m-0 min-w-44 rounded-xl border border-zinc-200 bg-white p-1 text-zinc-950 shadow-lg">
+      <div id={id} popover="auto" role="menu" onToggle={place} className="fixed inset-auto m-0 min-w-44 rounded-xl border border-zinc-200 bg-white p-1 text-zinc-950 shadow-lg">
         {shown.map((item) => (
           <button
             key={item.label}
