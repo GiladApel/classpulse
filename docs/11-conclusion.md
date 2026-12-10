@@ -6,7 +6,7 @@
 ## 1. Results summary
 ClassPulse is a working, deployed web app for in-person lectures, used from students' phones with nothing to install. All ten planned features (F1–F10) are built and live at https://classpulse.giladautomation.com:
 - **Attendance** by a rotating signed QR, with a lenient location check, manual approval and Excel/CSV/Google Sheets export.
-- **Anti-fraud** without face recognition: an AI headcount, Roll-call and Visual Ping checks (also after class), with the lecturer deciding.
+- **Anti-fraud** without face recognition: an AI headcount the lecturer can correct, and a Visual Ping check (also after class), with the lecturer deciding.
 - **Live class:** "I'm lost", anonymous questions, a course forum, polls from a slide or by hand with automatic close.
 - **After class:** lecture summaries for students, a short improvement report for the lecturer with a trend, the lecture page, anonymous comments with export.
 - **Homework:** a hidden AI rubric, two feedback checks without answers, one hand-in graded as a draft for the lecturer, copy detection.
@@ -66,6 +66,12 @@ The same method applied to the two screens M17 left out. The lecturer's homework
 | Lecturer: lesson homework tab (phone) | [before](assets/screens/m18-before/15-lecturer-homework-tab-phone.png) | [after](assets/screens/after-m18/15-lecturer-homework-tab-phone.png) |
 | Lecturer: an assignment's page (phone) | [before](assets/screens/m18-before/16-lecturer-homework-phone.png) | [after](assets/screens/after-m18/16-lecturer-homework-phone.png) |
 | Lecturer: questions and polls | [before](assets/screens/m18-before/06-lecturer-questions.png) | [after](assets/screens/after-m18/06-lecturer-questions.png) |
+
+### Course management (M19)
+A lecturer could create a course but not rename or delete it. The course page's "ניהול" tab now opens with the course's code and name ("שמירה" appears only after a change) and ends with "מחיקת הקורס": the dialog lists what goes with it and asks for the course code; deleting is refused while a lesson is live. The lecturer home reaches it from each course row's menu. FR-AD-03, UC-23, TC-081.
+
+### One attendance check (M20)
+The lesson had two spot checks: Roll-call (rescan a one-time QR within 30 s) and Visual Ping (tap your seat on the blurred class photo). Roll-call is gone. It was the weaker one, since a code can be photographed and sent out of the room in 30 s, and it was one more choice and one more projector screen to explain. Visual Ping got the piece it lacked: the lecturer now fixes the model's boxes on the class photo before the check (tap a missed person to add a box, tap a wrong box to remove it), and the count and the labels follow the fixed boxes. This also covers the case Roll-call was the fallback for: a photo the model could not count can now be marked by hand. The after-class check is a button instead of a menu, and a flagged student is told to see the lecturer instead of "the lecturer will check". FR-AF-03 now states the correction; TC-013, TC-014 and TC-015 test it.
 
 ## 2. Plan vs. actual
 
