@@ -16,10 +16,12 @@ test('7b · homework: the lecturer publishes a PDF with notes; a student gets fe
 
   // Publish in the lesson's homework tab; the (mock) AI builds the rubric, which only the lecturer sees.
   await openTab(lp, 'שיעורי בית');
-  await lp.getByLabel('כותרת').fill('תרגיל 2 — Strategy');
-  await lp.getByLabel('קובץ המטלה').setInputFiles(pdf('hw2.pdf', 'Homework 2'));
-  await lp.getByLabel(/הנחיות ל-AI למחוון/).fill('להחמיר על דיאגרמת המחלקות');
-  await lp.getByRole('button', { name: 'פרסום' }).click();
+  await lp.getByRole('button', { name: 'שיעורי בית חדשים' }).click();
+  const publish = lp.getByRole('dialog');
+  await publish.getByLabel('כותרת').fill('תרגיל 2 — Strategy');
+  await publish.getByLabel('קובץ המטלה').setInputFiles(pdf('hw2.pdf', 'Homework 2'));
+  await publish.getByLabel(/הנחיות ל-AI למחוון/).fill('להחמיר על דיאגרמת המחלקות');
+  await publish.getByRole('button', { name: 'פרסום' }).click();
   await expect(lp.getByRole('link', { name: /תרגיל 2 — Strategy/ })).toContainText('פתוח להגשה');
   await lp.getByRole('link', { name: /תרגיל 2 — Strategy/ }).click();
   await expect(lp.getByText('ממשק Strategy · שתי מימושים · Context')).toBeVisible();
