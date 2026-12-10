@@ -48,6 +48,17 @@ describe('HTTP: headcount + challenges', () => {
     expect(res.body.headcount.boxes).toHaveLength(3);
   });
 
+  it('the lecturer corrects the boxes over HTTP; others cannot; bad boxes are refused', async () => {
+    const hc = (await upload()).body;
+    const box = { x: 0.1, y: 0.1, w: 0.1, h: 0.2 };
+    const fixed = await call('lect', 'PUT', `/headcounts/${hc.headcount.id}/boxes`, { boxes: [box, { ...box, x: 0.5 }] });
+    expect(fixed).toMatchObject({ status: 200, body: { headcount: { peopleCount: 2, boxes: [box, { ...box, x: 0.5 }] } } });
+    expect((await call('dana', 'PUT', `/headcounts/${hc.headcount.id}/boxes`, { boxes: [] })).status).toBe(403);
+    expect((await call('lect', 'PUT', `/headcounts/${hc.headcount.id}/boxes`, { boxes: [{ ...box, w: 2 }] })).status).toBe(400);
+    expect((await call('lect', 'PUT', `/headcounts/${hc.headcount.id}/boxes`, { boxes: 'x' })).status).toBe(400);
+    expect((await call('lect', 'PUT', '/headcounts/nope/boxes', { boxes: [] })).status).toBe(404);
+  });
+
   it('visual ping over HTTP: launch, tap, early close, confirm', async () => {
     const dana = await checkIn('dana');
     await checkIn('avi');

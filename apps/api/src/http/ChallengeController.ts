@@ -51,6 +51,20 @@ export class ChallengeController {
       return c.json({ ...result, headcount: headcountDto(result.headcount) }, 201);
     });
 
+    app.put('/headcounts/:id/boxes', requireLecturer, async (c) => {
+      const headcount = await this.challenges.getHeadcount(c.req.param('id'));
+      const session = await this.sessions.getOwned(headcount.sessionId, c.get('user').id);
+      const b = await jsonBody(c.req);
+      if (!Array.isArray(b.boxes)) throw new ValidationError('boxes must be a list');
+      const boxes = b.boxes.map((x: unknown) => {
+        if (!x || typeof x !== 'object') throw new ValidationError('a box must be an object');
+        const o = x as Record<string, unknown>;
+        return { x: num(o, 'x', 0, 1), y: num(o, 'y', 0, 1), w: num(o, 'w', 0, 1), h: num(o, 'h', 0, 1) };
+      });
+      const result = await this.challenges.correctBoxes(session, headcount.id, boxes);
+      return c.json({ ...result, headcount: headcountDto(result.headcount) });
+    });
+
     app.post('/sessions/:id/challenges', requireLecturer, async (c) => {
       const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
       const b = await jsonBody(c.req);

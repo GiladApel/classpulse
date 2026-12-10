@@ -40,6 +40,10 @@ export class PbHeadcountRepository implements HeadcountRepository {
     return rec && this.toEntity(rec);
   }
 
+  async update(id: string, d: Pick<Headcount, 'boxes' | 'peopleCount' | 'confidence'>): Promise<Headcount> {
+    return this.toEntity(await this.col.update(id, { boxes: d.boxes, people_count: d.peopleCount ?? -1, confidence: d.confidence }));
+  }
+
   async getBlurred(id: string): Promise<Buffer> {
     const rec = await this.col.getOne(id);
     const url = this.pb.files.getURL(rec, rec.blurred_photo, { token: await this.pb.files.getToken() });
@@ -79,6 +83,10 @@ export class PbChallengeRepository extends PbRepository<ChallengeData> implement
 
   findActiveBySession(sessionId: string) {
     return this.first("session = {:s} && status = 'active'", { s: sessionId });
+  }
+
+  async existsForHeadcount(headcountId: string) {
+    return (await this.first('headcount = {:h}', { h: headcountId })) !== null;
   }
 
   async listActiveExpired(now: Date) {

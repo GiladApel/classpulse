@@ -49,6 +49,37 @@ describe('ChallengeManager', () => {
     });
   });
 
+  describe('correctBoxes', () => {
+    const PERSON = { x: 0.4, y: 0.3, w: 0.1, h: 0.2 };
+
+    it('the lecturer adds and removes boxes; the count follows the boxes and the mismatch is recomputed', async () => {
+      for (const n of ['1', '2', '3', '4', '5']) await checkIn(n);
+      const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
+      const fixed = await t.container.challenges.correctBoxes(session, headcount.id, [...headcount.boxes, PERSON, { ...PERSON, x: 0.6 }]);
+      expect(fixed).toMatchObject({ presentCount: 5, mismatch: false, headcount: { peopleCount: 5, confidence: 1 } });
+      expect((await t.container.challenges.getHeadcount(headcount.id)).boxes).toHaveLength(5);
+    });
+
+    it('a photo the AI could not read gets boxes by hand, and then a visual check can run', async () => {
+      t = makeTestPorts({ llm: new MockProvider({ detect_people: new LLMOutputError('boom') }) });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
+      await t.container.challenges.correctBoxes(session, headcount.id, [PERSON]);
+      await expect(t.container.challenges.launch(session, 'visual_ping', headcount.id)).resolves.toMatchObject({ status: 'active' });
+    });
+
+    it('refuses boxes outside the photo, too many boxes, another session\'s photo, and a photo a check already used', async () => {
+      const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
+      const m = t.container.challenges;
+      await expect(m.correctBoxes(session, headcount.id, [{ ...PERSON, x: 0.95 }])).rejects.toMatchObject({ code: 'BAD_BOX' });
+      await expect(m.correctBoxes(session, headcount.id, [{ ...PERSON, w: 0 }])).rejects.toMatchObject({ code: 'BAD_BOX' });
+      await expect(m.correctBoxes(session, headcount.id, Array(301).fill({ x: 0, y: 0, w: 0.01, h: 0.01 }))).rejects.toMatchObject({ code: 'TOO_MANY_BOXES' });
+      await expect(m.correctBoxes({ ...session, id: 'another-lesson' }, headcount.id, [PERSON])).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await m.launch(session, 'visual_ping', headcount.id);
+      await expect(m.correctBoxes(session, headcount.id, [PERSON])).rejects.toMatchObject({ code: 'PHOTO_IN_USE' });
+    });
+  });
+
   describe('visual ping end-to-end', () => {
     it('launch → taps → expiry → verdicts persisted and non-ok records flagged', async () => {
       const [a, b, c, d] = [await checkIn('1', 'a'), await checkIn('2', 'b'), await checkIn('3', 'c'), await checkIn('4', 'd')];

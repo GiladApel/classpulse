@@ -21,6 +21,13 @@ export class InMemoryHeadcountRepository implements HeadcountRepository {
     return headcount;
   }
 
+  async update(id: string, data: Pick<Headcount, 'boxes' | 'peopleCount' | 'confidence'>): Promise<Headcount> {
+    const item = this.items.get(id);
+    if (!item) throw new NotFoundError('Headcount');
+    Object.assign(item, data);
+    return (await this.get(id))!;
+  }
+
   async getBlurred(id: string): Promise<Buffer> {
     const item = this.items.get(id);
     if (!item) throw new NotFoundError('Headcount');
@@ -43,6 +50,10 @@ export class InMemoryChallengeRepository extends InMemoryRepository<ChallengeDat
 
   async findActiveBySession(sessionId: string) {
     return this.all().find((c) => c.sessionId === sessionId && c.status === 'active') ?? null;
+  }
+
+  async existsForHeadcount(headcountId: string) {
+    return this.all().some((c) => c.headcountId === headcountId);
   }
 
   async listActiveExpired(now: Date) {

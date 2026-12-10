@@ -6,12 +6,12 @@ import type { QrTokenService } from '../attendance/QrTokenService.js';
 import type { AttendanceRecord, Session } from '../attendance/types.js';
 import type { Clock } from '../infra/Clock.js';
 import type { ImageProcessor } from '../infra/ImageProcessor.js';
-import { ConflictError, NotFoundError } from '../shared/errors.js';
+import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
 import { type Challenge, ChallengeError, type SubmittedResponse } from './Challenge.js';
 import { ChallengeFactory } from './ChallengeFactory.js';
 import type { ChallengeRepository, ChallengeResponseRepository, HeadcountRepository } from './repositories.js';
 import { RollCallChallenge } from './RollCallChallenge.js';
-import type { ChallengeData, ChallengeType, Headcount, ResponsePayload, Verdict } from './types.js';
+import type { Box, ChallengeData, ChallengeType, Headcount, ResponsePayload, Verdict } from './types.js';
 
 export interface HeadcountResult {
   headcount: Headcount;
@@ -29,6 +29,8 @@ export interface ChallengeOptions {
 
 /** A mismatch check after class: students tap their seat on the class photo any time within a day. */
 export const AFTER_CLASS_SEC = 24 * 60 * 60;
+
+export const MAX_BOXES = 300;
 
 const DEFAULTS: ChallengeOptions = { blurSigma: 30, mismatchTolerance: 0.1, durationSec: { rollcall: 30, visual_ping: 45 } };
 
@@ -78,9 +80,29 @@ export class ChallengeManager {
       },
       { photo: normalized, blurred },
     );
-    const allowance = detection ? Math.max(1, Math.round(detection.count * this.opts.mismatchTolerance)) : 0;
-    const mismatch = !!detection && presentCount > detection.count + allowance;
-    return { headcount, presentCount, mismatch, detectionFailed: !detection };
+    return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection };
+  }
+
+  /**
+   * The lecturer fixes the AI's boxes: adds a person it missed, removes one that is not a person. The count becomes the
+   * number of boxes, and the lecturer's count is trusted (confidence 1). Refused once a check used the photo, because
+   * the boxes decide that check's verdicts.
+   */
+  async correctBoxes(session: Session, headcountId: string, boxes: Box[]): Promise<HeadcountResult> {
+    const headcount = await this.headcounts.get(headcountId);
+    if (!headcount || headcount.sessionId !== session.id) throw new NotFoundError('Headcount');
+    if (boxes.length > MAX_BOXES) throw new DomainError('TOO_MANY_BOXES', `אפשר לסמן עד ${MAX_BOXES} אנשים`);
+    if (!boxes.every(insidePhoto)) throw new DomainError('BAD_BOX', 'ריבוע מחוץ לתמונה');
+    if (await this.challenges.existsForHeadcount(headcountId)) throw new ConflictError('PHOTO_IN_USE', 'כבר נשלחה בדיקה על התמונה הזאת');
+
+    const updated = await this.headcounts.update(headcountId, { boxes, peopleCount: boxes.length, confidence: 1 });
+    const presentCount = await this.attendance.presentCount(session.id);
+    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, boxes.length), detectionFailed: false };
+  }
+
+  private isMismatch(presentCount: number, people: number | null): boolean {
+    if (people === null) return false;
+    return presentCount > people + Math.max(1, Math.round(people * this.opts.mismatchTolerance));
   }
 
   /**
@@ -143,6 +165,12 @@ export class ChallengeManager {
     return { token: challenge.currentToken(), refreshInMs: this.tokens.msUntilNextWindow() };
   }
 
+  async getHeadcount(id: string): Promise<Headcount> {
+    const headcount = await this.headcounts.get(id);
+    if (!headcount) throw new NotFoundError('Headcount');
+    return headcount;
+  }
+
   async get(challengeId: string): Promise<ChallengeData> {
     const data = await this.challenges.get(challengeId);
     if (!data) throw new NotFoundError('Challenge');
@@ -192,3 +220,7 @@ export class ChallengeManager {
     return records.filter((r) => r.status !== 'removed' && r.checkedInAt.getTime() <= data.startedAt.getTime());
   }
 }
+
+const EPS = 1e-6;
+const insidePhoto = (b: Box) =>
+  [b.x, b.y, b.w, b.h].every(Number.isFinite) && b.x >= 0 && b.y >= 0 && b.w > 0 && b.h > 0 && b.x + b.w <= 1 + EPS && b.y + b.h <= 1 + EPS;
