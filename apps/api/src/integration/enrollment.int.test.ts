@@ -90,4 +90,28 @@ describe('Integration: roster and timetable access against real PocketBase', () 
       status: 403,
     });
   });
+
+  it('deleting a course removes its lessons, attendance, posts, roster and timetable', async () => {
+    const doomed = (await h.call(h.lecturer, 'POST', '/courses', { code: `DEL${h.run}`, name: 'למחיקה' })).body;
+    const s = (await h.call(h.lecturer, 'POST', '/sessions', { courseId: doomed.id, title: 'L1', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body;
+    const record = await h.checkIn(s.id, enrolled);
+    await h.call(enrolled, 'POST', `/courses/${doomed.id}/posts`, { text: 'שאלה בפורום' });
+    await h.call(h.lecturer, 'POST', `/courses/${doomed.id}/enrollments`, { studentNumber: enrolled.record.student_id });
+    await h.call(h.lecturer, 'PUT', `/courses/${doomed.id}/timetable`, { slots: [{ weekday: 1, starts: '10:00', ends: '12:00' }] });
+
+    expect((await h.call(h.lecturer, 'DELETE', `/courses/${doomed.id}`)).body.code).toBe('SESSION_ACTIVE');
+    await h.call(h.lecturer, 'POST', `/sessions/${s.id}/end`);
+    expect((await h.call(h.lecturer, 'DELETE', `/courses/${doomed.id}`)).status).toBe(200);
+
+    const left = async (collection: string, filter: string) => (await h.admin.collection(collection).getFullList({ filter })).length;
+    const byCourse = `course = "${doomed.id}"`;
+    expect([
+      await left('courses', `id = "${doomed.id}"`),
+      await left('sessions', byCourse),
+      await left('attendance_records', `id = "${record.id}"`),
+      await left('feed_posts', byCourse),
+      await left('enrollments', byCourse),
+      await left('course_slots', byCourse),
+    ]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
 });
