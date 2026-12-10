@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { CircleCheck, EyeOff, ScanLine, Timer } from '../lib/icons';
+import { CircleCheck, EyeOff, Timer } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { errorMessage } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
@@ -16,7 +16,7 @@ type TapState = { kind: 'idle' } | ({ kind: 'sending' } & Point) | { kind: 'done
 export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
   const challenge = useLatestChallenge(sessionId);
   const left = useCountdown(challenge?.expires_at);
-  const imageUrl = useProtectedFileUrl(challenge?.type === 'visual_ping' ? challenge : null, 'image');
+  const imageUrl = useProtectedFileUrl(challenge, 'image');
   const [state, setState] = useState<TapState>({ kind: 'idle' });
 
   // Reset per challenge, and restore "already answered" after a page reload.
@@ -79,26 +79,16 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
         </span>
       </div>
 
-      {challenge.type === 'rollcall' ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <ScanLine aria-hidden className="size-20" strokeWidth={1.5} />
-          <p className="text-2xl font-semibold">סרקו עכשיו את הקוד החדש שעל הלוח</p>
-          <p className="text-zinc-400">פתחו את מצלמת הטלפון וכוונו אל המסך בכיתה</p>
-        </div>
-      ) : (
-        <>
-          <div className="mb-3 text-lg">
-            <Instruction done={done}>הקישו על המקום שבו אתם יושבים</Instruction>
-          </div>
-          {picker}
-          {state.kind === 'error' && (
-            <p role="alert" className="mt-3 rounded-xl bg-white px-3 py-2 text-bad">
-              {state.message}
-            </p>
-          )}
-          <div className="mt-auto pt-4 text-zinc-400">{blurNote}</div>
-        </>
+      <div className="mb-3 text-lg">
+        <Instruction done={done}>הקישו על המקום שבו אתם יושבים</Instruction>
+      </div>
+      {picker}
+      {state.kind === 'error' && (
+        <p role="alert" className="mt-3 rounded-xl bg-white px-3 py-2 text-bad">
+          {state.message}
+        </p>
       )}
+      <div className="mt-auto pt-4 text-zinc-400">{blurNote}</div>
     </div>
   );
 }

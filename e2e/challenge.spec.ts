@@ -31,8 +31,7 @@ test('4c · after-class check: the lecturer starts it after the lesson ended; a 
   await endLesson(lp);
   await expect(lp.getByText('הסתיים', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  await lp.getByRole('button', { name: 'בדיקות נוספות' }).click();
-  await lp.getByRole('menuitem', { name: 'בדיקה אחרי השיעור · 24 שעות' }).click();
+  await lp.getByRole('button', { name: 'בדיקה אחרי השיעור · 24 שעות' }).click();
   await expect(lp.getByText(/בדיקה אחרי השיעור פתוחה עד/)).toBeVisible({ timeout: 8_000 });
 
   // Later, at home: the student's home page points to the check, and one tap on the lesson page answers it.

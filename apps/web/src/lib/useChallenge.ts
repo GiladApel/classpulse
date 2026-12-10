@@ -4,7 +4,7 @@ import { parseDate } from './device';
 import { pb } from './pb';
 
 export type ChallengeRecord = RecordModel & {
-  type: 'rollcall' | 'visual_ping';
+  type: 'visual_ping';
   status: 'pending' | 'active' | 'closed';
   expires_at: string;
   started_at: string;

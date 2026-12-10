@@ -9,7 +9,6 @@ import HomePage from './pages/HomePage';
 import LessonPage from './pages/LessonPage';
 import LoginPage from './pages/LoginPage';
 import OnboardingPage from './pages/OnboardingPage';
-import RollCallPage from './pages/RollCallPage';
 
 // Lecturer and admin screens load on first use, so a student's phone downloads only the student app.
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -23,7 +22,6 @@ const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/onboarding', element: <OnboardingPage /> },
   { path: '/c/:token', element: <RequireStudent><CheckInPage /></RequireStudent> },
-  { path: '/r/:token', element: <RequireStudent><RollCallPage /></RequireStudent> },
   { path: '/course/:id', element: <RequireSignedIn><CourseHubPage /></RequireSignedIn> },
   { path: '/a/:id', element: <RequireStudent><AssignmentPage /></RequireStudent> },
   { path: '/lesson/:id', element: <RequireSignedIn><LessonPage /></RequireSignedIn> },

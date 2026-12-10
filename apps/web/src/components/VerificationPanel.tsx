@@ -6,7 +6,7 @@ import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
 import { useLiveList } from '../lib/useLiveRecords';
-import { Badge, Button, ErrorText, FilePicker, Menu, Section } from './ui';
+import { Badge, Button, ErrorText, FilePicker, Section } from './ui';
 
 interface Box {
   x: number;
@@ -33,8 +33,7 @@ interface Props {
 
 /**
  * Headcount photo → AI count → optional check → live map of taps on the clear photo. Only the photo is offered up front;
- * the visual check appears with the count (as the main action when the numbers don't match), and roll-call and the
- * after-class check wait under "בדיקות נוספות".
+ * the visual check appears with the count (as the main action when the numbers don't match), next to the after-class check.
  */
 export default function VerificationPanel({ sessionId, active, presentCount }: Props) {
   const [headcount, setHeadcount] = useState<RecordModel | null>(null);
@@ -61,8 +60,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
     });
   };
 
-  const launch = (type: 'rollcall' | 'visual_ping', afterClass = false) =>
-    run(() => api.post(`/sessions/${sessionId}/challenges`, { type, headcountId: type === 'visual_ping' ? headcount?.id : undefined, afterClass }));
+  const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
 
   const closeNow = () => challenge && run(() => api.post(`/challenges/${challenge.id}/close`));
 
@@ -76,11 +74,6 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
 
   // An ended lesson that never had a photo or a check has nothing to show here.
   if (!active && !headcount && !challenge) return null;
-
-  const more = [
-    { label: 'קריאת שמות · 30 ש׳', onSelect: () => launch('rollcall'), hidden: !active },
-    { label: 'בדיקה אחרי השיעור · 24 שעות', onSelect: () => launch('visual_ping', true), hidden: people === null },
-  ];
 
   return (
     <Section
@@ -97,7 +90,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
         {headcount &&
           (people === null ? (
             <Callout tone="neutral" icon={CircleHelp}>
-              לא הצלחנו לספור אנשים בתמונה. אפשר להריץ קריאת שמות.
+              לא הצלחנו לספור אנשים בתמונה. אפשר לצלם שוב.
             </Callout>
           ) : (
             <Callout tone={mismatch ? 'warn' : 'ok'} icon={mismatch ? TriangleAlert : CircleCheck}>
@@ -116,7 +109,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
             <Badge tone="dark" icon={Timer}>
               {isAfterClass(challenge)
                 ? `בדיקה אחרי השיעור פתוחה עד ${until(challenge.expires_at)}`
-                : `${challenge.type === 'rollcall' ? 'קריאת שמות' : 'בדיקה ויזואלית'} פעילה · ${left} ש׳`}
+                : `בדיקה ויזואלית פעילה · ${left} ש׳`}
               {` · ${responses.length} תגובות`}
             </Badge>
             <Button variant="secondary" onClick={closeNow} disabled={busy}>
@@ -124,14 +117,16 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
             </Button>
           </div>
         ) : (
-          (active || people !== null) && (
+          people !== null && (
             <div className="flex flex-wrap items-center gap-2">
-              {active && people !== null && (
-                <Button variant={mismatch ? 'primary' : 'secondary'} onClick={() => launch('visual_ping')} disabled={busy}>
+              {active && (
+                <Button variant={mismatch ? 'primary' : 'secondary'} onClick={() => launch()} disabled={busy}>
                   בדיקה ויזואלית · 45 ש׳
                 </Button>
               )}
-              <Menu label="בדיקות נוספות" variant="ghost" items={more} />
+              <Button variant={active ? 'ghost' : 'secondary'} onClick={() => launch(true)} disabled={busy}>
+                בדיקה אחרי השיעור · 24 שעות
+              </Button>
             </div>
           )
         )}
