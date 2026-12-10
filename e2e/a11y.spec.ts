@@ -109,6 +109,19 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await lm.goto(`/course/${klass.courseId}`);
   await expectPhoneLayout(lm, 'lecturer course page');
 
+  // The projector on a small laptop (1366 × 768 at 125 % leaves about 1280 × 650): the whole screen fits, QR included.
+  const laptop = await (await browser.newContext({ viewport: { width: 1280, height: 650 }, storageState: await lecturerPc.context().storageState() })).newPage();
+  await laptop.goto(`/projector/${sessionId}`);
+  await expect(laptop.getByLabel('קוד QR לסימון נוכחות')).toBeVisible({ timeout: 15_000 });
+  await laptop.waitForTimeout(500);
+  const fits = await laptop.evaluate(() => {
+    const qr = document.querySelector('canvas')!.getBoundingClientRect();
+    const doc = document.documentElement;
+    return { qrInside: qr.bottom <= innerHeight && qr.left >= 0 && qr.right <= innerWidth, noScroll: doc.scrollHeight <= innerHeight && doc.scrollWidth <= innerWidth };
+  });
+  expect(fits, 'projector on a 1280 × 650 laptop').toEqual({ qrInside: true, noScroll: true });
+  await laptop.context().close();
+
   const homeworkId = await publishHomework(lm, klass.courseId, 'תרגיל בטלפון', sessionId);
   await lm.goto(`/lesson/${sessionId}?tab=homework`);
   await expect(lm.getByRole('link', { name: /תרגיל בטלפון/ })).toBeVisible({ timeout: 15_000 });
