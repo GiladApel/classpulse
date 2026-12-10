@@ -75,6 +75,27 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(lp.getByText('1. מה ההבדל בין מחלקה לאובייקט?')).toBeVisible();
   await openTab(yp, 'חומרים');
   await expect(yp.getByText('מה ההבדל בין מחלקה לאובייקט?')).toBeVisible();
+
+  // From his home screen Omer opens the course's management, renames it and then deletes it.
+  await lp.goto('/dash');
+  await lp.getByRole('button', { name: 'עוד עבור OOP' }).click();
+  await lp.getByRole('menuitem', { name: 'ניהול הקורס' }).click();
+  await expect(lp.getByRole('tab', { name: 'ניהול' })).toHaveAttribute('aria-selected', 'true');
+  await expect(lp.getByRole('button', { name: 'שמירה' })).toHaveCount(0);
+  await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים ב');
+  await lp.getByRole('button', { name: 'שמירה' }).click();
+  await expect(lp.getByRole('heading', { name: 'תכנות מונחה עצמים ב' })).toBeVisible();
+
+  await lp.getByRole('button', { name: 'מחיקת הקורס' }).click();
+  const dialog = lp.getByRole('dialog');
+  await expect(dialog.getByText('יימחקו גם שיעור אחד עם הנוכחות והשאלות, 2 סטודנטים ברשימה', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'מחיקה לצמיתות' })).toBeDisabled();
+  await dialog.getByLabel(/כדי לאשר/).fill('OOP');
+  await dialog.getByRole('button', { name: 'מחיקה לצמיתות' }).click();
+  await lp.waitForURL(/\/dash$/);
+  await expect(lp.getByText('עוד אין לך קורסים')).toBeVisible();
+  await yp.goto('/');
+  await expect(yp.getByRole('link', { name: /OOP/ })).toHaveCount(0);
 });
 
 test('10b · roster by email: a mistyped email keeps the student out until the lecturer fixes it', async ({ browser }) => {

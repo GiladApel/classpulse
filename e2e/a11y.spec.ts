@@ -116,6 +116,9 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await expectPhoneLayout(lm, 'lecturer questions and polls');
   await lm.goto(`/course/${klass.courseId}`);
   await expectPhoneLayout(lm, 'lecturer course page');
+  await lm.goto(`/course/${klass.courseId}?tab=manage`);
+  await expect(lm.getByRole('button', { name: 'מחיקת הקורס' })).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(lm, 'lecturer course management');
 
   // The projector on a small laptop (1366 × 768 at 125 % leaves about 1280 × 650): the whole screen fits, QR included.
   const laptop = await (await browser.newContext({ viewport: { width: 1280, height: 650 }, storageState: await lecturerPc.context().storageState() })).newPage();
