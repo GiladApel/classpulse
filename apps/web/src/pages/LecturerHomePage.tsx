@@ -93,7 +93,10 @@ export default function LecturerHomePage() {
                         התחלת שיעור
                       </Button>
                     )}
-                    <Menu icon={EllipsisVertical} iconLabel={`עוד עבור ${c.code}`} variant="ghost" items={[{ label: 'התחלה עם הגדרות…', onSelect: () => setSettingsFor(c) }]} />
+                    <Menu icon={EllipsisVertical} iconLabel={`עוד עבור ${c.code}`} variant="ghost" items={[
+                        { label: 'התחלה עם הגדרות…', onSelect: () => setSettingsFor(c) },
+                        { label: 'ניהול הקורס', onSelect: () => navigate(`/course/${c.id}?tab=manage`) },
+                      ]} />
                   </span>
                 </li>
               );
