@@ -101,6 +101,14 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   const lm = await phone(browser, klass.lecturer, 0);
   await lm.goto('/dash');
   await expectPhoneLayout(lm, 'lecturer home');
+  // A menu opens next to its button, not at the edge of the screen.
+  const more = lm.getByRole('button', { name: /^עוד עבור/ }).first();
+  await more.click();
+  const menu = lm.getByRole('menu').first();
+  await expect(menu).toBeVisible();
+  const [b, m] = [(await more.boundingBox())!, (await menu.boundingBox())!];
+  expect(m.x <= b.x + b.width && m.x + m.width >= b.x && Math.abs(m.y - (b.y + b.height)) <= 8, 'menu opens under its button').toBe(true);
+  await lm.keyboard.press('Escape');
   await lm.goto(`/lesson/${sessionId}`);
   await expect(lm.getByRole('cell', { name: klass.students[1].name, exact: true })).toBeVisible({ timeout: 15_000 });
   await expectPhoneLayout(lm, 'lecturer attendance');
