@@ -24,5 +24,8 @@ Count people in a class photo with the model; when check-ins exceed the count, r
 - No biometric data; the clear photo is deleted at the end of the lesson.
 - A model that miscounts only triggers a check; it never removes anyone.
 
+## Update (M20)
+Roll-call was removed: a code shown for 30 s can be photographed and sent out of the room, while a tap on your own seat cannot. Visual Ping is the one check, and the lecturer can now correct the model's boxes before it runs, which also replaces Roll-call as the fallback when the model cannot count. The decision above stands: count, spot-check, the lecturer decides.
+
 ## Evidence
 E2E scenario 4 (empty seat flagged); unit tests of `SeatHitTester`; T2 headcount accuracy.
