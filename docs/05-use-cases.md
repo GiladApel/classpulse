@@ -100,11 +100,10 @@ flowchart LR
   3. The system confirms "received"; when the timer closes the challenge, each response gets its label.
 - **Alternative flows:**
   - 1a. **After-class check:** a card at the top of the lesson page (and a notice on the home page) shows the photo and the closing time; the student taps there within 24 hours.
-  - 1b. **Roll-call** instead: the projector shows a one-time QR for 30 s; the student scans it again.
   - 2a. Time runs out: the response becomes `no_response`.
   - 2b. A second tap: refused; the first counts.
-- **Postconditions:** one response per student; a label other than `ok` flags the attendance record.
-- **Covers:** FR-AF-03, FR-AF-04, FR-AF-06, FR-AF-09
+- **Postconditions:** one response per student; a label other than `ok` flags the attendance record, and the student's lesson page tells them to see the lecturer to confirm it.
+- **Covers:** FR-AF-04, FR-AF-06, FR-AF-09
 
 #### UC-03: Signal lost or ask in a lesson
 - **Actor:** Student, a course member.
@@ -240,13 +239,15 @@ flowchart LR
 - **Main flow:**
   1. The lecturer takes or uploads a class photo.
   2. The LLM returns the count, confidence and boxes; the server blurs a copy.
-  3. The lecturer sees "N checked in vs ~M people".
-  4. On a mismatch, the lecturer launches Visual Ping, the main button then, or Roll-call from "more checks" (UC-02).
-  5. When it closes, the labels appear on the heatmap; the lecturer keeps or removes each flagged record.
+  3. The lecturer sees "N checked in vs ~M people" and, under "class photo", the boxes the model drew.
+  4. If a box is wrong, the lecturer taps "תיקון הזיהוי": a tap on a person without a box adds one, a tap on a box selects it and × removes it; "שמירה" stores the boxes and the count follows them.
+  5. On a mismatch, the lecturer launches Visual Ping, the main button then (UC-02).
+  6. When it closes, the labels appear on the heatmap; the lecturer keeps or removes each flagged record, usually after the student comes to them.
 - **Alternative flows:**
-  - 2a. LLM failure: "count unavailable"; Roll-call still works.
-  - 4a. No mismatch: done.
-  - 4b. **After class:** "after-class check (24 hours)" under "more checks", also after the lesson ended.
+  - 2a. LLM failure: "count unavailable"; the lecturer marks the people by hand ("סימון האנשים בתמונה") or takes another photo.
+  - 4a. A check already used this photo: the boxes are locked.
+  - 5a. No mismatch: done.
+  - 5b. **After class:** the "בדיקה אחרי השיעור (24 שעות)" button, also after the lesson ended.
 - **Postconditions:** flagged records wait for the lecturer's decision.
 - **Covers:** FR-AF-01, FR-AF-02, FR-AF-03, FR-AF-04, FR-AF-05, FR-AF-06, FR-AF-07, FR-AF-09
 
@@ -409,12 +410,12 @@ flowchart TD
 ```mermaid
 flowchart TD
   start((●)) --> photo[Lecturer takes a class photo]
-  photo --> count[AI counts people, server blurs a copy]
-  count --> match{Check-ins more than people?}
+  photo --> count[AI draws a box per person, server blurs a copy]
+  count --> wrong{A box missing or wrong?}
+  wrong -- yes --> fix[Lecturer adds or removes boxes, the count follows] --> match
+  wrong -- no --> match{Check-ins more than people?}
   match -- no --> stop((◉))
-  match -- yes --> kind{Which check?}
-  kind -- Roll-call --> rc[One-time QR for 30 s] --> close
-  kind -- "Visual Ping" --> vp[Blurred photo to checked-in phones, 45 s or 24 h] --> tap[Students tap their seats] --> close
+  match -- yes --> vp[Blurred photo to checked-in phones, 45 s or 24 h] --> tap[Students tap their seats] --> close
   close[Timer closes the challenge] --> label[Label each response by hit-testing]
   label --> flagged{Any label not ok?}
   flagged -- no --> stop
