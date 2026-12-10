@@ -2,7 +2,7 @@
 
 > Courses, rosters, identity by email, the weekly timetable, who may take part in a lesson, and admins.
 > Packages `apps/api/src/attendance` (`CourseService`, `RosterParser`, `StudentLinker`, `LessonAccess`) and
-> `apps/api/src/admin`. SDD §2.4. Covers FR-AD-01, FR-AD-02, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05.
+> `apps/api/src/admin`. SDD §2.4. Covers FR-AD-01 … FR-AD-03, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05.
 
 ## 1. Classes
 
@@ -14,10 +14,13 @@ classDiagram
     -enrollments: EnrollmentRepository
     -slots: CourseSlotRepository
     -attendance: AttendanceRepository
+    -sessions: SessionRepository
     -parser: RosterParser
     -linker: StudentLinker
     -clock: Clock
     +create(lecturerId, code, name) Promise~Course~
+    +update(course, code, name) Promise~Course~
+    +remove(course) Promise~void~
     +importRoster(course, text or file) Promise~RosterImport~
     +enroll(course, input: NewEnrollment) Promise~Enrollment~
     +updateEmail(course, enrollmentId, email) Promise~Enrollment~
@@ -117,6 +120,8 @@ classDiagram
 **Membership.** A course member is a student on the roster (linked) or one who attended any lesson of the course (`CourseService.isMember`, mirrored in PocketBase view rules). `LessonAccess.requireParticipant` admits a student checked in to the lesson or any course member, so a live lesson's forum, polls and "I'm lost" are open to the whole course (FR-BC-05); otherwise `NOT_IN_COURSE`.
 
 **Timetable.** `setTimetable` replaces the weekly slots as a whole; times are `HH:MM`, a slot must end after it starts, and two slots on one day may not overlap (string comparison of `HH:MM` is time order).
+
+**Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. Only the course's lecturer may do either (`getOwnedCourse`).
 
 **Admins.** Not a database role: `ADMIN_EMAILS` in the server configuration lists them, so nobody can make themselves an admin, and the `users` update rule stops users from changing their own `role`. An admin cannot change their own role, so the last admin cannot lock themselves out.
 

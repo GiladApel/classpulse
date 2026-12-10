@@ -298,6 +298,8 @@ The contract for anyone calling the ClassPulse API.
 | GET | `/admin/users` | A | Find users | `?q=` |
 | POST | `/admin/users/:id/role` | A | Make a lecturer or student | `{role}` |
 | POST | `/courses` | L | Create a course | `{code, name}` |
+| PUT | `/courses/:id` | L | Change the course's code and name | `{code, name}` |
+| DELETE | `/courses/:id` | L | Delete the course and everything in it (not while a lesson is live) | |
 | POST | `/courses/:id/roster` | L | Import a roster | file, or `{text}` |
 | POST | `/courses/:id/enrollments` | L | Add one student | `{email?, studentNumber?, name?}` |
 | PUT | `/courses/:id/enrollments/:eid` | L | Fix a roster email | `{email}` |
