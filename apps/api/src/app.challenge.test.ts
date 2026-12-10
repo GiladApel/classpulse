@@ -48,6 +48,13 @@ describe('HTTP: headcount + challenges', () => {
     expect(res.body.headcount.boxes).toHaveLength(3);
   });
 
+  it('the lecturer retries the detection on the same photo; others cannot', async () => {
+    const hc = (await upload()).body;
+    expect(await call('lect', 'POST', `/headcounts/${hc.headcount.id}/detect`)).toMatchObject({ status: 200, body: { headcount: { peopleCount: 3 }, aiBusy: false } });
+    expect((await call('dana', 'POST', `/headcounts/${hc.headcount.id}/detect`)).status).toBe(403);
+    expect((await call('lect', 'POST', '/headcounts/nope/detect')).status).toBe(404);
+  });
+
   it('the lecturer corrects the boxes over HTTP; others cannot; bad boxes are refused', async () => {
     const hc = (await upload()).body;
     const box = { x: 0.1, y: 0.1, w: 0.1, h: 0.2 };

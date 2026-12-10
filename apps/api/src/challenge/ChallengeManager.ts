@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { InlineAttachment } from '../ai/LLMProvider.js';
+import { type InlineAttachment, LLMBusyError } from '../ai/LLMProvider.js';
 import type { Detection, PeopleDetector } from '../ai/PeopleDetector.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { AttendanceRecord, Session } from '../attendance/types.js';
@@ -16,6 +16,8 @@ export interface HeadcountResult {
   presentCount: number;
   mismatch: boolean;
   detectionFailed: boolean;
+  /** The model service was overloaded, so the count may work on a retry. */
+  aiBusy: boolean;
 }
 
 export interface ChallengeOptions {
@@ -57,9 +59,11 @@ export class ChallengeManager {
 
   async snapHeadcount(session: Session, photo: InlineAttachment): Promise<HeadcountResult> {
     const normalized = await this.images.normalize(photo.data);
+    let aiBusy = false;
     const [presentCount, detection, blurred] = await Promise.all([
       this.attendance.presentCount(session.id),
       this.detector.detect({ mimeType: 'image/jpeg', data: normalized }).catch((e: unknown): Detection | null => {
+        aiBusy = e instanceof LLMBusyError;
         console.warn('People detection failed:', e instanceof Error ? e.message : e);
         return null;
       }),
@@ -77,7 +81,28 @@ export class ChallengeManager {
       },
       { photo: normalized, blurred },
     );
-    return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection };
+    return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection, aiBusy };
+  }
+
+  /** Runs the detection again on the stored photo, e.g. after the model service was busy. Same lock as correctBoxes. */
+  async redetect(session: Session, headcountId: string): Promise<HeadcountResult> {
+    const headcount = await this.headcounts.get(headcountId);
+    if (!headcount || headcount.sessionId !== session.id) throw new NotFoundError('Headcount');
+    if (await this.challenges.existsForHeadcount(headcountId)) throw new ConflictError('PHOTO_IN_USE', 'כבר נשלחה בדיקה על התמונה הזאת');
+    const photo = await this.headcounts.getPhoto(headcountId);
+    if (!photo) throw new ConflictError('PHOTO_GONE', 'התמונה נמחקה בסוף השיעור. אפשר לסמן ידנית על התמונה המטושטשת.');
+
+    let detection: Detection;
+    try {
+      detection = await this.detector.detect({ mimeType: 'image/jpeg', data: photo });
+    } catch (e) {
+      if (e instanceof LLMBusyError) throw e;
+      console.warn('People detection failed again:', e instanceof Error ? e.message : e);
+      throw new DomainError('DETECTION_FAILED', 'גם הפעם לא הצלחנו לספור אנשים בתמונה. אפשר לסמן אותם ידנית או לצלם שוב.');
+    }
+    const updated = await this.headcounts.update(headcountId, { boxes: detection.boxes, peopleCount: detection.count, confidence: detection.confidence });
+    const presentCount = await this.attendance.presentCount(session.id);
+    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, detection.count), detectionFailed: false, aiBusy: false };
   }
 
   /**
@@ -94,7 +119,7 @@ export class ChallengeManager {
 
     const updated = await this.headcounts.update(headcountId, { boxes, peopleCount: boxes.length, confidence: 1 });
     const presentCount = await this.attendance.presentCount(session.id);
-    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, boxes.length), detectionFailed: false };
+    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, boxes.length), detectionFailed: false, aiBusy: false };
   }
 
   private isMismatch(presentCount: number, people: number | null): boolean {

@@ -1,6 +1,6 @@
 import { createPartFromUri, FileState, GoogleGenAI, MediaResolution, type Part } from '@google/genai';
 import type { Attachment, LLMProvider, StructuredRequest } from './LLMProvider.js';
-import { LLMOutputError } from './LLMProvider.js';
+import { LLMBusyError, LLMOutputError } from './LLMProvider.js';
 
 /** Inline request data is capped at ~20 MB; anything bigger goes through the Files API. */
 const INLINE_LIMIT = 15 * 1024 * 1024;
@@ -24,7 +24,7 @@ export class GeminiProvider implements LLMProvider {
       for (const f of req.files ?? []) parts.push(await this.toPart(f, uploaded));
       parts.push({ text: req.prompt });
       const hasMedia = (req.files ?? []).some((f) => /^(video|audio)\//.test(f.mimeType));
-      const res = await this.client.models.generateContent({
+      const res = await this.generate({
         model: this.model,
         contents: [{ role: 'user', parts }],
         config: {
@@ -45,6 +45,16 @@ export class GeminiProvider implements LLMProvider {
     }
   }
 
+  /** 503 "high demand" or 429 that outlast the SDK's retries become LLMBusyError, so callers can say "try again later". */
+  private async generate(params: Parameters<GoogleGenAI['models']['generateContent']>[0]) {
+    try {
+      return await this.client.models.generateContent(params);
+    } catch (e) {
+      if (isOverloaded(e)) throw new LLMBusyError();
+      throw e;
+    }
+  }
+
   private async toPart(f: Attachment, uploaded: string[]): Promise<Part> {
     if ('data' in f && f.data.length <= INLINE_LIMIT) return { inlineData: { mimeType: f.mimeType, data: f.data.toString('base64') } };
     const file = await this.client.files.upload({
@@ -62,3 +72,8 @@ export class GeminiProvider implements LLMProvider {
     return createPartFromUri(current.uri, f.mimeType);
   }
 }
+
+export const isOverloaded = (e: unknown): boolean => {
+  const status = typeof e === 'object' && e !== null && 'status' in e ? (e as { status: unknown }).status : undefined;
+  return status === 503 || status === 429;
+};

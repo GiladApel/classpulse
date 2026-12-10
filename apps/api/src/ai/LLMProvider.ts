@@ -18,6 +18,13 @@ export interface LLMProvider {
   generateStructured<T>(req: StructuredRequest): Promise<T>;
 }
 
+/** The model service is overloaded or rate-limited right now; trying again later may work. */
+export class LLMBusyError extends DomainError {
+  constructor() {
+    super('AI_BUSY', 'שירות ה-AI עמוס כרגע. נסו שוב בעוד דקה.');
+  }
+}
+
 export class LLMOutputError extends DomainError {
   constructor(message: string) {
     super('LLM_OUTPUT', message);

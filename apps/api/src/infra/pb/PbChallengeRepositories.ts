@@ -45,10 +45,18 @@ export class PbHeadcountRepository implements HeadcountRepository {
   }
 
   async getBlurred(id: string): Promise<Buffer> {
+    return (await this.download(id, 'blurred_photo'))!;
+  }
+
+  async getPhoto(id: string): Promise<Buffer | null> {
+    return this.download(id, 'photo');
+  }
+
+  private async download(id: string, field: 'photo' | 'blurred_photo'): Promise<Buffer | null> {
     const rec = await this.col.getOne(id);
-    const url = this.pb.files.getURL(rec, rec.blurred_photo, { token: await this.pb.files.getToken() });
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Blurred photo download failed: ${res.status}`);
+    if (!rec[field]) return null;
+    const res = await fetch(this.pb.files.getURL(rec, rec[field], { token: await this.pb.files.getToken() }));
+    if (!res.ok) throw new Error(`Headcount ${field} download failed: ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   }
 

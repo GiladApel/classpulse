@@ -34,6 +34,10 @@ export class InMemoryHeadcountRepository implements HeadcountRepository {
     return item.blurred;
   }
 
+  async getPhoto(id: string): Promise<Buffer | null> {
+    return this.items.get(id)?.photo ?? null;
+  }
+
   async purgeClearPhotos(sessionId: string): Promise<void> {
     for (const item of this.items.values()) if (item.sessionId === sessionId) item.photo = null;
   }

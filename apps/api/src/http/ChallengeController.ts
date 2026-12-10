@@ -51,6 +51,13 @@ export class ChallengeController {
       return c.json({ ...result, headcount: headcountDto(result.headcount) }, 201);
     });
 
+    app.post('/headcounts/:id/detect', requireLecturer, async (c) => {
+      const headcount = await this.challenges.getHeadcount(c.req.param('id'));
+      const session = await this.sessions.getOwned(headcount.sessionId, c.get('user').id);
+      const result = await this.challenges.redetect(session, headcount.id);
+      return c.json({ ...result, headcount: headcountDto(result.headcount) });
+    });
+
     app.put('/headcounts/:id/boxes', requireLecturer, async (c) => {
       const headcount = await this.challenges.getHeadcount(c.req.param('id'));
       const session = await this.sessions.getOwned(headcount.sessionId, c.get('user').id);

@@ -5,6 +5,8 @@ export interface HeadcountRepository {
   get(id: string): Promise<Headcount | null>;
   update(id: string, data: Pick<Headcount, 'boxes' | 'peopleCount' | 'confidence'>): Promise<Headcount>;
   getBlurred(id: string): Promise<Buffer>;
+  /** The clear photo, or null once the lesson ended and it was deleted. */
+  getPhoto(id: string): Promise<Buffer | null>;
   /** Privacy: the clear photo exists only while the session is running. */
   purgeClearPhotos(sessionId: string): Promise<void>;
 }

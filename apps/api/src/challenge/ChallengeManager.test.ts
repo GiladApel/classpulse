@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LLMOutputError } from '../ai/LLMProvider.js';
-import { MockProvider } from '../ai/MockProvider.js';
+import { LLMBusyError, LLMOutputError } from '../ai/LLMProvider.js';
+import { DEFAULT_FIXTURES, MockProvider } from '../ai/MockProvider.js';
 import type { Session } from '../attendance/types.js';
 import { makeCtx, T0 } from '../test/fixtures.js';
 import { AFTER_CLASS_SEC } from './ChallengeManager.js';
@@ -45,6 +45,46 @@ describe('ChallengeManager', () => {
       const r = await t.container.challenges.snapHeadcount(session, photo);
       expect(r).toMatchObject({ detectionFailed: true, mismatch: false, headcount: { peopleCount: null } });
       await expect(t.container.challenges.launch(session, 'visual_ping', r.headcount.id)).rejects.toMatchObject({ code: 'HEADCOUNT_REQUIRED' });
+    });
+  });
+
+  describe('redetect', () => {
+    const busyThenOk = () => {
+      let calls = 0;
+      const ok = DEFAULT_FIXTURES.detect_people as (r: unknown) => unknown;
+      return new MockProvider({
+        ...DEFAULT_FIXTURES,
+        detect_people: (r: unknown) => {
+          if (++calls === 1) throw new LLMBusyError();
+          return typeof ok === 'function' ? ok(r) : ok;
+        },
+      });
+    };
+
+    it('a busy model is reported as such, and a retry on the same photo counts the people', async () => {
+      t = makeTestPorts({ llm: busyThenOk() });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      const first = await t.container.challenges.snapHeadcount(session, photo);
+      expect(first).toMatchObject({ detectionFailed: true, aiBusy: true, headcount: { peopleCount: null } });
+      const again = await t.container.challenges.redetect(session, first.headcount.id);
+      expect(again).toMatchObject({ detectionFailed: false, aiBusy: false, headcount: { peopleCount: 3 } });
+    });
+
+    it('a retry that fails says so; it is refused once a check used the photo or after the photo was deleted', async () => {
+      t = makeTestPorts({ llm: new MockProvider({ ...DEFAULT_FIXTURES, detect_people: new LLMOutputError('boom') }) });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      const m = t.container.challenges;
+      const { headcount } = await m.snapHeadcount(session, photo);
+      expect((await m.snapHeadcount(session, photo)).aiBusy).toBe(false);
+      await expect(m.redetect(session, headcount.id)).rejects.toMatchObject({ code: 'DETECTION_FAILED' });
+
+      await m.correctBoxes(session, headcount.id, [{ x: 0.4, y: 0.3, w: 0.1, h: 0.2 }]);
+      await m.launch(session, 'visual_ping', headcount.id);
+      await expect(m.redetect(session, headcount.id)).rejects.toMatchObject({ code: 'PHOTO_IN_USE' });
+
+      const second = await m.snapHeadcount(session, photo);
+      await t.ports.headcountRepo.purgeClearPhotos(session.id);
+      await expect(m.redetect(session, second.headcount.id)).rejects.toMatchObject({ code: 'PHOTO_GONE' });
     });
   });
 
