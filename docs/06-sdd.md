@@ -79,7 +79,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 - Black is the only accent. Green, amber and red mean status only, and a status is always an icon and a word too.
 - Every list has a loading state (skeleton), an empty state that says what to do next, and an error with "try again".
 - Touch targets of at least 44 px on a phone, small buttons included; a visible focus ring on everything interactive; no browser `confirm`/`prompt`.
-- Progressive disclosure: a screen shows its main content and one main action. Settings and rare actions (a lesson with custom settings, roll-call, the after-class check, holding questions until after class, grouping questions into themes) sit in a "עוד" menu or a dialog. A section with nothing to show is hidden, not an empty card.
+- Progressive disclosure: a screen shows its main content and one main action. Settings and rare actions (a lesson with custom settings, roll-call, the after-class check, holding questions until after class, grouping questions into themes, publishing or deleting homework) sit in a "עוד" menu or a dialog. In a list, the item itself is the action (a question opens its answer box) and a row keeps at most one small button. A section with nothing to show is hidden, not an empty card.
 - Every tab row fits a 390 px phone without scrolling sideways. The student's lesson page has three tabs (שיעור, חומרים, שיעורי בית): their attendance is a line at the top of "שיעור", above the poll, "I'm lost" and the questions. The lecturer's has four (נוכחות, שאלות וסקרים, חומרים, שיעורי בית); the course page has four for the lecturer, with the roster and the timetable together under "ניהול".
 - One word per concept:
 
@@ -92,6 +92,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Roll-call and the after-class check (menu under the attendance check) | בדיקות נוספות |
 | Start a lesson with a title and a location rule | התחלה עם הגדרות… |
 | Questions held until after class | שאלות מושהות |
+| Publish homework (opens the form) | שיעורי בית חדשים |
 | Questions between lessons (course tab) | פורום הקורס |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
