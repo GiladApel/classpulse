@@ -16,6 +16,7 @@ classDiagram
     -client: GoogleGenAI
     -model: string
     +generateStructured~T~(req) Promise~T~
+    -generate(params) Promise~GenerateContentResponse~
   }
   class MockProvider {
     -fixtures: Record~string, Fixture~
@@ -31,6 +32,7 @@ classDiagram
     +files: Attachment[]
   }
   class LLMOutputError
+  class LLMBusyError
   class PeopleDetector {
     -llm: LLMProvider
     +detect(photo: Attachment) Promise~Detection~
@@ -73,6 +75,7 @@ classDiagram
   }
 
   LLMProvider <|.. GeminiProvider
+  GeminiProvider ..> LLMBusyError : throws
   LLMProvider <|.. MockProvider
   LLMProviderFactory ..> LLMProvider : creates
   LLMProvider ..> StructuredRequest
@@ -106,7 +109,7 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 
 **Large media.** An `Attachment` is in-memory bytes or a file path. `GeminiProvider` sends small files inline and uploads anything larger than ~15 MB (or any path) through the Gemini Files API, waits until it is `ACTIVE`, and deletes it afterwards. Video uses low media resolution (~66 tokens per frame), so a 90-minute lecture fits the context window.
 
-**Retries.** The Google SDK does not retry by default; `GeminiProvider` enables its retry options (4 attempts, up to 8 s) for 429 and 5xx.
+**Retries.** The Google SDK does not retry by default; `GeminiProvider` enables its retry options (4 attempts, up to 8 s) for 429 and 5xx. A 503 or 429 that outlasts them becomes `LLMBusyError` (`isOverloaded`), so a screen can say "the AI service is busy, try again in a minute" instead of a generic failure.
 
 ## 3. Data
 No collections of its own; outputs are stored by the calling service (`headcounts.boxes`, `recordings.summary` and `coaching`, `assignments.guide`, `submissions.report` and `final_report`).
@@ -119,6 +122,7 @@ The AI calls appear in SD2 ([EDD-AntiFraud](anti-fraud.md)), SD4 and SD7 ([EDD-L
 | Error | HTTP | When |
 |-------|------|------|
 | `LLM_OUTPUT` (`LLMOutputError`) | 409 | The reply failed validation (no usable boxes, drafts, questions or sections) |
+| `AI_BUSY` (`LLMBusyError`) | 409 | The service answered 503 ("high demand") or 429 after the retries; worth trying again later |
 | Provider errors | 500 for a direct call; a stored `failed` status for background jobs | Quota, overload, network |
 
 A background job that fails keeps the previous result where there is one (a failed check keeps the last report; a failed report keeps the summary).

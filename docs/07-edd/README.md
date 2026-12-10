@@ -316,6 +316,7 @@ The contract for anyone calling the ClassPulse API.
 | DELETE | `/attendance/:id` | L | Remove a record | `?reason=` |
 | POST | `/attendance/:id/confirm` | L | Keep a flagged record | — |
 | POST | `/sessions/:id/headcounts` | L | Class photo → count and boxes | file `photo` |
+| POST | `/headcounts/:id/detect` | L | Run the detection again on the same photo (before a check used it, while the lesson runs) | — |
 | PUT | `/headcounts/:id/boxes` | L | Replace the person boxes (before a check used the photo) | `{boxes: [{x, y, w, h}]}` |
 | POST | `/sessions/:id/challenges` | L | Launch a Visual Ping | `{type: visual_ping, headcountId, afterClass?}` |
 | POST | `/challenges/:id/close` | L | Close a challenge early | — |

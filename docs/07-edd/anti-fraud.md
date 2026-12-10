@@ -43,6 +43,7 @@ classDiagram
     -clock: Clock
     +snapHeadcount(session, photo: Attachment) Promise~HeadcountResult~
     +correctBoxes(session, headcountId, boxes: Box[]) Promise~HeadcountResult~
+    +redetect(session, headcountId) Promise~HeadcountResult~
     +getHeadcount(id) Promise~Headcount~
     +launch(session, type: ChallengeType, headcountId, opts: afterClass) Promise~ChallengeData~
     +submitResponse(challengeId, student, payload) Promise~void~
@@ -55,12 +56,14 @@ classDiagram
     +presentCount: number
     +mismatch: boolean
     +detectionFailed: boolean
+    +aiBusy: boolean
   }
   class HeadcountRepository {
     <<interface>>
     +create(data, files) Promise~Headcount~
     +update(id, boxes, peopleCount, confidence) Promise~Headcount~
     +getBlurred(id) Promise~Buffer~
+    +getPhoto(id) Promise~Buffer~
     +purgeClearPhotos(sessionId) Promise~void~
   }
   class ChallengeRepository {
@@ -95,6 +98,8 @@ The challenge's life (pending → active → closed) is the [Challenge state mac
 
 - **Headcount.** `PeopleDetector` returns person boxes; the count is the number of valid boxes, so the number shown always matches the boxes drawn ([EDD-AI](ai.md)). The server blurs a copy (`ImageProcessor.blur`: downscale, blur, upscale, so faces cannot be recovered) and stores both; `mismatch` is true when present check-ins exceed the count by more than the tolerance (10 %).
 - **Correcting the boxes.** `correctBoxes` replaces the boxes with the lecturer's: each must lie inside the photo, at most 300. The count becomes the number of boxes and the confidence 1 (the lecturer counted), and `mismatch` is computed again. It also turns a photo the model could not read into a usable one. It is refused once any challenge used the photo (`PHOTO_IN_USE`), because the boxes decide that challenge's labels.
+- **On the photo (web).** A tap on a person without a box adds one sized for that spot: the size of the boxes on the same row of seats; else the photo's boxes scaled for depth; else a seated person's size at that height, about a third at the top (the back rows) of the size at the bottom (`lib/photoBoxes.ts`). A drag draws a box of its own size. A tap on a box selects it and × removes it.
+- **Busy model, retry.** When detection fails because the model service is overloaded (`LLMBusyError`), `HeadcountResult.aiBusy` says so and the screen offers "ניסיון חוזר". `redetect` runs the detection again on the stored clear photo and replaces the boxes; it is refused once a check used the photo (`PHOTO_IN_USE`) or after the lesson ended and deleted the clear photo (`PHOTO_GONE`); a second failure is `DETECTION_FAILED`, or `AI_BUSY` again.
 - **Template Method.** `start`, `accept` and `close` fix the order of the guards: state, then expiry, then eligibility, then one answer per student. A subclass supplies only `validatePayload` (a Visual Ping checks the tap is inside the photo) and `evaluate`; Visual Ping is the one subclass since roll-call was removed (M20), and the template keeps another check type a new subclass. `close` adds `no_response` for every eligible student who did not answer, and flags every record whose label is not `ok`.
 - **Eligibility.** Only students checked in (and not removed) when the challenge *started* are challenged; students who arrive later are not penalised.
 - **`SeatHitTester`** (coordinates normalised to 0..1, each box padded by 0.03):
@@ -206,7 +211,9 @@ sequenceDiagram
 |------|------|------|
 | `CHALLENGE_ACTIVE` | 409 | Launching while another challenge of the lesson is active |
 | `PHOTO_REQUIRED` | 409 | An after-class check without a class photo |
-| `PHOTO_IN_USE` | 409 | Correcting the boxes of a photo a check already used |
+| `PHOTO_IN_USE` | 409 | Correcting the boxes of, or re-detecting, a photo a check already used |
+| `PHOTO_GONE` | 409 | Re-detecting after the lesson ended and the clear photo was deleted |
+| `AI_BUSY` / `DETECTION_FAILED` | 409 | Re-detecting while the model service is overloaded, or it failed again |
 | `BAD_BOX` / `TOO_MANY_BOXES` | 400 | A box outside the photo, or more than 300 |
 | `NOT_FOUND` | 404 | A headcount that does not exist or belongs to another lesson |
 | `SESSION_ENDED` | 409 | A live challenge on an ended lesson (only the after-class check is allowed) |
