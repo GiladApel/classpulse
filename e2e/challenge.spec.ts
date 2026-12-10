@@ -42,7 +42,7 @@ test('4c · after-class check: the lecturer starts it after the lesson ended; a 
   await expect(lp.getByText(/1 תגובות/)).toBeVisible({ timeout: 8_000 });
 });
 
-test('4 · Visual Ping: a tap on an empty spot is flagged empty_seat, taps on people are not', async ({ browser }) => {
+test('4 · Visual Ping: the lecturer fixes the AI boxes; a tap outside the fixed boxes is flagged, taps inside are not', async ({ browser }) => {
   const lp = await lecturerPage(browser, klass.lecturer);
   const sessionId = await startSession(lp);
   const phones: Page[] = [];
@@ -57,15 +57,35 @@ test('4 · Visual Ping: a tap on an empty spot is flagged empty_seat, taps on pe
   await lp.getByLabel('צילום כיתה').setInputFiles({ name: 'class.jpg', mimeType: 'image/jpeg', buffer: photo });
   await expect(lp.getByText(/בתמונה ·/)).toBeVisible({ timeout: 20_000 });
 
+  // The lecturer removes the middle box (not a person) and adds one where the AI missed someone, at the top.
+  await lp.getByText('תמונת הכיתה', { exact: true }).click();
+  await lp.getByRole('button', { name: 'תיקון הזיהוי' }).click();
+  const classPhoto = lp.getByTestId('class-photo');
+  await expect.poll(() => classPhoto.locator('img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  const at = async (fx: number, fy: number) => {
+    const b = (await classPhoto.boundingBox())!;
+    await classPhoto.click({ position: { x: b.width * fx, y: b.height * fy } });
+  };
+  await at(0.5, 0.55);
+  await lp.getByRole('button', { name: 'הסרת הריבוע' }).click();
+  await at(0.5, 0.15);
+  await expect(lp.getByText(/3 מסומנים/)).toBeVisible();
+  await lp.getByRole('button', { name: 'שמירה' }).click();
+  await expect(lp.getByText('סומן ידנית')).toBeVisible({ timeout: 8_000 });
+
   await lp.getByRole('button', { name: 'בדיקה ויזואלית · 45 ש׳' }).click();
   await tap(phones[0], 0.19, 0.55);
-  await tap(phones[1], 0.5, 0.55);
-  await tap(phones[2], 0.5, 0.15); // above everyone's head
+  await tap(phones[1], 0.5, 0.55); // the removed box: now an empty spot
+  await tap(phones[2], 0.5, 0.15); // the added box
   await expect(lp.getByText(/3 תגובות/)).toBeVisible({ timeout: 8_000 });
 
   await lp.getByText('סיום עכשיו').click();
   await expect(lp.getByText('תוצאות הבדיקה האחרונה')).toBeVisible({ timeout: 10_000 });
   const flagged = lp.locator('tbody tr').filter({ hasText: 'לבדיקה' });
   await expect(flagged).toHaveCount(1);
-  await expect(flagged).toContainText(klass.students[2].name);
+  await expect(flagged).toContainText(klass.students[1].name);
+  // The flagged student is told to see the lecturer.
+  await expect(phones[1].getByText('הנוכחות שלך סומנה לבדיקה')).toBeVisible({ timeout: 10_000 });
+  await expect(phones[1].getByText('גשו למרצה בסוף השיעור כדי לאמת את הנוכחות.')).toBeVisible();
+  await expect(phones[0].getByText('הנוכחות נרשמה')).toBeVisible();
 });
