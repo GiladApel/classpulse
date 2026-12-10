@@ -11,14 +11,14 @@ export interface Box {
   h: number;
 }
 
-export type ChallengeType = 'rollcall' | 'visual_ping';
+export type ChallengeType = 'visual_ping';
 export type ChallengeStatus = 'pending' | 'active' | 'closed';
 export type Verdict = 'pending' | 'ok' | 'empty_seat' | 'collision' | 'no_response';
 
 export interface Headcount {
   id: string;
   sessionId: string;
-  /** null when detection failed — the lecturer can still run a roll-call. */
+  /** null when detection failed and the lecturer has not marked anyone by hand. */
   peopleCount: number | null;
   confidence: number;
   boxes: Box[];
@@ -49,5 +49,4 @@ export interface ChallengeResponse {
 
 export interface ResponsePayload {
   tap?: Point;
-  token?: string;
 }

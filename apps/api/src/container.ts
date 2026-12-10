@@ -179,7 +179,6 @@ export function buildContainer(p: Ports): Container {
       p.challengeRepo,
       p.responseRepo,
       attendance,
-      tokens,
       p.clock,
       p.challengeOptions,
     ),

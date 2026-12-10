@@ -2,15 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { InlineAttachment } from '../ai/LLMProvider.js';
 import type { Detection, PeopleDetector } from '../ai/PeopleDetector.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
-import type { QrTokenService } from '../attendance/QrTokenService.js';
 import type { AttendanceRecord, Session } from '../attendance/types.js';
 import type { Clock } from '../infra/Clock.js';
 import type { ImageProcessor } from '../infra/ImageProcessor.js';
 import { ConflictError, DomainError, NotFoundError } from '../shared/errors.js';
-import { type Challenge, ChallengeError, type SubmittedResponse } from './Challenge.js';
+import type { Challenge, SubmittedResponse } from './Challenge.js';
 import { ChallengeFactory } from './ChallengeFactory.js';
 import type { ChallengeRepository, ChallengeResponseRepository, HeadcountRepository } from './repositories.js';
-import { RollCallChallenge } from './RollCallChallenge.js';
 import type { Box, ChallengeData, ChallengeType, Headcount, ResponsePayload, Verdict } from './types.js';
 
 export interface HeadcountResult {
@@ -32,7 +30,7 @@ export const AFTER_CLASS_SEC = 24 * 60 * 60;
 
 export const MAX_BOXES = 300;
 
-const DEFAULTS: ChallengeOptions = { blurSigma: 30, mismatchTolerance: 0.1, durationSec: { rollcall: 30, visual_ping: 45 } };
+const DEFAULTS: ChallengeOptions = { blurSigma: 30, mismatchTolerance: 0.1, durationSec: { visual_ping: 45 } };
 
 const FLAG_REASON: Partial<Record<Verdict, string>> = {
   empty_seat: 'בדיקה ויזואלית: הקשה על מקום ריק',
@@ -51,7 +49,6 @@ export class ChallengeManager {
     private readonly challenges: ChallengeRepository,
     private readonly responses: ChallengeResponseRepository,
     private readonly attendance: AttendanceService,
-    private readonly tokens: QrTokenService,
     private readonly clock: Clock,
     opts: Partial<ChallengeOptions> = {},
   ) {
@@ -111,7 +108,7 @@ export class ChallengeManager {
    */
   async launch(session: Session, type: ChallengeType, headcountId?: string, opts: { afterClass?: boolean } = {}): Promise<ChallengeData> {
     if (opts.afterClass) {
-      if (type !== 'visual_ping' || !headcountId) throw new ConflictError('PHOTO_REQUIRED', 'בדיקה אחרי השיעור צריכה תמונת כיתה');
+      if (!headcountId) throw new ConflictError('PHOTO_REQUIRED', 'בדיקה אחרי השיעור צריכה תמונת כיתה');
     } else if (session.status !== 'active') throw new ConflictError('SESSION_ENDED', 'השיעור הסתיים');
     if (await this.challenges.findActiveBySession(session.id)) throw new ConflictError('CHALLENGE_ACTIVE', 'כבר רצה בדיקה');
 
@@ -129,11 +126,11 @@ export class ChallengeManager {
       expiresAt: now,
       secret: randomBytes(32).toString('base64url'),
     };
-    const challenge = ChallengeFactory.create(data, { tokens: this.tokens, headcount });
+    const challenge = ChallengeFactory.create(data, { headcount });
     challenge.start(now, opts.afterClass ? AFTER_CLASS_SEC : this.opts.durationSec[type]);
 
     const { id: _, ...toSave } = challenge.state;
-    const image = type === 'visual_ping' && headcount ? await this.headcounts.getBlurred(headcount.id) : undefined;
+    const image = headcount ? await this.headcounts.getBlurred(headcount.id) : undefined;
     return this.challenges.create(toSave, image);
   }
 
@@ -154,15 +151,6 @@ export class ChallengeManager {
       respondedAt: now,
       verdict: 'pending',
     });
-  }
-
-  rollcallToken(data: ChallengeData): { token: string; refreshInMs: number } {
-    const challenge = ChallengeFactory.create({ ...data }, { tokens: this.tokens });
-    if (!(challenge instanceof RollCallChallenge)) throw new ChallengeError('NOT_ROLLCALL', 'Not a roll-call challenge');
-    if (data.status !== 'active' || challenge.isExpired(this.clock.now())) {
-      throw new ChallengeError('CHALLENGE_STATE', 'Challenge is not active');
-    }
-    return { token: challenge.currentToken(), refreshInMs: this.tokens.msUntilNextWindow() };
   }
 
   async getHeadcount(id: string): Promise<Headcount> {
@@ -210,8 +198,8 @@ export class ChallengeManager {
   private async load(challengeId: string): Promise<{ challenge: Challenge }> {
     const data = await this.challenges.get(challengeId);
     if (!data) throw new NotFoundError('Challenge');
-    const headcount = data.type === 'visual_ping' && data.headcountId ? await this.headcounts.get(data.headcountId) : null;
-    return { challenge: ChallengeFactory.create(data, { tokens: this.tokens, headcount }) };
+    const headcount = data.headcountId ? await this.headcounts.get(data.headcountId) : null;
+    return { challenge: ChallengeFactory.create(data, { headcount }) };
   }
 
   /** Students checked in (not removed) when the challenge started; late arrivals are not challenged. */

@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { QrTokenService } from '../attendance/QrTokenService.js';
-import { FixedClock } from '../infra/Clock.js';
 import { T0 } from '../test/fixtures.js';
 import type { AcceptContext } from './Challenge.js';
 import { ChallengeFactory } from './ChallengeFactory.js';
-import { RollCallChallenge } from './RollCallChallenge.js';
 import type { ChallengeData, Headcount } from './types.js';
 import { VisualPingChallenge } from './VisualPingChallenge.js';
 
-const clock = new FixedClock(T0);
-const tokens = new QrTokenService(clock);
 const later = (s: number) => new Date(T0.getTime() + s * 1000);
 
 const data = (over: Partial<ChallengeData> = {}): ChallengeData => ({
@@ -54,19 +49,18 @@ const code = (fn: () => unknown) => {
 
 describe('ChallengeFactory', () => {
   it('maps type → class', () => {
-    expect(ChallengeFactory.create(data({ type: 'rollcall' }), { tokens })).toBeInstanceOf(RollCallChallenge);
-    expect(ChallengeFactory.create(data(), { tokens, headcount })).toBeInstanceOf(VisualPingChallenge);
+    expect(ChallengeFactory.create(data(), { headcount })).toBeInstanceOf(VisualPingChallenge);
   });
 
   it('visual_ping without a usable headcount → HEADCOUNT_REQUIRED', () => {
-    expect(code(() => ChallengeFactory.create(data(), { tokens }))).toBe('HEADCOUNT_REQUIRED');
-    expect(code(() => ChallengeFactory.create(data(), { tokens, headcount: { ...headcount, peopleCount: null } }))).toBe('HEADCOUNT_REQUIRED');
+    expect(code(() => ChallengeFactory.create(data(), {}))).toBe('HEADCOUNT_REQUIRED');
+    expect(code(() => ChallengeFactory.create(data(), { headcount: { ...headcount, peopleCount: null } }))).toBe('HEADCOUNT_REQUIRED');
   });
 });
 
 describe('Challenge lifecycle (State + Template Method)', () => {
   const started = () => {
-    const c = ChallengeFactory.create(data(), { tokens, headcount });
+    const c = ChallengeFactory.create(data(), { headcount });
     c.start(T0, 45);
     return c;
   };
@@ -89,7 +83,7 @@ describe('Challenge lifecycle (State + Template Method)', () => {
   });
 
   it('cannot respond before start', () => {
-    const c = ChallengeFactory.create(data(), { tokens, headcount });
+    const c = ChallengeFactory.create(data(), { headcount });
     expect(code(() => c.accept({ studentNumber: 'a', payload: { tap: { x: 0.2, y: 0.5 } } }, ctx()))).toBe('CHALLENGE_STATE');
   });
 
@@ -113,27 +107,5 @@ describe('Challenge lifecycle (State + Template Method)', () => {
       later(45),
     );
     expect(Object.fromEntries(verdicts)).toEqual({ a: 'collision', b: 'collision', c: 'empty_seat', d: 'no_response' });
-  });
-});
-
-describe('RollCallChallenge', () => {
-  const started = () => {
-    const c = ChallengeFactory.create(data({ type: 'rollcall' }), { tokens }) as RollCallChallenge;
-    c.start(T0, 30);
-    return c;
-  };
-
-  it('accepts its own fresh token, rejects others', () => {
-    const c = started();
-    expect(code(() => c.accept({ studentNumber: 'a', payload: { token: c.currentToken() } }, ctx()))).toBe('OK');
-    expect(code(() => c.accept({ studentNumber: 'a', payload: { token: tokens.issue('ch1', 'other-secret') } }, ctx()))).toBe('TOKEN_INVALID');
-    expect(code(() => c.accept({ studentNumber: 'a', payload: { token: tokens.issue('other', 'roll-secret') } }, ctx()))).toBe('TOKEN_INVALID');
-    expect(code(() => c.accept({ studentNumber: 'a', payload: {} }, ctx()))).toBe('TOKEN_INVALID');
-  });
-
-  it('responders → ok, the rest → no_response', () => {
-    const c = started();
-    const verdicts = c.close([{ studentNumber: 'a', payload: {} }], ['a', 'b'], later(30));
-    expect(Object.fromEntries(verdicts)).toEqual({ a: 'ok', b: 'no_response' });
   });
 });

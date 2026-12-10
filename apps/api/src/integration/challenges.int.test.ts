@@ -57,7 +57,8 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     });
     await new Promise((r) => setTimeout(r, 600));
 
-    const ch = (await h.call(h.lecturer, 'POST', `/sessions/${s1.id}/challenges`, { type: 'rollcall' })).body;
+    const { headcount } = await upload(s1.id);
+    const ch = (await h.call(h.lecturer, 'POST', `/sessions/${s1.id}/challenges`, { type: 'visual_ping', headcountId: headcount.id })).body;
     await waitFor(subs[0], 5000);
     await new Promise((r) => setTimeout(r, 800)); // give wrong recipients a chance to (incorrectly) receive it
 
@@ -141,7 +142,8 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     const s = await h.startSession();
     const a = await h.makeUser('student', h.studentNo());
     const rec = await h.checkIn(s.id, a);
-    const ch = (await h.call(h.lecturer, 'POST', `/sessions/${s.id}/challenges`, { type: 'rollcall' })).body;
+    const { headcount } = await upload(s.id);
+    const ch = (await h.call(h.lecturer, 'POST', `/sessions/${s.id}/challenges`, { type: 'visual_ping', headcountId: headcount.id })).body;
     // Pretend the timer ran out.
     await h.admin.collection('challenges').update(ch.id, { expires_at: new Date(Date.now() - 1000).toISOString() });
     // A running dev API's own timer may win the race; either way the outcome must be the same.

@@ -96,14 +96,4 @@ describe('HTTP: headcount + challenges', () => {
     expect((await call('dana', 'POST', `/challenges/${launched.body.id}/responses`, { tap: { x: 0.19, y: 0.55 } })).status).toBe(201);
   });
 
-  it('roll-call over HTTP: lecturer QR, student scans, wrong-type QR request is refused', async () => {
-    await checkIn('dana');
-    const ch = (await call('lect', 'POST', `/sessions/${sessionId}/challenges`, { type: 'rollcall' })).body;
-    const { token } = (await call('lect', 'GET', `/challenges/${ch.id}/qr`)).body;
-    expect((await call('dana', 'GET', `/challenges/${ch.id}/qr`)).status).toBe(403);
-    expect((await call('dana', 'POST', `/challenges/${ch.id}/responses`, { token })).status).toBe(201);
-
-    clock.advance(31_000);
-    expect((await call('lect', 'GET', `/challenges/${ch.id}/qr`)).status).toBe(409);
-  });
 });

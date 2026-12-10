@@ -39,13 +39,12 @@ describe('ChallengeManager', () => {
       expect((await t.container.challenges.snapHeadcount(session, photo)).mismatch).toBe(false);
     });
 
-    it('detection failure still stores the photo and lets roll-call run', async () => {
+    it('detection failure still stores the photo; a visual check waits until people are marked', async () => {
       t = makeTestPorts({ llm: new MockProvider({ detect_people: new LLMOutputError('boom') }) });
       session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
       const r = await t.container.challenges.snapHeadcount(session, photo);
       expect(r).toMatchObject({ detectionFailed: true, mismatch: false, headcount: { peopleCount: null } });
       await expect(t.container.challenges.launch(session, 'visual_ping', r.headcount.id)).rejects.toMatchObject({ code: 'HEADCOUNT_REQUIRED' });
-      await expect(t.container.challenges.launch(session, 'rollcall')).resolves.toMatchObject({ status: 'active' });
     });
   });
 
@@ -124,7 +123,7 @@ describe('ChallengeManager', () => {
 
     it('only one active challenge per session; a headcount from another session is rejected', async () => {
       const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
-      await t.container.challenges.launch(session, 'rollcall');
+      await t.container.challenges.launch(session, 'visual_ping', headcount.id);
       await expect(t.container.challenges.launch(session, 'visual_ping', headcount.id)).rejects.toMatchObject({ code: 'CHALLENGE_ACTIVE' });
 
       const other = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'Other', geofenceMode: 'lenient', geofenceRadiusM: 50 });
@@ -137,7 +136,7 @@ describe('ChallengeManager', () => {
       const ended = await t.container.sessions.end(session);
       const m = t.container.challenges;
       await expect(m.launch(ended, 'visual_ping', headcount.id)).rejects.toMatchObject({ code: 'SESSION_ENDED' });
-      await expect(m.launch(ended, 'rollcall', undefined, { afterClass: true })).rejects.toMatchObject({ code: 'PHOTO_REQUIRED' });
+      await expect(m.launch(ended, 'visual_ping', undefined, { afterClass: true })).rejects.toMatchObject({ code: 'PHOTO_REQUIRED' });
 
       const ch = await m.launch(ended, 'visual_ping', headcount.id, { afterClass: true });
       expect(ch.expiresAt.getTime() - ch.startedAt.getTime()).toBe(AFTER_CLASS_SEC * 1000);
@@ -152,29 +151,10 @@ describe('ChallengeManager', () => {
 
     it('lecturer can close early (force)', async () => {
       await checkIn('1');
-      const ch = await t.container.challenges.launch(session, 'rollcall');
+      const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
+      const ch = await t.container.challenges.launch(session, 'visual_ping', headcount.id);
       const verdicts = await t.container.challenges.close(ch.id, true);
       expect(Object.fromEntries(verdicts)).toEqual({ 1: 'no_response' });
-    });
-  });
-
-  describe('roll-call', () => {
-    it('issues rotating tokens; scanners are ok, others flagged', async () => {
-      const a = await checkIn('1');
-      const b = await checkIn('2');
-      const ch = await t.container.challenges.launch(session, 'rollcall');
-      const { token, refreshInMs } = t.container.challenges.rollcallToken(ch);
-      expect(refreshInMs).toBeGreaterThan(0);
-
-      await t.container.challenges.submitResponse(ch.id, { id: 'u1', studentNumber: '1' }, { token });
-      await expect(
-        t.container.challenges.submitResponse(ch.id, { id: 'u2', studentNumber: '2' }, { token: t.container.tokens.issue(session.id, session.qrSecret) }),
-      ).rejects.toMatchObject({ code: 'TOKEN_INVALID' });
-
-      t.clock.advance(31_000);
-      await t.container.challenges.closeExpired();
-      expect((await t.container.attendance.get(a.id)).status).toBe('present');
-      expect((await t.container.attendance.get(b.id)).status).toBe('flagged');
     });
   });
 

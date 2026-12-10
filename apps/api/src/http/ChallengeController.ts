@@ -19,7 +19,7 @@ const headcountDto = (h: Headcount) => ({
   checkinsAtSnap: h.checkinsAtSnap,
 });
 
-/** Never includes the roll-call secret. */
+/** Never includes the challenge secret. */
 export const challengeDto = (c: ChallengeData) => ({
   id: c.id,
   sessionId: c.sessionId,
@@ -68,15 +68,10 @@ export class ChallengeController {
     app.post('/sessions/:id/challenges', requireLecturer, async (c) => {
       const session = await this.sessions.getOwned(c.req.param('id'), c.get('user').id);
       const b = await jsonBody(c.req);
-      const type = oneOf(b, 'type', ['rollcall', 'visual_ping'] as const);
+      const type = oneOf(b, 'type', ['visual_ping'] as const);
       const headcountId = str(b, 'headcountId', { optional: true }) || undefined;
       if (b.afterClass !== undefined && typeof b.afterClass !== 'boolean') throw new ValidationError('afterClass must be a boolean');
       return c.json(challengeDto(await this.challenges.launch(session, type, headcountId, { afterClass: b.afterClass === true })), 201);
-    });
-
-    app.get('/challenges/:id/qr', requireLecturer, async (c) => {
-      const challenge = await this.ownedChallenge(c.req.param('id'), c.get('user').id);
-      return c.json(this.challenges.rollcallToken(challenge));
     });
 
     app.post('/challenges/:id/close', requireLecturer, async (c) => {
@@ -90,8 +85,7 @@ export class ChallengeController {
       if (!user.studentNumber) throw new ConflictError('ONBOARDING_REQUIRED', 'Student ID missing');
       const b = await jsonBody(c.req);
       const tap = b.tap && typeof b.tap === 'object' ? { x: num(b.tap as Record<string, unknown>, 'x', 0, 1), y: num(b.tap as Record<string, unknown>, 'y', 0, 1) } : undefined;
-      const token = str(b, 'token', { max: 128, optional: true }) || undefined;
-      await this.challenges.submitResponse(c.req.param('id'), { id: user.id, studentNumber: user.studentNumber }, { tap, token });
+      await this.challenges.submitResponse(c.req.param('id'), { id: user.id, studentNumber: user.studentNumber }, { tap });
       return c.json({ ok: true }, 201);
     });
 
