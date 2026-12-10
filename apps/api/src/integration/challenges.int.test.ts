@@ -72,6 +72,17 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     await h.call(h.lecturer, 'POST', `/challenges/${ch.id}/close`);
   });
 
+  it('corrected boxes are stored with the new count, and lock once a check used the photo', async () => {
+    const s = await h.startSession();
+    const { headcount } = await upload(s.id);
+    const boxes = [{ x: 0.1, y: 0.2, w: 0.1, h: 0.3 }];
+    expect((await h.call(h.lecturer, 'PUT', `/headcounts/${headcount.id}/boxes`, { boxes })).status).toBe(200);
+    expect(await h.lecturer.pb.collection('headcounts').getOne(headcount.id)).toMatchObject({ people_count: 1, confidence: 1, boxes });
+
+    await h.call(h.lecturer, 'POST', `/sessions/${s.id}/challenges`, { type: 'visual_ping', headcountId: headcount.id });
+    expect((await h.call(h.lecturer, 'PUT', `/headcounts/${headcount.id}/boxes`, { boxes: [] })).body.code).toBe('PHOTO_IN_USE');
+  });
+
   it('visual ping end-to-end with real image processing, protected files and verdicts persisted', async () => {
     const s = await h.startSession();
     const [a, b, c] = [await h.makeUser('student', h.studentNo()), await h.makeUser('student', h.studentNo()), await h.makeUser('student', h.studentNo())];
