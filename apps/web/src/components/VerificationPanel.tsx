@@ -1,12 +1,12 @@
 import type { RecordModel } from 'pocketbase';
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { Camera, CircleCheck, CircleHelp, Timer, TriangleAlert } from '../lib/icons';
+import { Camera, Check, CircleCheck, CircleHelp, Pencil, Timer, TriangleAlert, X } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
 import { useLiveList } from '../lib/useLiveRecords';
-import { Badge, Button, ErrorText, FilePicker, Section } from './ui';
+import { Badge, Button, ErrorText, FilePicker, IconButton, Section } from './ui';
 
 interface Box {
   x: number;
@@ -31,12 +31,32 @@ interface Props {
   presentCount: number;
 }
 
+const median = (xs: number[], fallback: number) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : fallback);
+
+/** A box for a person the AI missed: centred on the tap, the size of a typical box in this photo. */
+function boxAt(x: number, y: number, boxes: Box[]): Box {
+  const w = median(boxes.map((b) => b.w), 0.07);
+  const h = median(boxes.map((b) => b.h), 0.16);
+  return { x: Math.min(Math.max(0, x - w / 2), 1 - w), y: Math.min(Math.max(0, y - h / 2), 1 - h), w, h };
+}
+
+/** The smallest box under the point, or -1. */
+function boxUnder(x: number, y: number, boxes: Box[]): number {
+  let best = -1;
+  boxes.forEach((b, i) => {
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h && (best < 0 || b.w * b.h < boxes[best].w * boxes[best].h)) best = i;
+  });
+  return best;
+}
+
 /**
- * Headcount photo → AI count → optional check → live map of taps on the clear photo. Only the photo is offered up front;
- * the visual check appears with the count (as the main action when the numbers don't match), next to the after-class check.
+ * Class photo → AI count (the lecturer can fix its boxes) → optional visual check → live map of taps on the clear photo.
+ * The visual check is the main action when the numbers don't match; the after-class check runs on the same photo.
  */
 export default function VerificationPanel({ sessionId, active, presentCount }: Props) {
   const [headcount, setHeadcount] = useState<RecordModel | null>(null);
+  const [editing, setEditing] = useState<Box[] | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   const { run, busy, error } = useAction();
   const challenge = useLatestChallenge(sessionId);
   const left = useCountdown(challenge?.expires_at);
@@ -51,13 +71,13 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
       .catch((e) => console.error('headcounts', e));
   }, [sessionId]);
 
+  const reload = async (id: string) => setHeadcount(await pb.collection('headcounts').getOne(id));
+
   const onPhoto = (file: File) => {
     const form = new FormData();
     form.set('photo', file);
-    return run(async () => {
-      const res = await api.upload<{ headcount: { id: string } }>(`/sessions/${sessionId}/headcounts`, form);
-      setHeadcount(await pb.collection('headcounts').getOne(res.headcount.id));
-    });
+    setEditing(null);
+    return run(async () => reload((await api.upload<{ headcount: { id: string } }>(`/sessions/${sessionId}/headcounts`, form)).headcount.id));
   };
 
   const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
@@ -65,15 +85,48 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const closeNow = () => challenge && run(() => api.post(`/challenges/${challenge.id}/close`));
 
   const people: number | null = headcount && headcount.people_count >= 0 ? headcount.people_count : null;
-  const boxes: Box[] = headcount?.boxes ?? [];
+  const boxes: Box[] = editing ?? headcount?.boxes ?? [];
   const mismatch = people !== null && presentCount > people + Math.max(1, Math.round(people * 0.1));
-  const showTaps = challenge?.type === 'visual_ping' && challenge.headcount === headcount?.id;
+  const usedByCheck = !!headcount && challenge?.headcount === headcount.id;
+  const showTaps = usedByCheck;
+  const markedByHand = !!headcount && headcount.confidence >= 1;
   const counts = new Map<string, number>();
   for (const r of responses) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const anyFlagged = !!(counts.get('empty_seat') || counts.get('collision') || counts.get('no_response'));
 
   // An ended lesson that never had a photo or a check has nothing to show here.
   if (!active && !headcount && !challenge) return null;
+
+  const startEditing = () => {
+    setEditing([...(headcount?.boxes ?? [])]);
+    setSelected(null);
+  };
+  const stopEditing = () => {
+    setEditing(null);
+    setSelected(null);
+  };
+  const saveBoxes = async () => {
+    if (!headcount || !editing) return;
+    const ok = await run(() => api.put(`/headcounts/${headcount.id}/boxes`, { boxes: editing }));
+    if (ok === undefined) return;
+    await reload(headcount.id);
+    stopEditing();
+  };
+  const tapPhoto = (e: MouseEvent<HTMLDivElement>) => {
+    if (!editing) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    const hit = boxUnder(x, y, editing);
+    if (hit >= 0) return setSelected(hit === selected ? null : hit);
+    setEditing([...editing, boxAt(x, y, editing)]);
+    setSelected(null);
+  };
+  const removeSelected = (e: MouseEvent) => {
+    e.stopPropagation();
+    if (editing && selected !== null) setEditing(editing.filter((_, i) => i !== selected));
+    setSelected(null);
+  };
 
   return (
     <Section
@@ -90,16 +143,20 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
         {headcount &&
           (people === null ? (
             <Callout tone="neutral" icon={CircleHelp}>
-              לא הצלחנו לספור אנשים בתמונה. אפשר לצלם שוב.
+              לא הצלחנו לספור אנשים בתמונה. אפשר לסמן אותם בעצמכם בתמונה למטה, או לצלם שוב.
             </Callout>
           ) : (
             <Callout tone={mismatch ? 'warn' : 'ok'} icon={mismatch ? TriangleAlert : CircleCheck}>
               <span className="text-lg">
-                <b className="tabular-nums">~{people}</b> בתמונה · <b className="tabular-nums">{presentCount}</b> רשומים
+                <b className="tabular-nums">
+                  {markedByHand ? '' : '~'}
+                  {people}
+                </b>{' '}
+                בתמונה · <b className="tabular-nums">{presentCount}</b> רשומים
               </span>
               <span className="block text-sm">
                 {mismatch ? 'יותר רשומים מאנשים בתמונה: ייתכן שמישהו סימן נוכחות מרחוק.' : 'המספרים תואמים.'}{' '}
-                <span className="opacity-80">ביטחון {Math.round(headcount.confidence * 100)}%</span>
+                <span className="opacity-80">{markedByHand ? 'סומן ידנית' : `ביטחון ${Math.round(headcount.confidence * 100)}%`}</span>
               </span>
             </Callout>
           ))}
@@ -107,9 +164,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
         {running ? (
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="dark" icon={Timer}>
-              {isAfterClass(challenge)
-                ? `בדיקה אחרי השיעור פתוחה עד ${until(challenge.expires_at)}`
-                : `בדיקה ויזואלית פעילה · ${left} ש׳`}
+              {isAfterClass(challenge) ? `בדיקה אחרי השיעור פתוחה עד ${until(challenge.expires_at)}` : `בדיקה ויזואלית פעילה · ${left} ש׳`}
               {` · ${responses.length} תגובות`}
             </Badge>
             <Button variant="secondary" onClick={closeNow} disabled={busy}>
@@ -117,7 +172,8 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
             </Button>
           </div>
         ) : (
-          people !== null && (
+          people !== null &&
+          !editing && (
             <div className="flex flex-wrap items-center gap-2">
               {active && (
                 <Button variant={mismatch ? 'primary' : 'secondary'} onClick={() => launch()} disabled={busy}>
@@ -133,17 +189,52 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
         <ErrorText>{error}</ErrorText>
 
         {headcount && photoUrl && (
-          <details open={showTaps} className="group">
+          <details open={showTaps || !!editing || people === null} className="group">
             <summary className="mb-2 min-h-11 content-center text-sm font-medium text-zinc-700">תמונת הכיתה{showTaps && ' והתגובות'}</summary>
-            <div className="relative overflow-hidden rounded-xl">
-              <img src={photoUrl} alt="תמונת הכיתה" className="block w-full" />
+            {!usedByCheck && !running && (
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {editing ? (
+                  <>
+                    <p className="text-sm text-zinc-700">
+                      <b className="tabular-nums">{editing.length}</b> מסומנים. הקישו על אדם בלי ריבוע כדי להוסיף, או על ריבוע כדי להסיר אותו.
+                    </p>
+                    <span className="flex gap-2">
+                      <Button size="sm" icon={Check} onClick={saveBoxes} loading={busy}>
+                        שמירה
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={stopEditing}>
+                        ביטול
+                      </Button>
+                    </span>
+                  </>
+                ) : (
+                  <Button size="sm" variant="secondary" icon={Pencil} onClick={startEditing}>
+                    {people === null ? 'סימון האנשים בתמונה' : 'תיקון הזיהוי'}
+                  </Button>
+                )}
+              </div>
+            )}
+            <div className={`relative overflow-hidden rounded-xl ${editing ? 'cursor-crosshair' : ''}`} onClick={tapPhoto} data-testid="class-photo">
+              <img src={photoUrl} alt="תמונת הכיתה" className="block w-full select-none" draggable={false} />
               {boxes.map((b, i) => (
                 <span
                   key={i}
-                  className="pointer-events-none absolute rounded border-2 border-white/70"
+                  className={`pointer-events-none absolute rounded border-2 ${
+                    selected === i ? 'border-amber-400 bg-amber-400/25' : editing ? 'border-white shadow-[0_0_0_1px_rgb(0_0_0/0.6)]' : 'border-white/70'
+                  }`}
                   style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
                 />
               ))}
+              {editing && selected !== null && editing[selected] && (
+                <IconButton
+                  icon={X}
+                  label="הסרת הריבוע"
+                  variant="danger"
+                  onClick={removeSelected}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 shadow"
+                  style={{ left: `${(editing[selected].x + editing[selected].w / 2) * 100}%`, top: `${editing[selected].y * 100}%` }}
+                />
+              )}
               {showTaps &&
                 responses
                   .filter((r) => r.x >= 0 && r.y >= 0)
@@ -167,7 +258,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                   <span aria-hidden className={`size-2.5 rounded-full ${VERDICT[v].dot}`} /> {VERDICT[v].label}: <b className="tabular-nums">{counts.get(v)}</b>
                 </span>
               ))}
-            {anyFlagged && <span className="text-warn">המסומנים מופיעים ברשימה עם "לבדיקה".</span>}
+            {anyFlagged && <span className="text-warn">המסומנים מופיעים ברשימה עם "לבדיקה". אחרי שבדקתם מולם, "אישור נוכחות" בתפריט של השורה מוריד את הסימון.</span>}
           </div>
         )}
       </div>
