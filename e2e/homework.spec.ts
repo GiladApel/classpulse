@@ -63,6 +63,7 @@ test('7b · homework: the lecturer publishes a PDF with notes; a student gets fe
   await lp.reload();
   const row = lp.getByRole('row', { name: new RegExp(shai.name) });
   await expect(row).toContainText('2/2');
+  await expect(lp.getByRole('heading', { name: 'סטודנטים (1 הגישו מתוך 1)' })).toBeVisible();
   await expect(row).toContainText('36', { timeout: 15_000 });
   await expect(lp.getByRole('list', { name: 'תרשים הכיתה' })).toContainText(shai.name);
   await expect(lp.getByText('המחוון נעול', { exact: false })).toBeVisible();

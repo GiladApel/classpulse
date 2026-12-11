@@ -42,8 +42,16 @@ export default function AssignmentAdminPage() {
   const [insights, setInsights] = useState<Insights | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // The class to count against: the course's roster (a student who only attended may still hand in, so never fewer than the rows).
+  const [rosterSize, setRosterSize] = useState(0);
   const changeKey = live.map((s) => `${s.id}${s.status}${s.check_count}${s.final_status}`).join();
 
+  useEffect(() => {
+    if (!hw?.course) return;
+    pb.collection('enrollments')
+      .getList(1, 1, { filter: pb.filter('course = {:c}', { c: hw.course }), skipTotal: false })
+      .then((r) => setRosterSize(r.totalItems), (e) => console.error('roster size', e));
+  }, [hw?.course]);
   useEffect(() => {
     api.get<Insights | null>(`/assignments/${id}/insights`).then(setInsights, (e) => console.error('insights', e));
   }, [id]);
@@ -154,7 +162,8 @@ export default function AssignmentAdminPage() {
           />
           <ErrorText>{error}</ErrorText>
 
-          <Section title={`סטודנטים (${handedIn.length} הגישו מתוך ${rows.length})`}>
+          <Section title={`סטודנטים (${handedIn.length} הגישו מתוך ${Math.max(rosterSize, rows.length)})`}>
+            {rosterSize > rows.length && <p className="mb-3 text-sm text-zinc-600">{rosterSize - rows.length} מהרשימה עוד לא בדקו ולא הגישו.</p>}
             <DataTable
               caption="הגשות הסטודנטים"
               columns={columns}
