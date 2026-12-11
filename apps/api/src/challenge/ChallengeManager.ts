@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { type InlineAttachment, LLMBusyError } from '../ai/LLMProvider.js';
-import type { Detection, PeopleDetector } from '../ai/PeopleDetector.js';
+import type { Detection, PeopleCounter } from '../ai/PeopleCounter.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { AttendanceRecord, Session } from '../attendance/types.js';
 import type { Clock } from '../infra/Clock.js';
@@ -18,6 +18,8 @@ export interface HeadcountResult {
   detectionFailed: boolean;
   /** The model service was overloaded, so the count may work on a retry. */
   aiBusy: boolean;
+  /** Who counted: the model, the face detector that stood in for it, or nobody (failed or marked by hand). */
+  countedBy: Detection['method'] | null;
 }
 
 export interface ChallengeOptions {
@@ -45,7 +47,7 @@ export class ChallengeManager {
   private readonly opts: ChallengeOptions;
 
   constructor(
-    private readonly detector: PeopleDetector,
+    private readonly detector: PeopleCounter,
     private readonly images: ImageProcessor,
     private readonly headcounts: HeadcountRepository,
     private readonly challenges: ChallengeRepository,
@@ -81,7 +83,7 @@ export class ChallengeManager {
       },
       { photo: normalized, blurred },
     );
-    return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection, aiBusy };
+    return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection, aiBusy, countedBy: detection?.method ?? null };
   }
 
   /** Runs the detection again on the stored photo, e.g. after the model service was busy. Same lock as correctBoxes. */
@@ -102,7 +104,7 @@ export class ChallengeManager {
     }
     const updated = await this.headcounts.update(headcountId, { boxes: detection.boxes, peopleCount: detection.count, confidence: detection.confidence });
     const presentCount = await this.attendance.presentCount(session.id);
-    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, detection.count), detectionFailed: false, aiBusy: false };
+    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, detection.count), detectionFailed: false, aiBusy: false, countedBy: detection.method };
   }
 
   /**
@@ -119,7 +121,7 @@ export class ChallengeManager {
 
     const updated = await this.headcounts.update(headcountId, { boxes, peopleCount: boxes.length, confidence: 1 });
     const presentCount = await this.attendance.presentCount(session.id);
-    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, boxes.length), detectionFailed: false, aiBusy: false };
+    return { headcount: updated, presentCount, mismatch: this.isMismatch(presentCount, boxes.length), detectionFailed: false, aiBusy: false, countedBy: null };
   }
 
   private isMismatch(presentCount: number, people: number | null): boolean {

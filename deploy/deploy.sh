@@ -21,6 +21,7 @@ cp -r apps/web/dist "$STAGE/web"
 cp package.json package-lock.json "$STAGE/src/"
 cp apps/api/package.json apps/api/Dockerfile "$STAGE/src/apps/api/"
 cp -r apps/api/dist "$STAGE/src/apps/api/dist"
+cp -r apps/api/models "$STAGE/src/apps/api/models"
 cp apps/web/package.json "$STAGE/src/apps/web/"
 
 ssh "$HOST" "mkdir -p $ROOT/secrets $ROOT/pb_data && chmod 700 $ROOT/secrets"

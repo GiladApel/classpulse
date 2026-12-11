@@ -44,7 +44,7 @@ describe('HTTP: headcount + challenges', () => {
 
     const res = await upload();
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ presentCount: 3, mismatch: false, detectionFailed: false, headcount: { peopleCount: 3 } });
+    expect(res.body).toMatchObject({ presentCount: 3, mismatch: false, detectionFailed: false, countedBy: 'ai', headcount: { peopleCount: 3 } });
     expect(res.body.headcount.boxes).toHaveLength(3);
   });
 

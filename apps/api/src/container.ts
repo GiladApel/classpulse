@@ -9,6 +9,8 @@ import type { LLMProvider } from './ai/LLMProvider.js';
 import { LLMProviderFactory } from './ai/LLMProviderFactory.js';
 import { McqGenerator } from './ai/McqGenerator.js';
 import { PracticeQuestionGenerator } from './ai/PracticeQuestionGenerator.js';
+import { FaceCounter } from './ai/FaceCounter.js';
+import { FallbackPeopleCounter, type PeopleCounter } from './ai/PeopleCounter.js';
 import { PeopleDetector } from './ai/PeopleDetector.js';
 import { AttendanceExportService } from './attendance/AttendanceExportService.js';
 import { AttendanceService } from './attendance/AttendanceService.js';
@@ -138,6 +140,8 @@ export interface Ports {
   uploads: UploadStore;
   exporters: Map<ExportFormat, SpreadsheetExporter>;
   llm: LLMProvider;
+  /** Counts faces when the model cannot count the people; without it a failed count is left to the lecturer. */
+  faceCounter?: PeopleCounter;
   images: ImageProcessor;
   resolveUser: UserResolver;
   qrWindowSec: number;
@@ -173,7 +177,7 @@ export function buildContainer(p: Ports): Container {
     exports: new AttendanceExportService(p.attendanceRepo, p.courseRepo, p.userRepo, p.exporters),
     commentsExport: new CommentsExportService(p.postRepo, p.feedbackRepo, p.courseRepo, p.exporters),
     challenges: new ChallengeManager(
-      new PeopleDetector(p.llm),
+      p.faceCounter ? new FallbackPeopleCounter(new PeopleDetector(p.llm), p.faceCounter) : new PeopleDetector(p.llm),
       p.images,
       p.headcountRepo,
       p.challengeRepo,
@@ -242,6 +246,7 @@ export async function buildProductionContainer(cfg: Config): Promise<Container> 
     uploads: new UploadStore(),
     exporters,
     llm: LLMProviderFactory.create(cfg.ai),
+    faceCounter: new FaceCounter(),
     images: new SharpImageProcessor(),
     resolveUser: (token) => resolveUser(cfg.pbUrl, token),
     qrWindowSec: cfg.qrWindowSec,

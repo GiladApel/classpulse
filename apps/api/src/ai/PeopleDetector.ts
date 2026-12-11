@@ -1,11 +1,6 @@
 import type { Box } from '../challenge/types.js';
 import { type Attachment, type LLMProvider, LLMOutputError } from './LLMProvider.js';
-
-export interface Detection {
-  count: number;
-  confidence: number;
-  boxes: Box[];
-}
+import type { Detection, PeopleCounter } from './PeopleCounter.js';
 
 const PROMPT = `You are counting people in a classroom photo for an attendance check.
 Detect every person who is physically present (seated or standing), including partially visible people at the edges and back rows.
@@ -37,7 +32,8 @@ interface Raw {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export class PeopleDetector {
+/** The language model counts the people in the photo (the primary PeopleCounter). */
+export class PeopleDetector implements PeopleCounter {
   constructor(private readonly llm: LLMProvider) {}
 
   async detect(photo: Attachment): Promise<Detection> {
@@ -46,7 +42,7 @@ export class PeopleDetector {
       throw new LLMOutputError('detect_people: missing people[] or confidence');
     }
     const boxes = raw.people.map((p) => PeopleDetector.toBox(p.box_2d)).filter((b): b is Box => b !== null);
-    return { count: boxes.length, confidence: clamp01(raw.confidence), boxes };
+    return { count: boxes.length, confidence: clamp01(raw.confidence), boxes, method: 'ai' };
   }
 
   /** [ymin, xmin, ymax, xmax] on 0–1000 → {x, y, w, h} on 0–1, clamped; degenerate boxes dropped. */
