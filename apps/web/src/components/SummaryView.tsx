@@ -15,7 +15,7 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
 
       {timeline && (
         <div>
-          <p className="mb-1 text-xs font-medium text-zinc-600">ציר זמן: פרקים ו"הלכתי לאיבוד"</p>
+          <h3 className="mb-2 font-semibold">ציר זמן: פרקים ו"הלכתי לאיבוד"</h3>
           <div className="relative h-16 overflow-hidden rounded-lg bg-zinc-100" dir="ltr">
             {timeline.buckets.map((b) =>
               b.count > 0 ? (
@@ -43,7 +43,9 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-zinc-600">לא היו נקודות בלבול משמעותיות.</p>
+            <p className="mt-2 text-sm text-zinc-600">
+              {timeline.buckets.some((b) => b.count > 0) ? 'היו לחיצות בודדות, בלי רגע שבו כמה סטודנטים הלכו לאיבוד יחד.' : 'אף אחד לא לחץ "הלכתי לאיבוד" בשיעור.'}
+            </p>
           )}
         </div>
       )}

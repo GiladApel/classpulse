@@ -16,13 +16,18 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
   const [offsetMin, setOffsetMin] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [timelineError, setTimelineError] = useState('');
   const [error, setError] = useState('');
 
   // The timeline depends on the summary's chapters, so fetch it once the summary exists.
   useEffect(() => {
     setTimeline(null);
+    setTimelineError('');
     if (latest?.status !== 'done') return;
-    api.get<Timeline>(`/recordings/${latest.id}/timeline`).then(setTimeline, (e) => console.error('timeline', e));
+    api.get<Timeline>(`/recordings/${latest.id}/timeline`).then(setTimeline, (e) => {
+      console.error('timeline', e);
+      setTimelineError('לא הצלחנו לטעון את ציר הזמן של "הלכתי לאיבוד". רעננו את הדף כדי לנסות שוב.');
+    });
   }, [latest?.id, latest?.status]);
 
   const upload = async (file: File) => {
@@ -91,7 +96,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
         </p>
       )}
 
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{error || timelineError}</ErrorText>
       {latest?.status === 'done' && latest.summary && <SummaryView summary={latest.summary} timeline={timeline} />}
     </Section>
     {latest?.status === 'done' && <CoachingReport recordingId={latest.id} refreshKey={latest.updated} />}
