@@ -28,6 +28,11 @@ interface Props {
 /** A press that moves less than this many pixels is a tap, not a drag. */
 const DRAG_PX = 8;
 
+interface HeadcountResponse {
+  aiBusy: boolean;
+  countedBy: 'ai' | 'faces' | null;
+}
+
 /**
  * Class photo → AI count (the lecturer can fix its boxes) → optional visual check → live map of taps on the clear photo.
  * The visual check is the main action when the numbers don't match; the after-class check runs on the same photo.
@@ -37,6 +42,8 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const [selected, setSelected] = useState<number | null>(null);
   const [draft, setDraft] = useState<Box | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  // 'faces': the model was unavailable and the server's face detector counted (people looking down are missed).
+  const [countedBy, setCountedBy] = useState<'ai' | 'faces' | null>(null);
   const press = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
   const img = useRef<HTMLImageElement>(null);
   const { run, busy, error } = useAction();
@@ -54,14 +61,19 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
     form.set('photo', file);
     setEditing(null);
     return run(async () => {
-      const res = await api.upload<{ aiBusy: boolean }>(`/sessions/${sessionId}/headcounts`, form);
+      const res = await api.upload<HeadcountResponse>(`/sessions/${sessionId}/headcounts`, form);
       setAiBusy(res.aiBusy);
+      setCountedBy(res.countedBy);
     });
   };
 
   const detectAgain = async () => {
     if (!headcount) return;
-    if (await run(() => api.post(`/headcounts/${headcount.id}/detect`))) setAiBusy(false);
+    const res = await run(() => api.post<HeadcountResponse>(`/headcounts/${headcount.id}/detect`));
+    if (res) {
+      setAiBusy(false);
+      setCountedBy(res.countedBy);
+    }
   };
 
   const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
@@ -170,8 +182,11 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
               </span>
               <span className="block text-sm">
                 {mismatch ? 'יותר רשומים מאנשים בתמונה: ייתכן שמישהו סימן נוכחות מרחוק.' : 'המספרים תואמים.'}{' '}
-                <span className="opacity-80">{markedByHand ? 'סומן ידנית' : `ביטחון ${Math.round(headcount.confidence * 100)}%`}</span>
+                <span className="opacity-80">{markedByHand ? 'סומן ידנית' : countedBy === 'faces' ? 'ספירת פנים' : `ביטחון ${Math.round(headcount.confidence * 100)}%`}</span>
               </span>
+              {countedBy === 'faces' && !markedByHand && (
+                <span className="mt-1 block text-sm">שירות ה-AI לא היה זמין, אז ספרנו פנים בתמונה. מי שהסתכל למטה לא נספר: בדקו את הריבועים והוסיפו את מי שחסר.</span>
+              )}
             </Callout>
           ))}
 
