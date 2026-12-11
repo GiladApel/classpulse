@@ -4,7 +4,7 @@ import { type FeedScope, feedFilter, myVotesFilter, postUrl } from '../lib/feed'
 import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Sparkles } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
-import { type PostRecord, useLiveList, useLiveRecords } from '../lib/useLiveRecords';
+import { type PostRecord, useLiveList, useLiveRecords, votesText } from '../lib/useLiveRecords';
 import { Badge, Button, EmptyState, ErrorText, IconButton, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
 import { Bidi } from './ui/Bidi';
 
@@ -224,7 +224,7 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
           <ul className="flex max-h-[36rem] flex-col divide-y divide-zinc-100 overflow-y-auto">
             {sorted.map((p) => (
               <li key={p.id} className={`flex items-start gap-3 py-3 ${p.answered && answering !== p.id ? 'opacity-60' : ''}`}>
-                <span className="flex min-w-12 shrink-0 flex-col items-center rounded-xl bg-zinc-100 px-2 py-1 text-sm tabular-nums" aria-label={`${p.votes} הצבעות`}>
+                <span className="flex min-w-12 shrink-0 flex-col items-center rounded-xl bg-zinc-100 px-2 py-1 text-sm tabular-nums" aria-label={votesText(p.votes)}>
                   <ArrowBigUp aria-hidden className="size-4" />
                   {p.votes}
                 </span>

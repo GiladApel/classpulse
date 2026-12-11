@@ -104,6 +104,8 @@ export function currentPoll(polls: PollRecord[], recentSec: number): PollRecord 
   return closed && Date.now() - parseDate(closed.closed_at).getTime() < recentSec * 1000 ? closed : null;
 }
 
+export const votesText = (n: number) => (n === 1 ? 'הצבעה אחת' : `${n} הצבעות`);
+
 export const tally = (options: string[], votes: { option_index: number }[]) => {
   const counts = options.map(() => 0);
   for (const v of votes) if (v.option_index < counts.length) counts[v.option_index]++;

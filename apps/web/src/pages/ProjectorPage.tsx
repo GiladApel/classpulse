@@ -8,7 +8,7 @@ import { Maximize, Smartphone } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAttendance } from '../lib/useAttendance';
 import { isRunning, useCountdown, useLatestChallenge } from '../lib/useChallenge';
-import { currentPoll, type PollRecord, tally, useLiveRecords, useTick } from '../lib/useLiveRecords';
+import { currentPoll, type PollRecord, tally, useLiveRecords, useTick, votesText } from '../lib/useLiveRecords';
 import { Bidi } from '../components/ui/Bidi';
 
 interface QrTicket {
@@ -117,7 +117,7 @@ export default function ProjectorPage() {
             <span>{poll.status === 'open' ? 'הצביעו בטלפון' : 'הסקר נסגר'}</span>
             <span aria-hidden>·</span>
             <span>
-              <b className="tabular-nums text-zinc-950">{poll.status === 'open' ? votes.length : (poll.results?.total ?? 0)}</b> הצבעות
+              <b className="tabular-nums text-zinc-950">{votesText(poll.status === 'open' ? votes.length : (poll.results?.total ?? 0))}</b>
             </span>
             {poll.status === 'open' && <PollTimer closesAt={poll.closes_at} className="font-semibold text-zinc-950" />}
           </p>

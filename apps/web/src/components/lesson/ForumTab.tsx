@@ -38,6 +38,7 @@ export default function ForumTab({ sessionId, courseId, lecturer, live, paused, 
       <>
         {!live && <FeedbackResults sessionId={sessionId} />}
         <EngagementPanel sessionId={sessionId} active={live} paused={paused} />
+        <ClosedPolls sessionId={sessionId} />
       </>
     );
 

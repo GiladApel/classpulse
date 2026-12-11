@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { Camera, CircleHelp, ImageUp, Lock, LockOpen, Pencil, Plus, X } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
-import { type PollRecord, tally, useLiveRecords } from '../lib/useLiveRecords';
+import { type PollRecord, tally, useLiveRecords, votesText } from '../lib/useLiveRecords';
 import { FeedBoard } from './Feed';
 import PollBars from './PollBars';
 import PollTimer from './PollTimer';
@@ -101,7 +101,7 @@ function ConfusionCard({ sessionId }: { sessionId: string }) {
 
 function PollManager({ sessionId, active }: { sessionId: string; active: boolean }) {
   const polls = useLiveRecords<PollRecord>('polls', pb.filter('session = {:s}', { s: sessionId }));
-  // Only the open poll; once closed its results live on the projector and the lecture page.
+  // Only the open poll; closed ones are listed below the panel (ForumTab) and on the projector.
   const shown = polls.find((p) => p.status === 'open');
   const votes = useLiveRecords<RecordModel & { option_index: number }>('poll_votes', pb.filter('poll = {:p}', { p: shown?.id ?? '' }), '', !!shown);
   // correct_index is hidden from PB reads; remember it from the API response of the poll we launched.
@@ -148,7 +148,7 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
             <div className="mb-3 flex items-start justify-between gap-2">
               <p className="font-medium">{shown.question}</p>
               <Badge tone="dark">
-                פתוח · {votes.length} הצבעות <PollTimer closesAt={shown.closes_at} className="ms-1" />
+                פתוח · {votesText(votes.length)} <PollTimer closesAt={shown.closes_at} className="ms-1" />
               </Badge>
             </div>
             {/* The lecturer sees the answer marked; students and the projector see it only after close. */}
