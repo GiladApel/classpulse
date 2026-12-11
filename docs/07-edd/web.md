@@ -103,6 +103,8 @@ classDiagram
 - **Closed polls.** The lecturer's questions tab lists the lesson's closed polls with their results under the open one, as the student's page does after the lesson.
 - **Manual attendance.** The lecturer picks the student from the roster (rows of students who signed in); typing a student number is only for someone not on it, since most keys are generated at sign-in.
 - **Homework links.** `/a/:id` is the student's page; a lecturer who opens it (`AssignmentForStudent`) is sent to `/dash/assignment/:id`.
+- **Your own question.** Post authors are hidden fields, so the page cannot ask who wrote a question; `lib/myPosts.ts` keeps the ids of the questions this device posted (localStorage) and the vote button on them is greyed out as "השאלה שלך". On another device the server's `OWN_POST` still refuses the vote.
+- **Course page header.** The course name is the heading and its code follows it, as on the home page.
 - **Timeline errors.** If the "I'm lost" timeline cannot be loaded, the summary says so instead of dropping the timeline in silence.
 - **Questions order.** Open before answered; among open ones by votes (or newest first), ties by time.
 - **Seat picker.** A tap gives `(x, y)` as fractions of the photo; with the keyboard, arrows move a marker by 5 % and Enter sends it.

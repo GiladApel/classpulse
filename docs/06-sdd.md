@@ -108,6 +108,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | "I'm lost" pressed again within its minute / one vote | הלחיצה הקודמת שלך כבר נספרה / הצבעה אחת |
 | Manual attendance: a student from the roster / someone not on it | סטודנט · בחרו מהרשימה… / מישהו שלא ברשימה… |
 | The lesson's closed polls (lecturer's questions tab, student's lesson after it ends) | סקרים מהשיעור |
+| The student's own question (its vote button is greyed out) | השאלה שלך |
 | The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
