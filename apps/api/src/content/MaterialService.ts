@@ -40,6 +40,13 @@ export class MaterialService {
     );
   }
 
+  /** A file's title starts as its file name; the lecturer can give it a readable one. */
+  async rename(materialId: string, title: string): Promise<Material> {
+    await this.get(materialId);
+    if (!title.trim()) throw new DomainError('EMPTY_TITLE', 'צריך כותרת');
+    return this.materials.update(materialId, { title: title.trim() });
+  }
+
   async remove(materialId: string): Promise<void> {
     await this.get(materialId);
     await this.materials.delete(materialId);

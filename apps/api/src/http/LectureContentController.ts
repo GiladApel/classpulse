@@ -75,6 +75,12 @@ export class LectureContentController {
       return c.json(materialDto(await this.materials.addLink(session, str(b, 'title', { max: 200, optional: true }), str(b, 'url', { max: 2000 }))), 201);
     });
 
+    app.put('/materials/:id', requireLecturer, async (c) => {
+      const m = await this.materials.get(c.req.param('id'));
+      await this.sessions.getOwned(m.sessionId, c.get('user').id);
+      return c.json(materialDto(await this.materials.rename(m.id, str(await jsonBody(c.req), 'title', { max: 200 }))));
+    });
+
     app.delete('/materials/:id', requireLecturer, async (c) => {
       const m = await this.materials.get(c.req.param('id'));
       await this.sessions.getOwned(m.sessionId, c.get('user').id);

@@ -60,7 +60,7 @@ describe('HTTP: lecture page content after the lecture', () => {
     expect((await request('lect', 'POST', `/sessions/${s1}/practice/drafts`, pptx)).status).toBe(400);
   });
 
-  it('materials: a link and a file after the end; students cannot add or delete', async () => {
+  it('materials: a link and a file after the end, renamed by the lecturer; students cannot add, rename or delete', async () => {
     const s1 = await lecture('dana');
     const link = await request('lect', 'POST', `/sessions/${s1}/materials`, { title: 'Observer', url: 'https://refactoring.guru/design-patterns/observer' });
     expect(link).toMatchObject({ status: 201, body: { kind: 'link', title: 'Observer' } });
@@ -70,6 +70,9 @@ describe('HTTP: lecture page content after the lecture', () => {
     form.set('file', new File(['%PDF-1.4'], 'slides.pdf', { type: 'application/pdf' }));
     form.set('title', 'שקפים');
     expect(await request('lect', 'POST', `/sessions/${s1}/materials`, form)).toMatchObject({ status: 201, body: { kind: 'file', title: 'שקפים', filename: 'slides.pdf' } });
+    expect(await request('lect', 'PUT', `/materials/${link.body.id}`, { title: '  תבנית Observer ' })).toMatchObject({ status: 200, body: { title: 'תבנית Observer' } });
+    expect((await request('lect', 'PUT', `/materials/${link.body.id}`, { title: '   ' })).body.code).toBe('EMPTY_TITLE');
+    expect((await request('dana', 'PUT', `/materials/${link.body.id}`, { title: 'x' })).status).toBe(403);
 
     expect((await request('dana', 'POST', `/sessions/${s1}/materials`, { url: 'https://x.y' })).status).toBe(403);
     expect((await request('dana', 'DELETE', `/materials/${link.body.id}`)).status).toBe(403);
