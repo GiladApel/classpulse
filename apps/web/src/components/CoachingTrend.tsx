@@ -2,7 +2,19 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import type { CoachingTrendPoint, LectureCoaching } from '../lib/content';
 import { parseDate } from '../lib/device';
-import { Card } from './ui';
+import { Link } from 'react-router';
+import { Card, Stat } from './ui';
+
+/** Pushes label baselines apart (keeping their order) so labels for equal scores don't overlap. */
+export function spreadLabels(ys: number[], gap: number): number[] {
+  const order = ys.map((v, i) => i).sort((a, b) => ys[a] - ys[b] || a - b);
+  const out = [...ys];
+  for (let k = 1; k < order.length; k++) {
+    const prev = out[order[k - 1]];
+    if (out[order[k]] - prev < gap) out[order[k]] = prev + gap;
+  }
+  return out;
+}
 
 // Categorical slots 1–3 of the validated reference palette (light surface). Aqua is under 3:1, so every line is also
 // labelled directly and the numbers are available as a table.
@@ -27,18 +39,48 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
 
   if (points.length === 0) return null;
 
+  const day = (p: CoachingTrendPoint) => parseDate(p.startedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+  const heading = (
+    <div>
+      <h2 className="font-semibold">ציוני השיעורים לאורך הקורס</h2>
+      <p className="text-sm text-zinc-600">ציוני ה-AI מהקלטת כל שיעור, מ-1 עד 5</p>
+    </div>
+  );
+
+  // One lesson has no trend: show its three scores.
+  if (points.length === 1) {
+    const p = points[0];
+    return (
+      <Card className="flex flex-col gap-3">
+        {heading}
+        <div className="grid grid-cols-3 gap-2">
+          {SERIES.map((s) => (
+            <Stat key={s.key} value={`${p.scores[s.key]}/5`} label={s.label} />
+          ))}
+        </div>
+        <p className="text-sm text-zinc-600">
+          {p.title} · {day(p)} ·{' '}
+          <Link to={`/lesson/${p.sessionId}?tab=materials`} className="font-medium text-zinc-900 underline underline-offset-2">
+            לדוח השיעור
+          </Link>
+        </p>
+        <p className="text-sm text-zinc-500">אחרי השיעור המוקלט הבא יופיע כאן גרף שמראה את השינוי.</p>
+      </Card>
+    );
+  }
+
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
   // Right-to-left: the first lesson sits on the right, like the rest of the page.
-  const x = (i: number) => (points.length === 1 ? PAD.left + plotW / 2 : PAD.left + plotW - (i * plotW) / (points.length - 1));
+  const x = (i: number) => PAD.left + plotW - (i * plotW) / (points.length - 1);
   const y = (v: number) => PAD.top + plotH - ((v - 1) / 4) * plotH;
-  const day = (p: CoachingTrendPoint) => parseDate(p.startedAt).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
   const last = points.length - 1;
+  const labelY = spreadLabels(SERIES.map((s) => y(points[last].scores[s.key]) + 4), 14);
 
   return (
     <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">מגמת דוחות השיעור</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        {heading}
         <ul className="flex flex-wrap gap-3 text-sm text-zinc-700" aria-label="מקרא">
           {SERIES.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
@@ -65,16 +107,14 @@ export default function CoachingTrend({ courseId }: { courseId: string }) {
             </text>
           ))}
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />}
-          {SERIES.map((s) => (
+          {SERIES.map((s, si) => (
             <g key={s.key}>
-              {points.length > 1 && (
-                <polyline fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" points={points.map((p, i) => `${x(i)},${y(p.scores[s.key])}`).join(' ')} />
-              )}
+              <polyline fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" points={points.map((p, i) => `${x(i)},${y(p.scores[s.key])}`).join(' ')} />
               {points.map((p, i) => (
                 <circle key={p.sessionId} cx={x(i)} cy={y(p.scores[s.key])} r={hover === i ? 5 : 4} fill={s.color} stroke="#ffffff" strokeWidth={2} />
               ))}
               {/* Direct label at the newest lesson (left end). */}
-              <text x={x(last) - 10} y={y(points[last].scores[s.key]) + 4} fontSize={11} fill="#334155" textAnchor="end">
+              <text x={x(last) - 10} y={labelY[si]} fontSize={11} fill="#334155" textAnchor="end">
                 {s.label}
               </text>
             </g>
