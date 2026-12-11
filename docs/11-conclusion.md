@@ -73,6 +73,17 @@ A lecturer could create a course but not rename or delete it. The course page's 
 ### One attendance check (M20)
 The lesson had two spot checks: Roll-call (rescan a one-time QR within 30 s) and Visual Ping (tap your seat on the blurred class photo). Roll-call is gone. It was the weaker one, since a code can be photographed and sent out of the room in 30 s, and it was one more choice and one more projector screen to explain. Visual Ping got the piece it lacked: the lecturer now fixes the model's boxes on the class photo before the check (tap a missed person to add a box, tap a wrong box to remove it), and the count and the labels follow the fixed boxes. This also covers the case Roll-call was the fallback for: a photo the model could not count can now be marked by hand. The after-class check is a button instead of a menu, and a flagged student is told to see the lecturer instead of "the lecturer will check". FR-AF-03 now states the correction; TC-013, TC-014 and TC-015 test it.
 
+### Fixes from a full test run (M21)
+A tester went through the app as a lecturer and as a student on production. Checking each finding against the server log and the database showed that half were one cause: a lesson left open since the day before. The lesson stayed "live", and an "I'm lost" press landed 20 hours into a 45-minute transcript. A lesson still open 5 hours after its start now ends by itself. The other real defects fixed:
+- The confusion ratio ignored members who pressed without checking in.
+- The practice check scored a wrong final result like a partly right one (70 against the hand-in grade's 20). Both now use one scale.
+- A student could upvote their own question.
+- Formulas inside Hebrew were drawn backwards ("(2^n)O?").
+- A class count that came back late from a busy AI service never reached the open screen.
+- Homework hand-ins were counted against those who had started, not against the roster.
+
+Smaller fixes: the course name before its code and on the live-lesson card, tab rows that fit a 360 px phone, a capped class photo, a visible "שמירה", renaming materials, a Hebrew roster name over an English Google name, and homework not handed in yet on the student's home. Two findings were not defects: the "I'm lost" button changes only after the server answers, and the 80 the tester saw was the practice check, while the lecturer's grade was 60.
+
 ## 2. Plan vs. actual
 
 | Deliverable | Planned (SoW) | Actual | Accepted? |
