@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import AppShell from '../components/AppShell';
 import LiveLessonLink from '../components/LiveLessonLink';
 import Timetable from '../components/Timetable';
-import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, Menu, PageHeader, Section, Skeleton } from '../components/ui';
+import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
 import { api, type SessionDto } from '../lib/api';
 import { getLocation } from '../lib/device';
 import { EllipsisVertical, Plus } from '../lib/icons';
@@ -37,7 +37,7 @@ export default function LecturerHomePage() {
       <PageHeader title={`שלום ${user.name.split(' ')[0]}`} />
 
       {running ? (
-        <LiveLessonLink to={`/lesson/${running.id}`} label="שיעור פעיל" title={`${courseById.get(running.course)?.code} · ${running.title}`} action="חזרה לשיעור" />
+        <LiveLessonLink to={`/lesson/${running.id}`} label="שיעור פעיל" title={`${courseById.get(running.course)?.name ?? ''} · ${running.title}`} action="חזרה לשיעור" />
       ) : current ? (
         <Card className="flex flex-wrap items-center justify-between gap-4 border-2 border-accent">
           <span>
@@ -46,7 +46,7 @@ export default function LecturerHomePage() {
               {current.room && ` · חדר ${current.room}`}
             </span>
             <span className="block text-xl font-semibold">
-              {courseById.get(current.course)?.code} · {courseById.get(current.course)?.name}
+              {courseById.get(current.course)?.name}
             </span>
           </span>
           <Button size="lg" loading={lesson.busy} onClick={() => open(() => startLesson(current.course))}>
@@ -56,7 +56,7 @@ export default function LecturerHomePage() {
       ) : (
         upcoming && (
           <p className="text-zinc-600">
-            השיעור הבא: <b>{courseById.get(upcoming.course)?.code}</b> ביום {DAYS[upcoming.weekday]} ב-<span className="tabular-nums">{upcoming.starts}</span>
+            השיעור הבא: <b>{courseById.get(upcoming.course)?.name}</b> ביום {DAYS[upcoming.weekday]} ב-<span className="tabular-nums">{upcoming.starts}</span>
           </p>
         )
       )}
@@ -81,13 +81,14 @@ export default function LecturerHomePage() {
               return (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
                   <Link to={`/course/${c.id}`} className="min-h-11 content-center underline-offset-2 hover:underline">
-                    <b>{c.code}</b> · {c.name}
+                    <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
                   </Link>
                   <span className="flex items-center gap-1">
                     {session ? (
-                      <Button variant="secondary" onClick={() => navigate(`/lesson/${session.id}`)}>
-                        חזרה לשיעור
-                      </Button>
+                      <span className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium">
+                        <LiveDot />
+                        שיעור פעיל
+                      </span>
                     ) : (
                       <Button variant="secondary" disabled={lesson.busy} onClick={() => open(() => startLesson(c.id))}>
                         התחלת שיעור

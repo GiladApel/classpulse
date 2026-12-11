@@ -28,12 +28,12 @@ function StudentHome({ user }: { user: UserRecord }) {
       <AfterClassChecks />
 
       {live.map((s) => (
-        <LiveLessonLink key={s.id} to={`/lesson/${s.id}`} label="שיעור פעיל עכשיו" title={`${courseById.get(s.course)?.code} · ${s.title}`} action="כניסה לשיעור" />
+        <LiveLessonLink key={s.id} to={`/lesson/${s.id}`} label="שיעור פעיל עכשיו" title={`${courseById.get(s.course)?.name ?? ''} · ${s.title}`} action="כניסה לשיעור" />
       ))}
       {upcoming && (
         <p className="rounded-2xl border border-zinc-200 bg-white px-5 py-4">
           <span className="block text-sm text-zinc-600">השיעור הבא</span>
-          <span className="font-semibold">{courseById.get(upcoming.course)?.code}</span> · יום {DAYS[upcoming.weekday]}{' '}
+          <span className="font-semibold">{courseById.get(upcoming.course)?.name}</span> · יום {DAYS[upcoming.weekday]}{' '}
           <span className="tabular-nums">{upcoming.starts}</span>
           {upcoming.room && ` · חדר ${upcoming.room}`}
         </p>
@@ -62,7 +62,7 @@ function StudentHome({ user }: { user: UserRecord }) {
               <li key={c.id}>
                 <Link to={`/course/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-3 hover:text-zinc-600">
                   <span>
-                    <b>{c.code}</b> · {c.name}
+                    <b>{c.name}</b> <span className="text-sm text-zinc-500">{c.code}</span>
                   </span>
                   <span className="flex items-center gap-1 text-sm text-zinc-500">
                     שיעורים ומטלות

@@ -40,7 +40,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
 
   // Yael signs in once and finds the course and its timetable at home.
   const yp = await phone(browser, yael, 0);
-  await expect(yp.getByRole('link', { name: /OOP · תכנות מונחה עצמים/ })).toBeVisible();
+  await expect(yp.getByRole('link', { name: /תכנות מונחה עצמים OOP/ })).toBeVisible();
   await expect(yp.getByText('חדר 305').first()).toBeVisible(); // the phone layout comes first
 
   // The lecturer starts the lesson from the "now" card on his home screen.
@@ -121,7 +121,7 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
     await expect(lp.getByRole('row', { name: /רוני לב/ }).getByTitle('נכנס/ה לאפליקציה')).toContainText('רוני לב', { timeout: 10_000 });
     await expect(lp.getByText('ברשימה עוד לא נכנסו לאפליקציה')).toHaveCount(0);
     await rp.reload();
-    await expect(rp.getByRole('link', { name: new RegExp(`E2E · E2E mail`) })).toBeVisible({ timeout: 10_000 });
+    await expect(rp.getByRole('link', { name: new RegExp(`E2E mail E2E`) })).toBeVisible({ timeout: 10_000 });
   } finally {
     await mail.cleanup();
   }
