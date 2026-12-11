@@ -1,8 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { CourseRedirect, LessonRedirect, RequireLecturer, RequireSignedIn, RequireStudent } from './components/guards';
+import { AssignmentForStudent, CourseRedirect, LessonRedirect, RequireLecturer, RequireSignedIn, RequireStudent } from './components/guards';
 import { Screen, Spinner } from './components/ui';
-import AssignmentPage from './pages/AssignmentPage';
 import CheckInPage from './pages/CheckInPage';
 import CourseHubPage from './pages/CourseHubPage';
 import HomePage from './pages/HomePage';
@@ -23,7 +22,7 @@ const router = createBrowserRouter([
   { path: '/onboarding', element: <OnboardingPage /> },
   { path: '/c/:token', element: <RequireStudent><CheckInPage /></RequireStudent> },
   { path: '/course/:id', element: <RequireSignedIn><CourseHubPage /></RequireSignedIn> },
-  { path: '/a/:id', element: <RequireStudent><AssignmentPage /></RequireStudent> },
+  { path: '/a/:id', element: <AssignmentForStudent /> },
   { path: '/lesson/:id', element: <RequireSignedIn><LessonPage /></RequireSignedIn> },
   { path: '/lecture/:id', element: <LessonRedirect /> },
   { path: '/admin', element: <AdminPage /> },

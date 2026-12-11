@@ -146,7 +146,9 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await lm.goto(`/lesson/${sessionId}?tab=homework`);
   await expect(lm.getByRole('link', { name: /תרגיל בטלפון/ })).toBeVisible({ timeout: 15_000 });
   await expectPhoneLayout(lm, 'lecturer lesson homework');
-  await lm.goto(`/dash/assignment/${homeworkId}`);
+  // The student link (/a/) opens the lecturer's own page for the homework.
+  await lm.goto(`/a/${homeworkId}`);
+  await lm.waitForURL(`**/dash/assignment/${homeworkId}`);
   await expect(lm.getByRole('heading', { name: 'תרגיל בטלפון' })).toBeVisible({ timeout: 15_000 });
   await expectPhoneLayout(lm, 'lecturer homework page');
 });

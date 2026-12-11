@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';
 import { api, ApiError } from '../lib/api';
 import { pb, useUser } from '../lib/pb';
+import AssignmentPage from '../pages/AssignmentPage';
 
 const nextParam = (loc: { pathname: string; search: string }) => `?next=${encodeURIComponent(loc.pathname + loc.search)}`;
 
@@ -70,6 +71,18 @@ export function RequireLecturer({ children }: { children: ReactNode }) {
 export function LessonRedirect() {
   const { id = '' } = useParams();
   return <Navigate to={`/lesson/${id}`} replace />;
+}
+
+/** A homework link opened by a lecturer (shared with the class, or tapped from the student home) goes to their own page for it. */
+export function AssignmentForStudent() {
+  const user = useUser();
+  const { id = '' } = useParams();
+  if (user?.role === 'lecturer') return <Navigate to={`/dash/assignment/${id}`} replace />;
+  return (
+    <RequireStudent>
+      <AssignmentPage />
+    </RequireStudent>
+  );
 }
 
 /** The old lecturer course address now opens the course page on its homework tab. */
