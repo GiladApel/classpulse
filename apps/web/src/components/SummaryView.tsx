@@ -1,5 +1,6 @@
 import { formatSec, type LectureSummary, type Timeline } from '../lib/content';
 import { TriangleAlert } from '../lib/icons';
+import { Bidi } from './ui/Bidi';
 
 /** Lecture summary; with a timeline (lecturer only), "I'm lost" spikes are drawn over the chapters. */
 export default function SummaryView({ summary, timeline }: { summary: LectureSummary; timeline?: Timeline | null }) {
@@ -56,8 +57,8 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
                 {formatSec(c.startSec)}
               </span>
               <span>
-                <span className="font-medium">{c.title}</span>
-                {c.summary && <span className="text-zinc-600"> — {c.summary}</span>}
+                <span className="font-medium"><Bidi>{c.title}</Bidi></span>
+                {c.summary && <span className="text-zinc-600"> — <Bidi>{c.summary}</Bidi></span>}
               </span>
             </li>
           ))}
@@ -70,8 +71,8 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
           <dl className="grid gap-2 sm:grid-cols-2">
             {summary.concepts.map((c) => (
               <div key={c.term} className="rounded-lg border border-zinc-200 p-2">
-                <dt className="font-medium">{c.term}</dt>
-                <dd className="text-sm text-zinc-600">{c.explanation}</dd>
+                <dt className="font-medium"><Bidi>{c.term}</Bidi></dt>
+                <dd className="text-sm text-zinc-600"><Bidi>{c.explanation}</Bidi></dd>
               </div>
             ))}
           </dl>
@@ -86,9 +87,9 @@ export default function SummaryView({ summary, timeline }: { summary: LectureSum
               <li key={i}>
                 <details className="rounded-lg border border-zinc-200 p-2">
                   <summary className="cursor-pointer font-medium">
-                    {i + 1}. {q.question}
+                    {i + 1}. <Bidi>{q.question}</Bidi>
                   </summary>
-                  <p className="mt-1 text-sm text-zinc-700">{q.answer}</p>
+                  <p className="mt-1 text-sm text-zinc-700"><Bidi>{q.answer}</Bidi></p>
                 </details>
               </li>
             ))}

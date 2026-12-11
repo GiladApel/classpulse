@@ -1,4 +1,5 @@
 import { CircleCheck } from '../lib/icons';
+import { Bidi } from './ui/Bidi';
 
 /**
  * Horizontal result bars in answer order (they never jump while votes arrive), with the count and percentage at the
@@ -32,7 +33,7 @@ export default function PollBars({
             <div className="relative flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 font-medium">
                 {correct && <CircleCheck aria-label="התשובה הנכונה" className="size-[1.1em] shrink-0 text-ok" />}
-                {o}
+                <Bidi>{o}</Bidi>
                 {i === mine && <span className={`${big ? 'text-xl' : 'text-xs'} font-normal text-zinc-600`}>(בחרת)</span>}
               </span>
               <span className="shrink-0 tabular-nums">

@@ -9,6 +9,7 @@ import { pb } from '../lib/pb';
 import { useAttendance } from '../lib/useAttendance';
 import { isRunning, useCountdown, useLatestChallenge } from '../lib/useChallenge';
 import { currentPoll, type PollRecord, tally, useLiveRecords, useTick } from '../lib/useLiveRecords';
+import { Bidi } from '../components/ui/Bidi';
 
 interface QrTicket {
   token: string;
@@ -105,7 +106,7 @@ export default function ProjectorPage() {
         </div>
       ) : poll ? (
         <div className="flex w-full max-w-6xl flex-col gap-10">
-          <h1 className="text-center text-6xl leading-tight font-bold">{poll.question}</h1>
+          <h1 className="text-center text-6xl leading-tight font-bold"><Bidi>{poll.question}</Bidi></h1>
           <PollBars
             size="xl"
             options={poll.options}

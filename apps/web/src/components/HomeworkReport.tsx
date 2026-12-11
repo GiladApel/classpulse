@@ -1,4 +1,5 @@
 import type { GuideOutline, HomeworkReport as Report, SubmissionView } from '../lib/content';
+import { Bidi } from './ui/Bidi';
 
 const tone = (score: number) => (score >= 85 ? 'text-ok bg-ok-soft' : score >= 60 ? 'text-warn bg-warn-soft' : 'text-bad bg-bad-soft');
 
@@ -58,9 +59,9 @@ export default function HomeworkReport({
                     </p>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-bold tabular-nums ${m?.answered ? tone(m.score) : 'bg-zinc-100 text-zinc-600'}`}>{m?.answered ? m.score : 'לא נענה'}</span>
                   </div>
-                  {m?.meets && <p className="text-sm text-ok">✓ {m.meets}</p>}
-                  {m?.missing && <p className="text-sm text-bad">✗ {m.missing}</p>}
-                  {m?.direction && <p className="text-sm text-zinc-950">→ {m.direction}</p>}
+                  {m?.meets && <p className="text-sm text-ok">✓ <Bidi>{m.meets}</Bidi></p>}
+                  {m?.missing && <p className="text-sm text-bad">✗ <Bidi>{m.missing}</Bidi></p>}
+                  {m?.direction && <p className="text-sm text-zinc-950">→ <Bidi>{m.direction}</Bidi></p>}
                 </div>
               );
             })}

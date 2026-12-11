@@ -9,6 +9,7 @@ import { parseDate } from '../lib/device';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import { ArrowLeftRight, EllipsisVertical, FileText, Lock, Sparkles, Trash2, Users } from '../lib/icons';
+import { Bidi } from '../components/ui/Bidi';
 
 interface Who {
   submissionId: string;
@@ -252,16 +253,16 @@ export default function AssignmentAdminPage() {
                     {guide.questions.map((q, qi) => (
                       <li key={q.id}>
                         <b>
-                          {qi + 1}. {q.title}
+                          {qi + 1}. <Bidi>{q.title}</Bidi>
                         </b>
                         <ul className="ms-4 flex list-disc flex-col gap-1 text-zinc-700">
                           {q.sections.map((s) => (
                             <li key={s.id}>
-                              {s.asked}
+                              <Bidi>{s.asked}</Bidi>
                               {s.requirements.length > 0 && <span className="text-zinc-600"> · {s.requirements.join(' · ')}</span>}
                               <details className="text-zinc-600">
                                 <summary className="cursor-pointer text-xs text-zinc-950">תשובה מצופה</summary>
-                                <p className="whitespace-pre-line">{s.expected}</p>
+                                <p className="whitespace-pre-line"><Bidi>{s.expected}</Bidi></p>
                                 {s.givingAway && <p className="text-xs text-zinc-600">לא לגלות לסטודנט: {s.givingAway}</p>}
                               </details>
                             </li>

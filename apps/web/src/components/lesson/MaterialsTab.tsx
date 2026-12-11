@@ -5,6 +5,7 @@ import { useLiveRecords } from '../../lib/useLiveRecords';
 import SummaryView from '../SummaryView';
 import { BookOpen, FileText, Link } from '../../lib/icons';
 import { EmptyState, Section } from '../ui';
+import { Bidi } from '../ui/Bidi';
 
 // Lecturer-only, so students never download them.
 const RecordingPanel = lazy(() => import('../RecordingPanel'));
@@ -67,7 +68,7 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
           <p className="mb-3 text-sm text-zinc-600">שאלות לחזרה על החומר. נסו לענות לעצמכם.</p>
           <ol className="flex list-decimal flex-col gap-2 ps-5">
             {practice.map((q) => (
-              <li key={q.id}>{q.question}</li>
+              <li key={q.id}><Bidi>{q.question}</Bidi></li>
             ))}
           </ol>
         </Section>

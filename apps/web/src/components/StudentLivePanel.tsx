@@ -10,6 +10,7 @@ import FeedbackCard from './FeedbackCard';
 import PollBars from './PollBars';
 import PollTimer from './PollTimer';
 import { Badge, Button, Card, ErrorText, inputClass } from './ui';
+import { Bidi } from './ui/Bidi';
 
 /**
  * The student's phone during a lesson. One thing at a time: an open poll they have not answered takes the whole
@@ -146,12 +147,12 @@ function PollCard({ poll, mine, vote, error }: ReturnType<typeof useStudentPoll>
           <Badge tone={open ? 'dark' : 'neutral'}>{open ? 'סקר פתוח' : 'תוצאות הסקר'}</Badge>
           {open && <PollTimer closesAt={poll.closes_at} className="text-sm text-zinc-700" />}
         </div>
-        <h2 className="mb-4 text-xl font-bold">{poll.question}</h2>
+        <h2 className="mb-4 text-xl font-bold"><Bidi>{poll.question}</Bidi></h2>
         {open ? (
           <div className="flex flex-col gap-2">
             {poll.options.map((o, i) => (
               <Button key={i} variant={mine === i ? 'primary' : 'secondary'} size="lg" disabled={mine >= 0} onClick={() => vote(i)} className="justify-start text-start">
-                {o}
+                <Bidi>{o}</Bidi>
               </Button>
             ))}
             {mine >= 0 && (

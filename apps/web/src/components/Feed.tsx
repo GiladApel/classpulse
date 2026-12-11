@@ -6,6 +6,7 @@ import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { type PostRecord, useLiveList, useLiveRecords } from '../lib/useLiveRecords';
 import { Badge, Button, EmptyState, ErrorText, IconButton, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
+import { Bidi } from './ui/Bidi';
 
 type Order = 'top' | 'new';
 
@@ -45,7 +46,7 @@ function Answer({ text }: { text: string }) {
   return (
     <p className="mt-2 rounded-xl border border-ok-line bg-ok-soft px-3 py-2 text-sm whitespace-pre-wrap break-words text-zinc-900">
       <span className="font-semibold text-ok">תשובת המרצה: </span>
-      {text}
+      <Bidi>{text}</Bidi>
     </p>
   );
 }
@@ -123,7 +124,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
                     <span>{p.votes}</span>
                   </button>
                   <div className="min-w-0 flex-1">
-                    <p className="whitespace-pre-wrap break-words">{p.text}</p>
+                    <p className="whitespace-pre-wrap break-words"><Bidi>{p.text}</Bidi></p>
                     <p className="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
                       {author(p)}
                       {p.answered && (
@@ -236,7 +237,7 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
                     }}
                     className="-m-1 block min-h-11 w-[calc(100%+0.5rem)] rounded-lg p-1 text-start hover:bg-zinc-50"
                   >
-                    <span className="block whitespace-pre-wrap break-words">{p.text}</span>
+                    <span className="block whitespace-pre-wrap break-words"><Bidi>{p.text}</Bidi></span>
                     <span className="block text-xs text-zinc-500">
                       {author(p)} · <span className="underline underline-offset-2">{p.answer ? 'עריכת תשובה' : 'כתיבת תשובה'}</span>
                     </span>

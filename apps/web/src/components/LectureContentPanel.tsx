@@ -6,6 +6,7 @@ import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import { Button, ErrorText, FilePicker, IconButton, inputClass, Section, useConfirm } from './ui';
+import { Bidi } from './ui/Bidi';
 
 /** Lecturer: what students find on the lecture page. Works during and after the lecture. */
 export default function LectureContentPanel({ sessionId }: { sessionId: string }) {
@@ -85,7 +86,7 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
             {questions.map((q, i) => (
               <li key={q.id} className="flex items-start justify-between gap-2 py-1">
                 <span className="py-2.5">
-                  {i + 1}. {q.question}
+                  {i + 1}. <Bidi>{q.question}</Bidi>
                 </span>
                 <IconButton icon={Trash2} label={`מחיקת השאלה ${i + 1}`} onClick={() => remove(q)} className="text-bad" />
               </li>
