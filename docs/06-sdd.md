@@ -104,6 +104,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | A course with a live lesson (lecturer home row) | שיעור פעיל |
 | Renaming a material (its row menu) | שינוי כותרת |
 | One open question / a transcript being processed | שאלה פתוחה אחת / ה-AI קורא את התמליל… |
+| The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
 | A flagged check-in | לבדיקה |
