@@ -62,7 +62,7 @@ Scores below are 1 (poor) to 5 (best) against these criteria.
 ### 2.6 Anti-fraud → count and spot-check ([ADR-010](adr/ADR-010-anti-fraud.md)), blur on the server ([ADR-006](adr/ADR-006-blur.md))
 | Candidate | Fit | Privacy | Notes |
 |-----------|-----|---------|-------|
-| **AI headcount + Roll-call / Visual Ping, server-side blur** | 4 | 5 | The lecturer decides; no biometric data |
+| **AI headcount + Visual Ping (and Roll-call until M20), server-side blur** | 4 | 5 | The lecturer decides; no biometric data |
 | Face recognition | 5 | 1 | Consent, a face database |
 | Blur in the browser | 4 | 2 | The clear photo would reach phones |
 

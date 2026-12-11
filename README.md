@@ -17,7 +17,7 @@ An in-person lecture runs on scattered tools: a paper sheet or a form for attend
 | # | Feature | Think of it as |
 |---|---------|----------------|
 | F1 | **Attendance:** a QR on the projector that changes every 10 s; one scan checks in; the lecturer's list fills live; export to Excel, CSV or Google Sheets | A concert ticket scanned at the gate |
-| F2 | **Anti-fraud:** the AI counts people in a class photo; when check-ins don't match, students tap their seat on a blurred copy of the photo (or rescan a one-time QR); the lecturer decides | A spot check: "point at your seat" |
+| F2 | **Anti-fraud:** the AI counts people in a class photo (the server counts faces when the AI is unavailable) and the lecturer can fix its boxes; when check-ins don't match, students tap their seat on a blurred copy of the photo, also after class; the lecturer decides | A spot check: "point at your seat" |
 | F3 | **Live channel:** "I'm lost" (how many, never who), anonymous questions with upvotes, a course forum | A raised hand that does not interrupt |
 | F4 | **Polls:** from a photo of a slide (AI drafts 3) or written by hand; closes by itself after 2 minutes | A quiz-show buzzer round with a clock |
 | F5 | **Lecture summary and lecturer report:** a summary for students from the recording; a short report for the lecturer with scores and tips at their moments, and a trend | A coach watching the game tape with you |
