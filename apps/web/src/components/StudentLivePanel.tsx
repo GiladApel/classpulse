@@ -13,28 +13,26 @@ import { Badge, Button, Card, ErrorText, inputClass } from './ui';
 import { Bidi } from './ui/Bidi';
 
 /**
- * The student's phone during a lesson. One thing at a time: an open poll they have not answered takes the whole
- * screen; otherwise "I'm lost" first, then the questions. (A button fixed to the bottom covered the poll's answers.)
+ * The student's phone during a lesson: an open poll first, then "I'm lost", then the questions. Nothing is hidden while
+ * a poll is open: a student who does not want to vote can still say they are lost. Nothing is fixed to the bottom
+ * either (a fixed button covered the poll's answers).
  */
 export default function StudentLivePanel({ sessionId, active, paused }: { sessionId: string; active: boolean; paused: boolean }) {
   const poll = useStudentPoll(sessionId);
-  const focus = poll.poll?.status === 'open' && poll.mine < 0;
   return (
     <div className="flex w-full flex-col gap-4 text-start">
       <FeedbackCard sessionId={sessionId} ended={!active} />
       <PollCard {...poll} />
-      {!focus && (
-        <>
-          {active && <LostButton sessionId={sessionId} />}
-          <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
-        </>
-      )}
+      {active && <LostButton sessionId={sessionId} />}
+      <Feed scope={{ sessionId }} canPost={!paused} pausedNote={paused} />
     </div>
   );
 }
 
 function LostButton({ sessionId }: { sessionId: string }) {
   const [until, setUntil] = useState<string>();
+  // false: the server had already counted a tap from this student within the cooldown (e.g. after a reload).
+  const [accepted, setAccepted] = useState(true);
   const [note, setNote] = useState<'open' | 'sent' | 'closed'>('closed');
   const left = useCountdown(until);
   const { run, busy, error } = useAction();
@@ -43,7 +41,8 @@ function LostButton({ sessionId }: { sessionId: string }) {
     run(async () => {
       const r = await api.post<{ accepted: boolean; retryInSec: number }>(`/sessions/${sessionId}/lost`);
       setUntil(new Date(Date.now() + r.retryInSec * 1000).toISOString());
-      setNote('open');
+      setAccepted(r.accepted);
+      if (r.accepted) setNote('open');
     });
 
   // The tap says *when* students got lost; this optional note says *what*, as an anonymous post in the questions feed.
@@ -63,7 +62,7 @@ function LostButton({ sessionId }: { sessionId: string }) {
         {left > 0 ? (
           <>
             <CircleCheck aria-hidden className="size-6" />
-            המרצה קיבל/ה את זה <span className="text-base font-normal tabular-nums">· שוב בעוד {left}</span>
+            {accepted ? 'המרצה קיבל/ה את זה' : 'הלחיצה הקודמת שלך כבר נספרה'} <span className="text-base font-normal tabular-nums">· שוב בעוד {left}</span>
           </>
         ) : (
           <>
