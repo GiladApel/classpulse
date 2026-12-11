@@ -81,7 +81,7 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await lp.getByRole('button', { name: 'עוד עבור OOP' }).click();
   await lp.getByRole('menuitem', { name: 'ניהול הקורס' }).click();
   await expect(lp.getByRole('tab', { name: 'ניהול' })).toHaveAttribute('aria-selected', 'true');
-  await expect(lp.getByRole('button', { name: 'שמירה' })).toHaveCount(0);
+  await expect(lp.getByRole('button', { name: 'שמירה' })).toBeDisabled();
   await lp.getByLabel('שם הקורס').fill('תכנות מונחה עצמים ב');
   await lp.getByRole('button', { name: 'שמירה' }).click();
   await expect(lp.getByRole('heading', { name: 'תכנות מונחה עצמים ב' })).toBeVisible();

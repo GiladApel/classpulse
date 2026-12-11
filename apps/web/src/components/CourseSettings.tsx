@@ -7,7 +7,7 @@ import type { CourseRecord } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
 import { Button, Dialog, ErrorText, Field, inputClass, Section, useToast } from './ui';
 
-/** Lecturer: the course's code and name. "שמירה" shows only once something changed. */
+/** Lecturer: the course's code and name. "שמירה" is enabled once something changed. */
 export default function CourseDetails({ course, onSaved }: { course: CourseRecord; onSaved: (c: CourseRecord) => void }) {
   const [code, setCode] = useState(course.code);
   const [name, setName] = useState(course.name);
@@ -29,11 +29,9 @@ export default function CourseDetails({ course, onSaved }: { course: CourseRecor
         <Field label="שם הקורס">
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className={inputClass} />
         </Field>
-        {changed && (
-          <Button type="submit" icon={Check} loading={busy}>
-            שמירה
-          </Button>
-        )}
+        <Button type="submit" icon={Check} loading={busy} disabled={!changed}>
+          שמירה
+        </Button>
       </form>
       <ErrorText>{error}</ErrorText>
     </Section>

@@ -361,7 +361,7 @@ flowchart LR
 - **Preconditions:** the lecturer owns the course.
 - **Main flow:**
   1. The lecturer opens the course's "ניהול" tab (from the course page, or "ניהול הקורס" in the course row's menu on the lecturer home).
-  2. The lecturer changes the code or the name in "פרטי הקורס"; "שמירה" appears and saves it.
+  2. The lecturer changes the code or the name in "פרטי הקורס"; "שמירה", enabled once something changed, saves it.
   3. At the bottom the lecturer taps "מחיקת הקורס". The dialog lists what goes with it (lessons, students on the roster, homework, hand-ins) and asks for the course code.
   4. The lecturer types the code and taps "מחיקה לצמיתות"; the course and everything in it are deleted and the lecturer returns home.
 - **Alternative flows:**
