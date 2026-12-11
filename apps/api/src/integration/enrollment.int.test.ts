@@ -1,6 +1,7 @@
 import type { RecordModel } from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Course } from '../attendance/types.js';
+import { MAX_LESSON_HOURS } from '../attendance/SessionService.js';
 import { createHarness, type Harness, type TestUser } from './harness.js';
 
 describe('Integration: roster and timetable access against real PocketBase', () => {
@@ -113,5 +114,15 @@ describe('Integration: roster and timetable access against real PocketBase', () 
       await left('enrollments', byCourse),
       await left('course_slots', byCourse),
     ]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it('a lesson left open for more than MAX_LESSON_HOURS is ended by the timer query', async () => {
+    const s = await h.startSession();
+    const startedAt = new Date(Date.now() - (MAX_LESSON_HOURS + 1) * 3600_000);
+    await h.admin.collection('sessions').update(s.id, { started_at: startedAt.toISOString() });
+    expect(await h.container.sessions.endForgotten()).toBeGreaterThanOrEqual(1);
+    const rec = await h.admin.collection('sessions').getOne(s.id);
+    expect(rec.status).toBe('ended');
+    expect(new Date(rec.ended_at.replace(' ', 'T')).getTime()).toBe(startedAt.getTime() + MAX_LESSON_HOURS * 3600_000);
   });
 });

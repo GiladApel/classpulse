@@ -20,6 +20,9 @@ export interface QrTicket {
   refreshInMs: number;
 }
 
+/** A lesson still open this long after it started was left open by mistake; it is ended at this point. */
+export const MAX_LESSON_HOURS = 5;
+
 export class SessionService {
   constructor(
     private readonly sessions: SessionRepository,
@@ -57,6 +60,20 @@ export class SessionService {
     const ended = await this.sessions.update(session.id, { status: 'ended', endedAt: this.clock.now() });
     await this.headcounts.purgeClearPhotos(session.id);
     return ended;
+  }
+
+  /**
+   * Ends lessons the lecturer forgot to end, as if they ended MAX_LESSON_HOURS after the start, so the lecture's timeline
+   * and summary stay within the lesson. Called by a timer; returns how many it ended.
+   */
+  async endForgotten(): Promise<number> {
+    const limitMs = MAX_LESSON_HOURS * 3600_000;
+    const forgotten = await this.sessions.listActiveStartedBefore(new Date(this.clock.now().getTime() - limitMs));
+    for (const s of forgotten) {
+      await this.sessions.update(s.id, { status: 'ended', endedAt: new Date(s.startedAt.getTime() + limitMs) });
+      await this.headcounts.purgeClearPhotos(s.id);
+    }
+    return forgotten.length;
   }
 
   currentQrToken(session: Session): QrTicket {

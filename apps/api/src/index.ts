@@ -30,3 +30,8 @@ setInterval(async () => {
     closing = false;
   }
 }, 2000);
+
+// A lesson the lecturer forgot to end would stay "live now" and stretch its lecture timeline over a whole day.
+const endForgotten = () => container.sessions.endForgotten().then((n) => n && console.log(`Ended ${n} lesson(s) left open`), (e) => console.error('endForgotten failed:', e));
+endForgotten();
+setInterval(endForgotten, 60_000);

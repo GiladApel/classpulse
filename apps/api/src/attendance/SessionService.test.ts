@@ -5,7 +5,7 @@ import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseReposito
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { CLASSROOM, T0 } from '../test/fixtures.js';
 import { QrTokenService } from './QrTokenService.js';
-import { SessionService } from './SessionService.js';
+import { MAX_LESSON_HOURS, SessionService } from './SessionService.js';
 
 describe('SessionService', () => {
   let clock: FixedClock;
@@ -31,6 +31,17 @@ describe('SessionService', () => {
     await svc.end(s);
     expect(headcounts.items.get(hc.id)?.photo).toBeNull();
     expect(await headcounts.getBlurred(hc.id)).toEqual(Buffer.from('blur'));
+  });
+
+  it('a lesson left open is ended MAX_LESSON_HOURS after its start; a shorter one stays open', async () => {
+    const forgotten = await svc.start('lect1', input);
+    clock.advance(2 * 3600_000);
+    const recent = await svc.start('lect1', { ...input, title: 'שיעור שני' });
+    clock.advance((MAX_LESSON_HOURS - 1) * 3600_000);
+    expect(await svc.endForgotten()).toBe(1);
+    expect(await svc.get(forgotten.id)).toMatchObject({ status: 'ended', endedAt: new Date(T0.getTime() + MAX_LESSON_HOURS * 3600_000) });
+    expect((await svc.get(recent.id)).status).toBe('active');
+    expect(await svc.endForgotten()).toBe(0);
   });
 
   it('start creates an active session with location and a fresh secret', async () => {

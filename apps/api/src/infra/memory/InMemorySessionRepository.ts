@@ -10,4 +10,8 @@ export class InMemorySessionRepository extends InMemoryRepository<Session> imple
   async listByCourse(courseId: string) {
     return this.all().filter((s) => s.courseId === courseId);
   }
+
+  async listActiveStartedBefore(time: Date) {
+    return this.all().filter((s) => s.status === 'active' && s.startedAt.getTime() <= time.getTime());
+  }
 }
