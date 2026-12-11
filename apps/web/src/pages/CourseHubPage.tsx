@@ -48,7 +48,7 @@ export default function CourseHubPage() {
 
   return (
     <AppShell back="/">
-      {course ? <PageHeader eyebrow={course.code} title={course.name} /> : !error && <Skeleton lines={2} className="py-2" />}
+      {course ? <PageHeader title={course.name} status={<bdi dir="ltr" className="text-base text-zinc-600">{course.code}</bdi>} /> : !error && <Skeleton lines={2} className="py-2" />}
       <ErrorText>{error}</ErrorText>
       {course && (
         <>
