@@ -6,7 +6,7 @@ import { pb } from '../lib/pb';
 import { type Box, boxAt, boxBetween, boxUnder } from '../lib/photoBoxes';
 import { useAction } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
-import { useLiveList } from '../lib/useLiveRecords';
+import { useLiveList, useLiveRecords } from '../lib/useLiveRecords';
 import { Badge, Button, ErrorText, FilePicker, IconButton, Section } from './ui';
 
 type Verdict = 'pending' | 'ok' | 'empty_seat' | 'collision' | 'no_response';
@@ -33,7 +33,6 @@ const DRAG_PX = 8;
  * The visual check is the main action when the numbers don't match; the after-class check runs on the same photo.
  */
 export default function VerificationPanel({ sessionId, active, presentCount }: Props) {
-  const [headcount, setHeadcount] = useState<RecordModel | null>(null);
   const [editing, setEditing] = useState<Box[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [draft, setDraft] = useState<Box | null>(null);
@@ -45,34 +44,24 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const left = useCountdown(challenge?.expires_at);
   const running = isRunning(challenge, left);
   const responses = useLiveList<RecordModel>('challenge_responses', pb.filter('challenge = {:c}', { c: challenge?.id ?? '' }), '', !!challenge).items;
+  // Live, so a count that arrives late (a slow AI service, a retry) or a fix from another screen shows up by itself.
+  const headcounts = useLiveRecords<RecordModel>('headcounts', pb.filter('session = {:s}', { s: sessionId }));
+  const headcount = headcounts.reduce<RecordModel | null>((latest, h) => (!latest || h.created > latest.created ? h : latest), null);
   const photoUrl = useProtectedFileUrl(headcount, 'photo');
-
-  useEffect(() => {
-    pb.collection('headcounts')
-      .getList(1, 1, { filter: pb.filter('session = {:s}', { s: sessionId }), sort: '-created' })
-      .then((r) => setHeadcount(r.items[0] ?? null))
-      .catch((e) => console.error('headcounts', e));
-  }, [sessionId]);
-
-  const reload = async (id: string) => setHeadcount(await pb.collection('headcounts').getOne(id));
 
   const onPhoto = (file: File) => {
     const form = new FormData();
     form.set('photo', file);
     setEditing(null);
     return run(async () => {
-      const res = await api.upload<{ headcount: { id: string }; aiBusy: boolean }>(`/sessions/${sessionId}/headcounts`, form);
+      const res = await api.upload<{ aiBusy: boolean }>(`/sessions/${sessionId}/headcounts`, form);
       setAiBusy(res.aiBusy);
-      await reload(res.headcount.id);
     });
   };
 
   const detectAgain = async () => {
     if (!headcount) return;
-    const res = await run(() => api.post<{ headcount: { id: string } }>(`/headcounts/${headcount.id}/detect`));
-    if (!res) return;
-    setAiBusy(false);
-    await reload(headcount.id);
+    if (await run(() => api.post(`/headcounts/${headcount.id}/detect`))) setAiBusy(false);
   };
 
   const launch = (afterClass = false) => run(() => api.post(`/sessions/${sessionId}/challenges`, { type: 'visual_ping', headcountId: headcount?.id, afterClass }));
@@ -103,9 +92,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
   const saveBoxes = async () => {
     if (!headcount || !editing) return;
     const ok = await run(() => api.put(`/headcounts/${headcount.id}/boxes`, { boxes: editing }));
-    if (ok === undefined) return;
-    await reload(headcount.id);
-    stopEditing();
+    if (ok !== undefined) stopEditing();
   };
   // A tap adds a box sized for that spot (or selects the box under it); a drag draws a box of its own size.
   const at = (e: PointerEvent<HTMLDivElement>) => {
@@ -241,15 +228,17 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                 )}
               </div>
             )}
+            <div className="flex justify-center">
             <div
-              className={`relative overflow-hidden rounded-xl ${editing ? 'cursor-crosshair touch-none' : ''}`}
+              className={`relative w-fit max-w-full overflow-hidden rounded-xl ${editing ? 'cursor-crosshair touch-none' : ''}`}
               onPointerDown={pressPhoto}
               onPointerMove={dragPhoto}
               onPointerUp={releasePhoto}
               onPointerCancel={cancelPress}
               data-testid="class-photo"
             >
-              <img ref={img} src={photoUrl} alt="תמונת הכיתה" className="block w-full select-none" draggable={false} />
+              {/* Capped so the photo never fills the whole tab; the boxes are placed in % of this wrapper, which hugs the image. */}
+              <img ref={img} src={photoUrl} alt="תמונת הכיתה" className="block max-h-[55vh] w-auto max-w-full select-none" draggable={false} />
               {boxes.map((b, i) => (
                 <span
                   key={i}
@@ -285,6 +274,7 @@ export default function VerificationPanel({ sessionId, active, presentCount }: P
                       <span className={`relative block size-4 rounded-full border-2 border-white ${VERDICT[r.verdict as Verdict].dot}`} title={VERDICT[r.verdict as Verdict].label} />
                     </span>
                   ))}
+            </div>
             </div>
           </details>
         )}
