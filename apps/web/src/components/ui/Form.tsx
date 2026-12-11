@@ -13,7 +13,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 export const inputClass =
-  'min-h-11 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-zinc-950/10 disabled:bg-zinc-50';
+  'min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-zinc-950/10 disabled:bg-zinc-50';
 
 const PICKER: Record<Variant, string> = {
   primary: 'bg-accent text-white hover:bg-accent-hover',

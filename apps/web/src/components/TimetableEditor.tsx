@@ -55,18 +55,24 @@ export default function TimetableEditor({ course }: { course: CourseRecord }) {
       <form onSubmit={save} className="flex flex-col gap-3">
         {rows.length === 0 && <p className="text-sm text-zinc-600">עוד אין מפגשים.</p>}
         {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200 p-2 sm:grid-cols-[1fr_7rem_7rem_1fr_auto] sm:border-0 sm:p-0">
-            <select value={r.weekday} onChange={(e) => set(i, { weekday: Number(e.target.value) })} aria-label="יום" className={inputClass}>
+          <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200 p-3 sm:grid-cols-[1fr_7rem_7rem_1fr_auto] sm:items-center sm:border-0 sm:p-0">
+            <select value={r.weekday} onChange={(e) => set(i, { weekday: Number(e.target.value) })} aria-label="יום" className={`${inputClass} col-span-2 sm:col-span-1`}>
               {DAYS.map((d, n) => (
                 <option key={d} value={n}>
                   יום {d}
                 </option>
               ))}
             </select>
-            <input type="time" value={r.starts} required onChange={(e) => set(i, { starts: e.target.value })} aria-label="משעה" className={inputClass} />
-            <input type="time" value={r.ends} required onChange={(e) => set(i, { ends: e.target.value })} aria-label="עד שעה" className={inputClass} />
-            <input value={r.room} maxLength={40} placeholder="חדר" onChange={(e) => set(i, { room: e.target.value })} aria-label="חדר" className={inputClass} />
-            <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="col-span-2 text-sm text-bad hover:underline sm:col-span-1" aria-label="מחיקת מפגש">
+            <label className="flex min-w-0 flex-col gap-1 text-sm text-zinc-600">
+              <span className="sm:sr-only">משעה</span>
+              <input type="time" value={r.starts} required onChange={(e) => set(i, { starts: e.target.value })} className={inputClass} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-sm text-zinc-600">
+              <span className="sm:sr-only">עד שעה</span>
+              <input type="time" value={r.ends} required onChange={(e) => set(i, { ends: e.target.value })} className={inputClass} />
+            </label>
+            <input value={r.room} maxLength={40} placeholder="חדר" onChange={(e) => set(i, { room: e.target.value })} aria-label="חדר" className={`${inputClass} col-span-2 sm:col-span-1`} />
+            <button type="button" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="col-span-2 min-h-11 justify-self-start px-1 text-sm text-bad hover:underline sm:col-span-1" aria-label="מחיקת מפגש">
               מחיקה
             </button>
           </div>

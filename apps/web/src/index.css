@@ -39,6 +39,17 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
+  /* iOS Safari sizes date and time inputs to their own content, wider than a phone grid cell. */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"],
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
+  ::-webkit-date-and-time-value {
+    text-align: start;
+  }
   dialog::backdrop {
     background: rgb(9 9 11 / 0.4);
   }
