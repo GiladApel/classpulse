@@ -9,12 +9,15 @@ export interface LinkResult {
   courses: number;
 }
 
-type Users = Pick<UserRepository, 'get' | 'findByEmail' | 'findByStudentNumber' | 'setStudentNumber'>;
+type Users = Pick<UserRepository, 'get' | 'findByEmail' | 'findByStudentNumber' | 'setStudentNumber' | 'setName'>;
+
+const HEBREW = /[֐-׿]/;
 type Rows = Pick<EnrollmentRepository, 'listByEmail' | 'findByCourseAndStudent' | 'update' | 'delete'>;
 interface Student {
   id: string;
   email: string;
   studentNumber: string;
+  name?: string;
 }
 
 /** 12 digits, so a generated key never looks like (or collides with) a 9-digit student ID. */
@@ -40,6 +43,7 @@ export class StudentLinker {
     const studentNumber = await this.keyFor(user, rows.find((r) => r.studentNumber)?.studentNumber ?? '');
     let courses = 0;
     for (const row of rows) if (await this.attach(row, studentNumber)) courses++;
+    await this.nameFromRoster(user, rows);
     return { studentNumber, courses };
   }
 
@@ -49,7 +53,17 @@ export class StudentLinker {
     const user = await this.users.findByEmail(row.email);
     if (!user || user.role === 'lecturer') return row;
     const studentNumber = await this.keyFor(user, row.studentNumber);
+    await this.nameFromRoster(user, [row]);
     return (await this.attach(row, studentNumber)) ?? row;
+  }
+
+  /**
+   * Google gives the account's name, often in English; the lecturer's roster has the name the class knows. A roster
+   * name in Hebrew replaces a sign-in name with no Hebrew in it; a Hebrew name the student already has is kept.
+   */
+  private async nameFromRoster(user: Student, rows: Enrollment[]): Promise<void> {
+    const rosterName = rows.find((r) => HEBREW.test(r.name))?.name.trim();
+    if (rosterName && !HEBREW.test(user.name ?? '')) await this.users.setName(user.id, rosterName);
   }
 
   private async keyFor(user: Student, rosterId: string): Promise<string> {

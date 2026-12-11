@@ -44,6 +44,10 @@ export class PbUserRepository implements UserRepository {
     return toUser(await this.pb.collection('users').update(id, { student_id: studentNumber }));
   }
 
+  async setName(id: string, name: string): Promise<ManagedUser> {
+    return toUser(await this.pb.collection('users').update(id, { name }));
+  }
+
   private async first(filter: string): Promise<ManagedUser | null> {
     try {
       return toUser(await this.pb.collection('users').getFirstListItem(filter));

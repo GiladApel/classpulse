@@ -17,4 +17,5 @@ export interface UserRepository extends Pick<Repository<ManagedUser>, 'get'> {
   findByEmail(email: string): Promise<ManagedUser | null>;
   findByStudentNumber(studentNumber: string): Promise<ManagedUser | null>;
   setStudentNumber(id: string, studentNumber: string): Promise<ManagedUser>;
+  setName(id: string, name: string): Promise<ManagedUser>;
 }

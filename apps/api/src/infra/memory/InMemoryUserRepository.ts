@@ -38,4 +38,10 @@ export class InMemoryUserRepository implements UserRepository {
     user.studentNumber = studentNumber;
     return { ...user };
   }
+
+  async setName(id: string, name: string) {
+    const user = this.users.find((u) => u.id === id)!;
+    user.name = name;
+    return { ...user };
+  }
 }

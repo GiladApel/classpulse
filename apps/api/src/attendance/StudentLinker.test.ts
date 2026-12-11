@@ -96,6 +96,15 @@ describe('StudentLinker', () => {
     });
   });
 
+  it('a Hebrew roster name replaces an English sign-in name, never a Hebrew one', async () => {
+    people.push(user({ name: 'Dana Cohen' }), user({ id: 'u2', name: 'דני', email: 'dani@x.com' }));
+    await row('c1', 'dana@x.com', '', 'דנה כהן');
+    await row('c1', 'dani@x.com', '', 'דניאל לוי');
+    await linker.link({ id: 'u1', email: 'dana@x.com', studentNumber: '' });
+    await linker.link({ id: 'u2', email: 'dani@x.com', studentNumber: '' });
+    expect(people.map((p) => p.name)).toEqual(['דנה כהן', 'דני']);
+  });
+
   it('generates 12-digit keys', () => {
     expect(randomStudentKey()).toMatch(/^\d{12}$/);
   });
