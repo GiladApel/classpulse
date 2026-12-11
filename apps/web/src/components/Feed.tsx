@@ -5,6 +5,7 @@ import { ArrowBigUp, CircleCheck, EllipsisVertical, EyeOff, MessagesSquare, Spar
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { type PostRecord, useLiveList, useLiveRecords, votesText } from '../lib/useLiveRecords';
+import { rememberMyPost, useMyPosts } from '../lib/myPosts';
 import { Badge, Button, EmptyState, ErrorText, IconButton, inputClass, Menu, type MenuItem, Section, Skeleton, Spinner } from './ui';
 import { Bidi } from './ui/Bidi';
 
@@ -61,6 +62,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
   const { items: posts, loading, error: loadError, retry } = useLiveList<PostRecord>('feed_posts', feedFilter(scope));
   const myVotes = useLiveRecords<PostRecord & { post: string }>('post_votes', myVotesFilter(scope, userId));
   const voted = useMemo(() => new Set(myVotes.map((v) => v.post)), [myVotes]);
+  const myPosts = useMyPosts();
   const [anonymous, setAnonymous] = useState(true);
   const [order, setOrder] = useState<Order>('top');
   const sorted = useSorted(posts, order);
@@ -71,7 +73,8 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
     const form = e.currentTarget;
     const text = new FormData(form).get('text');
     run(async () => {
-      await api.post(postUrl(scope), { text, anonymous });
+      const post = await api.post<{ id: string }>(postUrl(scope), { text, anonymous });
+      rememberMyPost(post.id);
       form.reset();
     });
   };
@@ -109,12 +112,14 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
           <ul className="flex flex-col divide-y divide-zinc-100">
             {sorted.map((p) => {
               const mine = voted.has(p.id);
+              const own = myPosts.has(p.id);
               return (
                 <li key={p.id} className={`flex items-start gap-3 py-3 ${p.answered ? 'opacity-70' : ''}`}>
                   <button
                     onClick={() => run(() => api.post(`/posts/${p.id}/votes`))}
-                    disabled={!canPost || mine}
-                    aria-label="גם אני"
+                    disabled={!canPost || mine || own}
+                    aria-label={own ? 'השאלה שלך: אי אפשר להצביע לה' : 'גם אני'}
+                    title={own ? 'השאלה שלך' : undefined}
                     aria-pressed={mine}
                     className={`flex min-h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-sm tabular-nums transition-colors ${
                       mine ? 'border-accent bg-accent text-white' : 'border-zinc-200 enabled:hover:bg-zinc-100 disabled:text-zinc-500'
@@ -127,6 +132,7 @@ export function Feed({ scope, canPost, pausedNote = false }: { scope: FeedScope;
                     <p className="whitespace-pre-wrap break-words"><Bidi>{p.text}</Bidi></p>
                     <p className="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
                       {author(p)}
+                      {own && ' · השאלה שלך'}
                       {p.answered && (
                         <Badge tone="ok" icon={CircleCheck}>
                           נענה

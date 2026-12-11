@@ -32,6 +32,7 @@ test('5b · "I\'m lost" with an optional note: the note lands in the feed anonym
   await sp.getByRole('button', { name: 'שליחה', exact: true }).click();
   const mine = sp.getByRole('listitem').filter({ hasText: 'למה המקרה הגרוע' });
   await expect(mine.locator('bdi[dir="ltr"]')).toHaveText('O(n^2)', { timeout: 10_000 });
-  await mine.getByRole('button', { name: 'גם אני' }).click();
-  await expect(sp.getByText('אי אפשר להצביע לשאלה ששאלת')).toBeVisible();
+  // The phone that asked greys out the vote on its own question (the server refuses it anyway).
+  await expect(mine.getByRole('button', { name: /השאלה שלך/ })).toBeDisabled();
+  await expect(mine).toContainText('השאלה שלך');
 });

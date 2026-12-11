@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { rememberMyPost } from '../lib/myPosts';
 import { CircleCheck, CircleHelp, EyeOff } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
@@ -49,7 +50,11 @@ function LostButton({ sessionId }: { sessionId: string }) {
   const sendNote = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const text = String(new FormData(e.currentTarget).get('text') ?? '').trim();
-    if (text) run(() => api.post(`/sessions/${sessionId}/posts`, { text, anonymous: true }).then(() => setNote('sent')));
+    if (text)
+      run(async () => {
+        rememberMyPost((await api.post<{ id: string }>(`/sessions/${sessionId}/posts`, { text, anonymous: true })).id);
+        setNote('sent');
+      });
   };
 
   return (
