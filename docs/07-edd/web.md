@@ -99,7 +99,11 @@ classDiagram
 - **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, as the main button when more students are marked than counted.
 - **Tabs on a phone.** Tabs share the row's width below 640 px; the student's lesson page has three, so every row fits 390 px (TC-080).
 - **Late results.** The class count is a live list, so a count that arrives late (a slow AI service, a retry the browser gave up on) shows up by itself.
-- **One poll at a time on the phone.** An open poll the student has not answered replaces the questions and "I'm lost"; after voting the normal view returns with the poll on top.
+- **Poll first on the phone.** An open poll sits on top of the student's lesson, above "I'm lost" and the questions; nothing is hidden while it is open, so a student who does not vote can still say they are lost. "I'm lost" pressed again within its minute (after a reload) says the earlier tap was already counted.
+- **Closed polls.** The lecturer's questions tab lists the lesson's closed polls with their results under the open one, as the student's page does after the lesson.
+- **Manual attendance.** The lecturer picks the student from the roster (rows of students who signed in); typing a student number is only for someone not on it, since most keys are generated at sign-in.
+- **Homework links.** `/a/:id` is the student's page; a lecturer who opens it (`AssignmentForStudent`) is sent to `/dash/assignment/:id`.
+- **Timeline errors.** If the "I'm lost" timeline cannot be loaded, the summary says so instead of dropping the timeline in silence.
 - **Questions order.** Open before answered; among open ones by votes (or newest first), ties by time.
 - **Seat picker.** A tap gives `(x, y)` as fractions of the photo; with the keyboard, arrows move a marker by 5 % and Enter sends it.
 - **RTL.** Only logical properties (`ms`, `ps`, `start`); numbers and codes in `<bdi dir="ltr">`; arrows that mean "back" or "forward" are drawn for RTL.
