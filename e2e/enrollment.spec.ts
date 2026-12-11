@@ -117,7 +117,7 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
     // The lecturer fixes the email; Roni is linked at once and finds the course.
     await lp.getByRole('button', { name: 'תיקון המייל של רוני לב' }).click();
     await lp.getByLabel('מייל מתוקן').fill(roni.email);
-    await lp.getByRole('button', { name: 'שמירה' }).click();
+    await lp.getByRole('cell').getByRole('button', { name: 'שמירה' }).click();
     await expect(lp.getByRole('row', { name: /רוני לב/ }).getByTitle('נכנס/ה לאפליקציה')).toContainText('רוני לב', { timeout: 10_000 });
     await expect(lp.getByText('ברשימה עוד לא נכנסו לאפליקציה')).toHaveCount(0);
     await rp.reload();
