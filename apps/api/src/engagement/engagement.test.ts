@@ -71,6 +71,19 @@ describe('ConfusionMeter', () => {
     expect(await meter.level(session.id, 120)).toMatchObject({ lost: 0, ratio: 0 });
   });
 
+  it('a member who did not check in counts in the whole too; with nobody checked in there is no ratio', async () => {
+    let present = 1;
+    const open = { requireParticipant: async () => ({}) as never, presentCount: async () => present };
+    const m = new ConfusionMeter(new InMemoryLostSignalRepository(), open, clock, 60);
+    await m.record(session, dana);
+    await m.record(session, rina);
+    expect(await m.level(session.id, 120)).toEqual({ lost: 2, present: 1, ratio: 1, windowSec: 120 });
+    present = 4;
+    expect((await m.level(session.id, 120)).ratio).toBe(0.5);
+    present = 0;
+    expect(await m.level(session.id, 120)).toEqual({ lost: 2, present: 0, ratio: 0, windowSec: 120 });
+  });
+
   it('rejects non-participants and ended sessions', async () => {
     expect(await code(meter.record(session, outsider))).toBe('NOT_CHECKED_IN');
     expect(await code(meter.record(makeSession({ status: 'ended' }), dana))).toBe('SESSION_ENDED');
@@ -113,10 +126,11 @@ describe('FeedService', () => {
     expect((await feed.clusterOpen(session.id)).flatMap((t) => t.postIds)).toEqual([p.id]); // a lesson's themes skip the course forum
   });
 
-  it('one upvote per participant; concurrent duplicates count once', async () => {
+  it('one upvote per participant, none on your own question; concurrent duplicates count once', async () => {
     const p = await feed.post(session, dana, 'q', false);
-    await Promise.allSettled([feed.upvote(p.id, avi), feed.upvote(p.id, avi), feed.upvote(p.id, dana)]);
-    expect((await feed.get(p.id)).votes).toBe(2);
+    await Promise.allSettled([feed.upvote(p.id, avi), feed.upvote(p.id, avi)]);
+    expect((await feed.get(p.id)).votes).toBe(1);
+    expect(await code(feed.upvote(p.id, dana))).toBe('OWN_POST');
     expect(await code(feed.upvote(p.id, avi))).toBe('ALREADY_VOTED');
     expect(await code(feed.upvote(p.id, outsider))).toBe('NOT_CHECKED_IN');
   });

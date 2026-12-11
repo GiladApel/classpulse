@@ -129,7 +129,9 @@ describe('HTTP: backchannel + polls', () => {
 
     const post = await call('rina', 'POST', `/sessions/${sessionId}/posts`, { text: 'שאלה מהבית', anonymous: false });
     expect(post.status).toBe(201);
-    expect((await call('rina', 'POST', `/posts/${post.body.id}/votes`)).status).toBe(201);
+    expect((await call('rina', 'POST', `/posts/${post.body.id}/votes`)).body.code).toBe('OWN_POST');
+    const danas = await call('dana', 'POST', `/sessions/${sessionId}/posts`, { text: 'שאלה מהכיתה', anonymous: true });
+    expect((await call('rina', 'POST', `/posts/${danas.body.id}/votes`)).status).toBe(201);
     expect((await call('rina', 'POST', `/sessions/${sessionId}/lost`)).body).toEqual({ accepted: true, retryInSec: 60 });
     const poll = await call('lect', 'POST', `/sessions/${sessionId}/polls`, { question: 'מה נכון?', options: ['א', 'ב'], correctIndex: 0, source: 'manual', open: true });
     expect((await call('rina', 'POST', `/polls/${poll.body.id}/votes`, { optionIndex: 0 })).status).toBe(201);

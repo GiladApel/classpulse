@@ -41,9 +41,9 @@ describe('Integration: backchannel + polls against real PocketBase', () => {
 
   it('upvotes are not lost under concurrency (PB votes+ alone is not atomic)', async () => {
     const post = (await h.call(a, 'POST', `/sessions/${sessionId}/posts`, { text: 'popular' })).body;
-    const voters = [a, b, ...(await Promise.all([0, 1, 2, 3].map(() => h.makeUser('student', h.studentNo()))))];
-    for (const v of voters.slice(2)) await h.checkIn(sessionId, v);
-    // Every voter fires twice at once: 6 voters → exactly 6 votes.
+    const voters = [b, ...(await Promise.all([0, 1, 2, 3, 4].map(() => h.makeUser('student', h.studentNo()))))];
+    for (const v of voters.slice(1)) await h.checkIn(sessionId, v);
+    // Every voter fires twice at once: 6 voters (not the author) → exactly 6 votes.
     const results = await Promise.all(voters.flatMap((v) => [h.call(v, 'POST', `/posts/${post.id}/votes`), h.call(v, 'POST', `/posts/${post.id}/votes`)]));
     expect(results.filter((r) => r.status === 201)).toHaveLength(6);
     expect((await h.admin.collection('feed_posts').getOne(post.id)).votes).toBe(6);

@@ -51,6 +51,7 @@ export class FeedService {
     const post = await this.get(postId);
     if (post.sessionId) await this.attendance.requireParticipant(post.sessionId, voter.studentNumber);
     else await this.courses.requireMember(post.courseId, voter.studentNumber);
+    if (post.authorNumber === voter.studentNumber) throw new DomainError('OWN_POST', 'אי אפשר להצביע לשאלה ששאלת');
     if (await this.votes.exists(postId, voter.studentNumber)) throw new DomainError('ALREADY_VOTED', 'כבר הצבעת לשאלה הזו');
     try {
       await this.votes.create({ postId, voterId: voter.id, voterNumber: voter.studentNumber });
