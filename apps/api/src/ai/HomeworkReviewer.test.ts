@@ -39,6 +39,8 @@ describe('HomeworkReviewer (per section)', () => {
     const [practice, final] = llm.calls.map((c) => c.prompt);
     expect(practice).toContain('BEFORE handing it in');
     expect(practice).toContain('Never give the answer');
+    expect(practice).toContain("Do say it plainly when the student's final result or conclusion is wrong");
+    for (const p of [practice, final]) expect(p).toContain('a wrong final result or conclusion keeps the section at 40 or below');
     expect(practice).not.toContain('lecturer_notes');
     expect(final).toContain('HANDED IN');
     expect(final).not.toContain('Never give the answer');
