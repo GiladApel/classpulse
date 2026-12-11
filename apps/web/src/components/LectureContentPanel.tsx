@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { api } from '../lib/api';
 import type { MaterialRecord, PracticeRecord } from '../lib/content';
-import { FileText, Link, Pencil, Sparkles, Trash2, Upload } from '../lib/icons';
+import { EllipsisVertical, FileText, Link, Pencil, Sparkles, Trash2, Upload } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { useAction } from '../lib/useAction';
 import { useLiveRecords } from '../lib/useLiveRecords';
-import { Button, ErrorText, FilePicker, IconButton, inputClass, Section, useConfirm } from './ui';
+import { Button, ErrorText, FilePicker, IconButton, inputClass, Menu, Section, useConfirm, usePrompt } from './ui';
 import { Bidi } from './ui/Bidi';
 
 /** Lecturer: what students find on the lecture page. Works during and after the lecture. */
@@ -131,8 +131,9 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
   const materials = useLiveRecords<MaterialRecord>('materials', pb.filter('session = {:s}', { s: sessionId }), 'added_at');
   const { task, busy, error, go } = useTask();
   const confirm = useConfirm();
+  const prompt = usePrompt();
 
-  // Picking a file uploads it at once; the file name becomes its title.
+  // Picking a file uploads it at once; the file name becomes its title, which the lecturer can change.
   const addFile = (file: File) => {
     const form = new FormData();
     form.set('file', file);
@@ -147,6 +148,11 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
       await api.post(`/sessions/${sessionId}/materials`, { title: data.get('title'), url: data.get('url') });
       form.reset();
     });
+  };
+
+  const rename = async (m: MaterialRecord) => {
+    const title = await prompt({ title: 'שינוי כותרת', label: 'כותרת', defaultValue: m.title, confirmLabel: 'שמירה' });
+    if (title && title !== m.title) await go('rename', () => api.put(`/materials/${m.id}`, { title }));
   };
 
   const remove = async (m: MaterialRecord) => {
@@ -168,7 +174,15 @@ function MaterialsManager({ sessionId }: { sessionId: string }) {
                     <Icon aria-hidden className="size-4 shrink-0 text-zinc-500" />
                     <span className="truncate">{m.title}</span>
                   </span>
-                  <IconButton icon={Trash2} label={`מחיקת ${m.title}`} onClick={() => remove(m)} className="text-bad" />
+                  <Menu
+                    icon={EllipsisVertical}
+                    iconLabel={`עוד: ${m.title}`}
+                    variant="ghost"
+                    items={[
+                      { label: 'שינוי כותרת', icon: Pencil, onSelect: () => rename(m) },
+                      { label: 'מחיקה', icon: Trash2, danger: true, onSelect: () => remove(m) },
+                    ]}
+                  />
                 </li>
               );
             })}

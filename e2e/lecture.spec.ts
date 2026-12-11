@@ -63,6 +63,12 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   // One button opens the file picker and uploads right away, titled by the file name.
   await lp.getByLabel('העלאת קובץ או תמונה').setInputFiles({ name: 'slides.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
   await expect(lp.getByText('slides.pdf', { exact: true })).toBeVisible();
+  // The file name is only a starting title; the lecturer renames it from the row's menu.
+  await lp.getByRole('button', { name: 'עוד: slides.pdf' }).click();
+  await lp.getByRole('menuitem', { name: 'שינוי כותרת' }).click();
+  await lp.getByRole('dialog').getByLabel('כותרת').fill('שקפים: Strategy');
+  await lp.getByRole('dialog').getByRole('button', { name: 'שמירה' }).click();
+  await expect(lp.getByText('שקפים: Strategy', { exact: true })).toBeVisible();
   await lp.getByLabel('קישור', { exact: true }).fill('https://refactoring.guru/design-patterns/strategy');
   await lp.getByRole('button', { name: 'הוספת קישור' }).click();
 
@@ -77,7 +83,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   await expect(ip.getByRole('listitem').filter({ hasText: 'מתי נעדיף Strategy על פני if/else?' })).toBeVisible();
   await expect(ip.getByText('במה שונה State מ-Strategy, למרות שהמבנה שלהן כמעט זהה?')).toBeVisible();
   await expect(ip.getByText('הסבירו מה תפקידו של ה-Subject בתבנית Observer')).toHaveCount(0); // unticked
-  await expect(ip.getByRole('button', { name: /slides\.pdf/ })).toBeVisible();
+  await expect(ip.getByRole('button', { name: /שקפים: Strategy/ })).toBeVisible();
 
   await openTab(ip, 'שיעור');
   await expect(ip.getByText('Strategy בוחר אלגוריתם; State משנה התנהגות לפי מצב.')).toBeVisible();
