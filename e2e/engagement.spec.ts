@@ -26,4 +26,12 @@ test('5b · "I\'m lost" with an optional note: the note lands in the feed anonym
   const post = lp.locator('li', { hasText: note });
   await expect(post).toBeVisible({ timeout: 5_000 });
   await expect(post).not.toContainText(klass.students[0].name);
+
+  // A formula inside Hebrew keeps its direction, and the author cannot upvote their own question.
+  await sp.getByPlaceholder('שאלה, הערה או הצעה למרצה…').fill('למה המקרה הגרוע הוא O(n^2)?');
+  await sp.getByRole('button', { name: 'שליחה', exact: true }).click();
+  const mine = sp.getByRole('listitem').filter({ hasText: 'למה המקרה הגרוע' });
+  await expect(mine.locator('bdi[dir="ltr"]')).toHaveText('O(n^2)', { timeout: 10_000 });
+  await mine.getByRole('button', { name: 'גם אני' }).click();
+  await expect(sp.getByText('אי אפשר להצביע לשאלה ששאלת')).toBeVisible();
 });
