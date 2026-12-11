@@ -34,4 +34,14 @@ describe('HTTP: admin', () => {
     expect((await call('boss', 'POST', '/admin/users/adm1/role', { role: 'student' })).body.code).toBe('OWN_ROLE');
   });
 
+  it('only admins delete users, and only users with no activity', async () => {
+    expect((await call('lect', 'DELETE', '/admin/users/u3')).status).toBe(403);
+    const busy = await call('boss', 'DELETE', '/admin/users/lect1');
+    expect(busy.status).toBe(409);
+    expect(busy.body).toMatchObject({ code: 'USER_HAS_DATA', message: expect.stringContaining('קורס אחד') });
+    expect((await call('boss', 'DELETE', '/admin/users/u3')).body).toEqual({ ok: true });
+    expect((await call('boss', 'GET', '/admin/users?q=new@x.com')).body.users).toEqual([]);
+    expect((await call('boss', 'DELETE', '/admin/users/u3')).status).toBe(404);
+  });
+
 });

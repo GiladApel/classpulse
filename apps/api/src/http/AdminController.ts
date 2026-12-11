@@ -6,7 +6,7 @@ import { jsonBody, oneOf } from './validate.js';
 
 const userDto = (u: ManagedUser) => ({ id: u.id, name: u.name, email: u.email, studentNumber: u.studentNumber, role: u.role });
 
-/** Who am I, and the admin's user list and role changes. */
+/** Who am I, and the admin's user list, role changes and deleting unused accounts. */
 export class AdminController {
   constructor(private readonly admins: UserAdminService) {}
 
@@ -24,6 +24,11 @@ export class AdminController {
     app.post('/admin/users/:id/role', adminOnly, async (c) => {
       const role = oneOf(await jsonBody(c.req), 'role', ['student', 'lecturer'] as const);
       return c.json(userDto(await this.admins.setRole(c.get('user').id, c.req.param('id'), role)));
+    });
+
+    app.delete('/admin/users/:id', adminOnly, async (c) => {
+      await this.admins.remove(c.get('user').id, c.req.param('id'));
+      return c.json({ ok: true });
     });
 
     return app;
