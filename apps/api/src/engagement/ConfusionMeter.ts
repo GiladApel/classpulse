@@ -38,7 +38,9 @@ export class ConfusionMeter {
     const since = new Date(this.clock.now().getTime() - windowSec * 1000);
     const [recent, present] = await Promise.all([this.signals.listSince(sessionId, since), this.attendance.presentCount(sessionId)]);
     const lost = new Set(recent.map((s) => s.studentNumber)).size;
-    return { lost, present, ratio: present > 0 ? Math.min(1, lost / present) : 0, windowSec };
+    // Course members may press without checking in, so they count in the whole too; with nobody checked in there is no
+    // class to compare with, and the screen shows the count alone.
+    return { lost, present, ratio: present > 0 ? lost / Math.max(present, lost) : 0, windowSec };
   }
 
   /** Distinct students per bucket from `from` onward; empty buckets included so the timeline has no gaps. */
