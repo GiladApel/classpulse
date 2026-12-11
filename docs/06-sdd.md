@@ -100,6 +100,10 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Questions held until after class | שאלות מושהות |
 | Publish homework (opens the form) | שיעורי בית חדשים |
 | Questions between lessons (course tab) | פורום הקורס |
+| Homework not handed in yet (student home) | מטלות להגשה |
+| A course with a live lesson (lecturer home row) | שיעור פעיל |
+| Renaming a material (its row menu) | שינוי כותרת |
+| One open question / a transcript being processed | שאלה פתוחה אחת / ה-AI קורא את התמליל… |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
 | A flagged check-in | לבדיקה |
