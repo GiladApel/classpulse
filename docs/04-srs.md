@@ -69,7 +69,7 @@ Students have a smartphone with a camera and a Google account; the classroom has
 #### F1: Attendance (source D-9/F1)
 | ID | The system shall… | Pri |
 |----|-------------------|-----|
-| FR-ATT-01 | let the lecturer start and end a lesson; starting records the lecturer's location, the location-check mode (lenient/strict) and radius (default 50 m) | M |
+| FR-ATT-01 | let the lecturer start and end a lesson; starting records the lecturer's location, the location-check mode (lenient/strict) and radius (default 50 m); a lesson still open 5 hours after its start ends by itself | M |
 | FR-ATT-02 | show, while a lesson is active, a QR code on the projector that encodes a URL with an HMAC-signed token, issuing a new token every 10 s | M |
 | FR-ATT-03 | accept a token only within its own or the next window (≤ 20 s) and only for its lesson, and reject a tampered token | M |
 | FR-ATT-04 | sign a student in with Google; a student whose email is on a roster needs no other input, and later check-ins need one tap | M |
@@ -95,9 +95,9 @@ Students have a smartphone with a camera and a Google account; the classroom has
 #### F3: Live backchannel (source D-9/F3)
 | ID | The system shall… | Pri |
 |----|-------------------|-----|
-| FR-BC-01 | accept "I'm lost" at most once per 60 s per student and show the share of those present who pressed it in the last 2 minutes, never who; after the tap the student may add an anonymous note to the forum | M |
+| FR-BC-01 | accept "I'm lost" at most once per 60 s per student and show the share of the class who pressed it in the last 2 minutes (those checked in, counting members who pressed without checking in; with nobody checked in, the count alone), never who; after the tap the student may add an anonymous note to the forum | M |
 | FR-BC-02 | accept questions and suggestions, optionally anonymous, in a lesson's forum while it is live; after it ends, keep that forum read-only and point to the course forum | M |
-| FR-BC-03 | let participants upvote a post once each, and let the lecturer mark it answered | M |
+| FR-BC-03 | let participants upvote a post once each, not their own, and let the lecturer mark it answered | M |
 | FR-BC-04 | group open posts into themes with the AI on the lecturer's request | C |
 | FR-BC-05 | let every course member take part in a live lesson ("I'm lost", questions, upvotes, polls), checked in or not; attendance is recorded only by the QR in the room | M |
 | FR-BC-06 | give every course a general forum open to its members at any time, where the lecturer answers | M |
@@ -129,7 +129,7 @@ Students have a smartphone with a camera and a Google account; the classroom has
 | FR-HW-01 | let the lecturer publish a homework PDF with a title, an optional due date and optional instructions to the AI, and build from them, once, a rubric: questions, sections, requirements, key points and what would give the answer away | S |
 | FR-HW-02 | show the rubric and the instructions to the lecturer only; students see the PDF and section names only | S |
 | FR-HW-03 | rebuild the rubric with new instructions until the first hand-in, then lock it | S |
-| FR-HW-04 | give feedback on a solution (one PDF or up to 10 photos): per section a score 1–100 (0 if unanswered), what meets the requirements, what is missing and a direction, without ever giving the answer | S |
+| FR-HW-04 | give feedback on a solution (one PDF or up to 10 photos): per section a score 1–100 (0 if unanswered), what meets the requirements, what is missing and a direction, without ever giving the answer; scored like the hand-in (a wrong final result keeps a section at 40 or below) and saying plainly when a final result is wrong | S |
 | FR-HW-05 | compute scores on the server: a question is the average of its sections, the total is the average of the questions, rounded, at least 1 | S |
 | FR-HW-06 | allow 2 feedback checks per student per homework; a failed check does not count; practice files are never stored | S |
 | FR-HW-07 | accept one hand-in per student with a confirmation, store its files for the student and the lecturer only, and mark a late hand-in | S |
@@ -142,7 +142,7 @@ Students have a smartphone with a camera and a Google account; the classroom has
 |----|-------------------|-----|
 | FR-LP-01 | give every lecture a page for every course member, including those who missed it: summary, materials, practice questions, closed polls with results, questions with answers | S |
 | FR-LP-02 | let the lecturer publish open review questions, by hand or as up to 8 AI drafts from the slide deck (≤ 50 MB) | C |
-| FR-LP-03 | let the lecturer attach files (≤ 50 MB) and links, downloadable only by course members | S |
+| FR-LP-03 | let the lecturer attach files (≤ 50 MB) and links, and rename them, downloadable only by course members | S |
 | FR-LP-04 | let the lecturer answer a question under it, which marks it answered | S |
 | FR-LP-05 | show next to a lesson with homework "homework to hand in" with the earliest due date, or "homework handed in" | C |
 
@@ -166,12 +166,12 @@ Students have a smartphone with a camera and a Google account; the classroom has
 |----|-------------------|-----|
 | FR-EN-01 | import a roster from Excel, CSV or a pasted list: one student per row with an **email** (an ID is optional) and a name, in any column order; a repeat upload adds and updates but never removes; invalid, missing or repeated rows are reported by line | M |
 | FR-EN-02 | let the lecturer add or remove one student and **fix a mistyped email**; the roster shows who has signed in and highlights rows still waiting for a sign-in | M |
-| FR-EN-03 | link a student to every roster row with the email they sign in with, on their first visit and whenever the lecturer adds or fixes that email; a student sees only their own roster row | M |
+| FR-EN-03 | link a student to every roster row with the email they sign in with, on their first visit and whenever the lecturer adds or fixes that email; a Hebrew name on the roster replaces an English sign-in name; a student sees only their own roster row | M |
 | FR-EN-04 | accept a check-in from a student not on the roster, mark it "not on roster", and let the lecturer add them in one tap | S |
 | FR-EN-05 | tell a signed-in student with no course which email they used, so a mismatch can be fixed | S |
 | FR-TT-01 | let the lecturer set the weekly meetings (day, start, end, room; no overlaps on a day) and the term dates | S |
 | FR-TT-02 | show a weekly timetable of the user's courses: the whole week on a computer, one day on a phone; mark a course with a live lesson | S |
-| FR-TT-03 | show every live lesson of the user's courses on the home screen; the lecturer's home shows the meeting happening now with a one-tap start | M |
+| FR-TT-03 | show every live lesson of the user's courses on the home screen, named by its course; the lecturer's home shows the meeting happening now with a one-tap start; the student's home lists homework not handed in yet | M |
 | FR-TT-04 | give each lesson one page with tabs: attendance, forum, materials, homework; scanning the QR checks in and opens the forum tab | M |
 
 ### 3.2 External interfaces
