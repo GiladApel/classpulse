@@ -116,6 +116,15 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   await expectPhoneLayout(lm, 'lecturer questions and polls');
   await lm.goto(`/course/${klass.courseId}`);
   await expectPhoneLayout(lm, 'lecturer course page');
+  // Many Android phones are 360 px wide.
+  await lm.setViewportSize({ width: 360, height: 780 });
+  await lm.goto(`/lesson/${sessionId}`);
+  await expect(lm.getByRole('tab').first()).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(lm, 'lecturer lesson at 360 px');
+  await sp.setViewportSize({ width: 360, height: 780 });
+  await sp.goto(`/lesson/${sessionId}`);
+  await expect(sp.getByRole('tab').first()).toBeVisible({ timeout: 15_000 });
+  await expectPhoneLayout(sp, 'student lesson at 360 px');
   await lm.goto(`/course/${klass.courseId}?tab=manage`);
   await expect(lm.getByRole('button', { name: 'מחיקת הקורס' })).toBeVisible({ timeout: 15_000 });
   await expectPhoneLayout(lm, 'lecturer course management');

@@ -26,7 +26,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
   };
 
   return (
-    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKey} className="-mx-1 flex gap-1 overflow-x-auto border-b border-zinc-200 px-1">
+    <div ref={list} role="tablist" aria-label={label} onKeyDown={onKey} className="-mx-1 flex gap-1 overflow-x-auto border-b border-zinc-200 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {tabs.map((t) => {
         const on = t.id === value;
         return (
@@ -38,7 +38,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
             aria-controls={panelId(t.id)}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
-            className={`-mb-px flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 border-b-2 px-2 font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-4 ${
+            className={`-mb-px flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 border-b-2 px-2 font-medium whitespace-nowrap transition-colors max-[380px]:gap-1 max-[380px]:px-1 max-[380px]:text-sm sm:flex-none sm:px-4 ${
               on ? 'border-accent text-zinc-950' : 'border-transparent text-zinc-600 hover:text-zinc-950'
             }`}
           >
