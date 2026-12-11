@@ -6,13 +6,13 @@
 ## 1. Results summary
 ClassPulse is a working, deployed web app for in-person lectures, used from students' phones with nothing to install. All ten planned features (F1–F10) are built and live at https://classpulse.giladautomation.com:
 - **Attendance** by a rotating signed QR, with a lenient location check, manual approval and Excel/CSV/Google Sheets export.
-- **Anti-fraud** without face recognition: an AI headcount the lecturer can correct, and a Visual Ping check (also after class), with the lecturer deciding.
+- **Anti-fraud** without face recognition: an AI headcount the lecturer can correct (counted by a face detector on the server when the model is unavailable), and a Visual Ping check (also after class), with the lecturer deciding.
 - **Live class:** "I'm lost", anonymous questions, a course forum, polls from a slide or by hand with automatic close.
 - **After class:** lecture summaries for students, a short improvement report for the lecturer with a trend, the lecture page, anonymous comments with export.
 - **Homework:** a hidden AI rubric, two feedback checks without answers, one hand-in graded as a draft for the lecturer, copy detection.
 - **Courses:** admins, rosters by email, weekly timetable, live lessons on the home screen.
 
-**Quality, measured:** 211 unit and HTTP tests and 19 web component tests, 31 integration tests against a real PocketBase, 12 browser scenarios on Chromium and WebKit (one of them an accessibility check), all in CI on every push; ≥ 98 % line coverage on the domain packages; 75 requirements traced, 71 by automated tests, 4 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
+**Quality, measured:** 234 unit and HTTP tests and 33 web component tests, 36 integration tests against a real PocketBase, 13 browser scenarios on Chromium and WebKit (two of them accessibility and phone-layout checks), all in CI on every push; ≥ 98 % line coverage on the domain packages; 79 requirements traced, 74 by automated tests, 5 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
 
 ### The UI redesign (M16)
 After M15 the screens worked but each one styled itself. M16 rebuilt them on one small design system ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)) after studying how Slido, Wooclap, Mentimeter, Poll Everywhere, Kahoot and GOV.UK keep the same jobs simple. Measured with the same script before and after ([`e2e/screens/capture.spec.ts`](../e2e/screens/capture.spec.ts)):
@@ -84,18 +84,38 @@ A tester went through the app as a lecturer and as a student on production. Chec
 
 Smaller fixes: the course name before its code and on the live-lesson card, tab rows that fit a 360 px phone, a capped class photo, a visible "שמירה", renaming materials, a Hebrew roster name over an English Google name, and homework not handed in yet on the student's home. Two findings were not defects: the "I'm lost" button changes only after the server answers, and the 80 the tester saw was the practice check, while the lecturer's grade was 60.
 
+### A second test run, and a count without the model
+The tester ran the whole app a second time on production. Both large findings of the first run were fixed. Of the new ones, the server log and the database confirmed most, and one turned out not to be a bug: the "I'm lost" timeline had loaded, but a single press is below the threshold for a confusion point, so the strip showed one thin bar and a small note. Fixed:
+- A closed poll's results disappeared from the lecturer's tab. They are now listed under the open poll.
+- Manual attendance asked for a student number. Since sign-in is by email, most students' keys are generated, so no lecturer could know them. The lecturer now picks the student from the roster.
+- An open poll hid "I'm lost" and the questions until the student voted. The poll now stays on top and nothing is hidden.
+- A lecturer who opened a homework link saw the student's hand-in page. It now opens the lecturer's page.
+- A failed summary asked for a transcript even when a transcript had failed, and called a busy AI service a failure.
+
+Smaller fixes: a repeated "I'm lost" says the earlier press was counted, "הצבעה אחת" instead of "1 הצבעות", a greyed-out vote button on your own question, a clearer lesson-score card when there is only one lesson, timetable rows that fit a phone, and an admin who can delete an account that was never used (FR-AD-04).
+
+The model service was overloaded twice in real use (once for about 15 minutes), and every class photo in that time came back uncounted. A spike (T11) ran a small face detector, YuNet, on six lecture-hall photos of 28–47 people and compared it with the model and with a hand count:
+
+| Photo | By hand | Model | Faces |
+|-------|---------|-------|-------|
+| p2 | ~40 | 35 | 39 |
+| p11 | ~44 | 42 | 44 |
+| p15 | ~29 | 28 | 27 |
+
+The model drops people in crowded back rows. Faces find them, but miss people looking down. Faces took under a second, against 4–6 s for the model. The server now counts faces whenever the model fails ([ADR-014](adr/ADR-014-face-count-fallback.md)), and the screen says so and asks the lecturer to add anyone looking down. FR-AF-01, TC-083.
+
 ## 2. Plan vs. actual
 
 | Deliverable | Planned (SoW) | Actual | Accepted? |
 |-------------|---------------|--------|-----------|
 | D-1 Repository + README | Clean clone runs; CI green | Done; CI on every push | Yes (CI) |
-| D-2 Tools report | Every tool tried for real; ADRs | 10 field tests (T1, T8–T10 complete; T2, T3 partial; T4–T7 open), 12 ADRs, `spikes/` | Partly: T4–T7 open |
+| D-2 Tools report | Every tool tried for real; ADRs | 11 field tests (T1, T8–T11 complete; T2, T3 partial; T4–T7 open), 14 ADRs, `spikes/` | Partly: T4–T7 open |
 | D-3 SoW | Six parts, Zoom out of scope | Done | Yes |
-| D-4 SRS | Testable, traced, no Must in Gap | 77 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
-| D-5 Use cases | Full template | UC-01…UC-22, use-case and activity diagrams, user stories | Yes |
+| D-4 SRS | Testable, traced, no Must in Gap | 79 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
+| D-5 Use cases | Full template | UC-01…UC-23, use-case and activity diagrams, user stories | Yes |
 | D-6 SDD | Every requirement allocated | Done | Yes |
 | D-7 EDD | Names match the code; Mermaid renders | 8 component EDDs, 5 state machines, API docs; all diagrams render | Yes |
-| D-8 STP/STD | Test plan per class; numbered test cases | STP A.1–A.7, TC-001…TC-080 | Yes |
+| D-8 STP/STD | Test plan per class; numbered test cases | STP A.1–A.7, TC-001…TC-083 | Yes |
 | D-9 Web app | Deployed, all tests pass | Deployed; CI green | Yes (CI, live URL) |
 | D-10 Demo | Every step maps to a requirement; backup video | [Demo plan](10-demo-plan.md) ready | After the demo |
 | D-11 Conclusion | Results, plan vs. actual, retrospective | This document | After the demo |
@@ -113,11 +133,12 @@ Smaller fixes: the course name before its code and on the live-lesson card, tab 
 | Checking every screen at phone width, the lecturer's too | Showing every setting up front "just in case" | Deciding what a screen shows first before building it |
 | Measuring before deciding: two spikes overturned the first plan (T8 model, T9 embeddings) | Writing documents after the code; they drifted (a documented offline queue and a planned provider that never existed had to be removed) | Generating what can be generated (the traceability matrix) and checking it in CI |
 | Small commits, each with its tests | Large milestone commits (M1–M7 landed as one commit each) | Running the field tests early, on real phones, not just before the demo |
-| A fake for every port, so 211 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |
+| A fake for every port, so 234 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |
 | Hidden fields with an integration test each | | |
 
 ## 5. Future work
-- Field tests T4–T7 on real phones, T2 with more photos, T3 on a real lecture clip.
+- Field tests T4–T7 on real phones, T2's eighth photo, T3 on a real lecture clip.
+- Counting faces first and asking the model only on request, if more lecture photos confirm T11 (it is faster and needs no quota).
 - Zoom or Meet participation (out of scope by decision, SoW §3).
 - Offline support for poor classroom networks.
 - A database-side vote counter, so the API could run as more than one instance.
