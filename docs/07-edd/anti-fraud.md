@@ -34,7 +34,7 @@ classDiagram
     +classify(taps: Map~string, Point~, boxes: Box[]) Map~string, Verdict~
   }
   class ChallengeManager {
-    -detector: PeopleDetector
+    -detector: PeopleCounter
     -images: ImageProcessor
     -headcounts: HeadcountRepository
     -challenges: ChallengeRepository
@@ -57,6 +57,7 @@ classDiagram
     +mismatch: boolean
     +detectionFailed: boolean
     +aiBusy: boolean
+    +countedBy: ai, faces or null
   }
   class HeadcountRepository {
     <<interface>>
@@ -83,7 +84,7 @@ classDiagram
   ChallengeFactory ..> Challenge : creates
   VisualPingChallenge o-- SeatHitTester
   ChallengeManager ..> ChallengeFactory
-  ChallengeManager o-- PeopleDetector
+  ChallengeManager o-- PeopleCounter
   ChallengeManager o-- ImageProcessor
   ChallengeManager o-- AttendanceService
   ChallengeManager o-- HeadcountRepository
@@ -96,7 +97,7 @@ The challenge's life (pending → active → closed) is the [Challenge state mac
 
 ## 2. Algorithms and rules
 
-- **Headcount.** `PeopleDetector` returns person boxes; the count is the number of valid boxes, so the number shown always matches the boxes drawn ([EDD-AI](ai.md)). The server blurs a copy (`ImageProcessor.blur`: downscale, blur, upscale, so faces cannot be recovered) and stores both; `mismatch` is true when present check-ins exceed the count by more than the tolerance (10 %).
+- **Headcount.** A `PeopleCounter` returns person boxes: the model (`PeopleDetector`), or, when it fails, the face detector on the server (`FallbackPeopleCounter` → `FaceCounter`, [ADR-014](../adr/ADR-014-face-count-fallback.md)); `countedBy` tells the screen which, and a face count asks the lecturer to add people looking down; the count is the number of valid boxes, so the number shown always matches the boxes drawn ([EDD-AI](ai.md)). The server blurs a copy (`ImageProcessor.blur`: downscale, blur, upscale, so faces cannot be recovered) and stores both; `mismatch` is true when present check-ins exceed the count by more than the tolerance (10 %).
 - **Correcting the boxes.** `correctBoxes` replaces the boxes with the lecturer's: each must lie inside the photo, at most 300. The count becomes the number of boxes and the confidence 1 (the lecturer counted), and `mismatch` is computed again. It also turns a photo the model could not read into a usable one. It is refused once any challenge used the photo (`PHOTO_IN_USE`), because the boxes decide that challenge's labels.
 - **On the photo (web).** A tap on a person without a box adds one sized for that spot: the size of the boxes on the same row of seats; else the photo's boxes scaled for depth; else a seated person's size at that height, about a third at the top (the back rows) of the size at the bottom (`lib/photoBoxes.ts`). A drag draws a box of its own size. A tap on a box selects it and × removes it.
 - **Busy model, retry.** When detection fails because the model service is overloaded (`LLMBusyError`), `HeadcountResult.aiBusy` says so and the screen offers "ניסיון חוזר". `redetect` runs the detection again on the stored clear photo and replaces the boxes; it is refused once a check used the photo (`PHOTO_IN_USE`) or after the lesson ended and deleted the clear photo (`PHOTO_GONE`); a second failure is `DETECTION_FAILED`, or `AI_BUSY` again.
@@ -127,7 +128,7 @@ sequenceDiagram
   actor L as Lecturer attendance tab
   participant API as ChallengeController
   participant CM as ChallengeManager
-  participant PD as PeopleDetector
+  participant PD as FallbackPeopleCounter
   participant LLM as LLMProvider
   participant IMG as ImageProcessor
   participant AS as AttendanceService
@@ -137,9 +138,13 @@ sequenceDiagram
   L->>API: POST /sessions/:id/headcounts (photo)
   API->>CM: snapHeadcount(session, photo)
   CM->>PD: detect(photo)
-  PD->>LLM: generateStructured(task=detect_people, schema, photo)
-  LLM-->>PD: boxes
-  PD-->>CM: Detection (validated, count = number of boxes)
+  PD->>LLM: PeopleDetector: generateStructured(task=detect_people, schema, photo)
+  alt the model answers
+    LLM-->>PD: boxes
+  else busy, out of quota or a broken answer
+    PD->>PD: FaceCounter: YuNet on 640 px tiles, a box per face
+  end
+  PD-->>CM: Detection (count = number of boxes, method ai or faces)
   CM->>IMG: blur(photo, 30)
   IMG-->>CM: blurred
   CM->>AS: presentCount(sessionId)
@@ -245,7 +250,7 @@ Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count u
 
 ## 8. Testing
 
-- **Unit:** `Challenge.test.ts` (template order, state, expiry, eligibility), `SeatHitTester.test.ts` (empty seat, collision, overlap, padding), `ChallengeManager.test.ts` (headcount mismatch, correcting the boxes, launch rules, after-class, close and flags), `PeopleDetector.test.ts`.
+- **Unit:** `Challenge.test.ts` (template order, state, expiry, eligibility), `SeatHitTester.test.ts` (empty seat, collision, overlap, padding), `ChallengeManager.test.ts` (headcount mismatch, the face detector standing in, correcting the boxes, launch rules, after-class, close and flags), `PeopleDetector.test.ts`.
 - **HTTP:** `app.challenge.test.ts` (roles, responses, correcting the boxes).
 - **Integration:** `challenges.int.test.ts` (only checked-in students see the challenge, the secret and the clear photo are hidden, corrected boxes are stored and lock once used).
 - **E2E:** `challenge.spec.ts` (the lecturer fixes the boxes and they decide the Visual Ping labels; the flagged student is told to see the lecturer; after-class check from home).

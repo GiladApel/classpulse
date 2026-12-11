@@ -1,0 +1,12 @@
+{"model":"gemini-3.1-flash-lite","run":1,"count":35,"confidence":0.95,"ms":9570}
+{"model":"gemini-3.1-flash-lite","run":2,"count":35,"confidence":0.95,"ms":3692}
+{"model":"gemini-3.1-flash-lite","run":1,"count":42,"confidence":0.95,"ms":7005}
+{"model":"gemini-3.1-flash-lite","run":2,"count":42,"confidence":0.95,"ms":8410}
+{"model":"gemini-3.1-flash-lite","run":1,"count":28,"confidence":0.95,"ms":10893}
+{"model":"gemini-3.1-flash-lite","run":2,"count":28,"confidence":0.95,"ms":7069}
+{"model":"gemini-3.1-flash-lite","run":1,"count":36,"confidence":0.95,"ms":5556}
+{"model":"gemini-3.1-flash-lite","run":2,"count":36,"confidence":0.95,"ms":4146}
+{"model":"gemini-3.1-flash-lite","run":1,"count":44,"confidence":0.95,"ms":6037}
+{"model":"gemini-3.1-flash-lite","run":2,"count":44,"confidence":0.95,"ms":3798}
+{"model":"gemini-3.1-flash-lite","run":1,"count":34,"confidence":0.95,"ms":5101}
+{"model":"gemini-3.1-flash-lite","run":2,"count":34,"confidence":0.95,"ms":3542}

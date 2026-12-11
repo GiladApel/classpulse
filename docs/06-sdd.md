@@ -109,6 +109,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Manual attendance: a student from the roster / someone not on it | סטודנט · בחרו מהרשימה… / מישהו שלא ברשימה… |
 | The lesson's closed polls (lecturer's questions tab, student's lesson after it ends) | סקרים מהשיעור |
 | The student's own question (its vote button is greyed out) | השאלה שלך |
+| A count made by the face detector because the model was unavailable | ספירת פנים |
 | The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
@@ -133,7 +134,7 @@ Headcount from a class photo and the lecturer's corrections to its boxes, the ch
 Recording upload and processing into a summary and a lecturer report (`RecordingPipeline`, `LessonSignals`), homework rubric, checks, hand-ins and grading (`HomeworkAnalysisService`, `ScoreCalculator`, `Fingerprinter`, `SimilarityAnalyzer`, `TextExtractor`), materials and practice questions (`MaterialService`, `PracticeService`).
 
 ### 2.8 AI (`ai/`)
-The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`.
+The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`.
 
 ### 2.9 Infrastructure (`infra/`)
 Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadsheet exporters (xlsx, CSV, Google Sheets), image blur (`ImageProcessor`, sharp), chunked uploads (`UploadStore`), the background job queue (`BackgroundQueue`), per-key locks (`KeyedLock`) and time (`Clock`).
@@ -224,6 +225,7 @@ flowchart LR
 | Clients read PocketBase directly, write through the API | Everything through the API | Live updates for free (Observer), and rules stay in one place | §2.10 |
 | The LLM behind an interface | Calling Gemini from each service | Swap the vendor or use the mock without touching services (NFR-06, NFR-08) | §2.8 |
 | Anti-fraud by counting, not by recognising faces | Face recognition | Privacy (NFR-04); the lecturer keeps the decision | [Tools report](02-tools-report.md) |
+| A face detector on the server counts when the model cannot | Only the model; the detector in the browser | The count survives an overloaded or exhausted model service, in under a second; the photo is on the server already (T11) | [ADR-014](adr/ADR-014-face-count-fallback.md) |
 | Hosting on an existing VPS behind Cloudflare | Render, Fly.io | No cold start during the demo; HTTPS for the camera | [Tools report](02-tools-report.md) |
 
 ## 7. Requirement allocation
@@ -233,7 +235,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | Component | Requirements |
 |-----------|--------------|
 | §2.3 Attendance | FR-ATT-01 … FR-ATT-09 |
-| §2.4 Courses and identity | FR-AD-01, FR-AD-02, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05 |
+| §2.4 Courses and identity | FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05 |
 | §2.5 Anti-fraud | FR-AF-01 … FR-AF-09 |
 | §2.6 Engagement | FR-BC-01 … FR-BC-04, FR-BC-06, FR-BC-07, FR-PL-01 … FR-PL-05, FR-FB-01 … FR-FB-04 |
 | §2.7 Content | FR-VS-01 … FR-VS-07, FR-HW-01 … FR-HW-10, FR-LP-01 … FR-LP-05 |

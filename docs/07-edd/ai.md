@@ -1,6 +1,6 @@
 # EDD-AI
 
-> Package `apps/api/src/ai`: the only place that talks to a model. SDD §2.8. Serves the AI parts of FR-AF-01,
+> Package `apps/api/src/ai`: the only place that talks to a model, and the face detector that counts when it cannot. SDD §2.8. Serves the AI parts of FR-AF-01,
 > FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-HW-10, FR-LP-02.
 
 ## 1. Classes: Strategy + Adapter + Factory
@@ -33,10 +33,30 @@ classDiagram
   }
   class LLMOutputError
   class LLMBusyError
+  class PeopleCounter {
+    <<interface>>
+    +detect(photo: InlineAttachment) Promise~Detection~
+  }
+  class Detection {
+    +count: number
+    +confidence: number
+    +boxes: Box[]
+    +method: ai or faces
+  }
   class PeopleDetector {
     -llm: LLMProvider
     +detect(photo: Attachment) Promise~Detection~
     +toBox(v)$ Box
+  }
+  class FaceCounter {
+    -modelPath: string
+    -session: InferenceSession
+    +detect(photo: InlineAttachment) Promise~Detection~
+  }
+  class FallbackPeopleCounter {
+    -primary: PeopleCounter
+    -fallback: PeopleCounter
+    +detect(photo: InlineAttachment) Promise~Detection~
   }
   class McqGenerator {
     -llm: LLMProvider
@@ -80,6 +100,11 @@ classDiagram
   LLMProviderFactory ..> LLMProvider : creates
   LLMProvider ..> StructuredRequest
   PeopleDetector o-- LLMProvider
+  PeopleCounter <|.. PeopleDetector
+  PeopleCounter <|.. FaceCounter
+  PeopleCounter <|.. FallbackPeopleCounter
+  FallbackPeopleCounter o-- PeopleCounter : primary, fallback
+  PeopleCounter ..> Detection
   McqGenerator o-- LLMProvider
   PracticeQuestionGenerator o-- LLMProvider
   LectureSummarizer o-- LLMProvider
@@ -91,6 +116,8 @@ classDiagram
 ```
 
 ## 2. Algorithms and rules
+
+**Counting without the model ([ADR-014](../adr/ADR-014-face-count-fallback.md)).** `PeopleCounter` is the class count's Strategy. `FallbackPeopleCounter` asks `PeopleDetector` and, if it throws for any reason, `FaceCounter`; if both fail it rethrows the model's error, so "busy" still reaches the screen. `FaceCounter` runs YuNet (OpenCV model zoo, 230 KB, MIT) through ONNX Runtime's WebAssembly build, loaded on first use: the photo is cut into 640 × 640 tiles that overlap by 64 px; each anchor's score is √(class × objectness) and faces under 0.5 are dropped; a face that overlaps a better one (IoU > 0.3) or whose centre lies inside it is the same person; each face becomes a head-and-shoulders box (2.2 face widths, from 0.3 face heights above to 2.4 below its top), clamped to the photo. Its confidence is 0.6, because people looking down are missed (T11).
 
 Every task class owns its prompt and JSON schema, and validates the reply before it reaches the domain: a malformed reply raises `LLMOutputError`. Student and lecturer files are passed as **data**, never as instructions (text addressing the model is ignored). Each prompt states the language to answer in.
 
@@ -150,5 +177,5 @@ Adding a vendor is one new `LLMProvider` class and one line in `LLMProviderFacto
 
 ## 8. Testing
 
-- **Unit:** `PeopleDetector.test.ts`, `HomeworkGuideGenerator.test.ts`, `HomeworkReviewer.test.ts`, `LectureCoach.test.ts` (validation of malformed replies); every service test runs on `MockProvider` with fixtures keyed by task id.
+- **Unit:** `PeopleDetector.test.ts`, `FaceCounter.test.ts` (decoding, duplicates, person boxes, the real model on an empty photo), `PeopleCounter.test.ts` (fallback order, both failing), `HomeworkGuideGenerator.test.ts`, `HomeworkReviewer.test.ts`, `LectureCoach.test.ts` (validation of malformed replies); every service test runs on `MockProvider` with fixtures keyed by task id.
 - **Spikes on the real model:** headcount, model choice, summary, homework review and injection (see the [tools report](../02-tools-report.md)).
