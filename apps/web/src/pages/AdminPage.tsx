@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
 import AppShell from '../components/AppShell';
-import { Badge, Button, EmptyState, ErrorText, inputClass, PageHeader, Section, Skeleton } from '../components/ui';
+import { Badge, Button, EmptyState, ErrorText, inputClass, Menu, PageHeader, Section, Skeleton, useConfirm } from '../components/ui';
 import { api, ApiError, shownStudentId } from '../lib/api';
-import { Search, ShieldCheck } from '../lib/icons';
+import { EllipsisVertical, Search, ShieldCheck } from '../lib/icons';
 import { useUser } from '../lib/pb';
 import { errorMessage, useAction } from '../lib/useAction';
 
@@ -17,6 +17,7 @@ interface AdminUser {
 
 /**
  * Admin: find a registered user and make them a lecturer (or back). Lecturers then create their own courses.
+ * An account that left nothing behind (a test or mistaken sign-up) can be deleted; the server refuses the rest.
  * Who is an admin is decided by the server (ADMIN_EMAILS); anyone else gets 403 here.
  */
 export default function AdminPage() {
@@ -25,6 +26,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const { run, error } = useAction();
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!user) return;
@@ -47,6 +49,16 @@ export default function AdminPage() {
       const updated = await api.post<AdminUser>(`/admin/users/${u.id}/role`, { role });
       setUsers((list) => list?.map((x) => (x.id === u.id ? updated : x)) ?? null);
     });
+
+  const remove = async (u: AdminUser) => {
+    const who = u.name || u.email;
+    if (!(await confirm({ title: `למחוק את ${who}?`, body: 'אפשר למחוק רק משתמש שאין לו פעילות במערכת: לא נרשם לשיעור, לא כתב, לא הגיש ואין לו קורסים.', confirmLabel: 'מחיקה', danger: true })))
+      return;
+    await run(async () => {
+      await api.del(`/admin/users/${u.id}`);
+      setUsers((list) => list?.filter((x) => x.id !== u.id) ?? null);
+    });
+  };
 
   return (
     <AppShell back="/">
@@ -75,16 +87,20 @@ export default function AdminPage() {
                     {shownStudentId(u.studentNumber) && ` · ${u.studentNumber}`}
                   </div>
                 </div>
-                {u.id !== user.id &&
-                  (u.role === 'lecturer' ? (
-                    <Button variant="secondary" size="sm" onClick={() => setRole(u, 'student')}>
-                      החזרה לסטודנט
-                    </Button>
-                  ) : (
-                    <Button size="sm" onClick={() => setRole(u, 'lecturer')}>
-                      הפיכה למרצה
-                    </Button>
-                  ))}
+                {u.id !== user.id && (
+                  <div className="flex items-center gap-1">
+                    {u.role === 'lecturer' ? (
+                      <Button variant="secondary" size="sm" onClick={() => setRole(u, 'student')}>
+                        החזרה לסטודנט
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => setRole(u, 'lecturer')}>
+                        הפיכה למרצה
+                      </Button>
+                    )}
+                    <Menu icon={EllipsisVertical} iconLabel={`עוד: ${u.name || u.email}`} variant="ghost" items={[{ label: 'מחיקת המשתמש', danger: true, onSelect: () => void remove(u) }]} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

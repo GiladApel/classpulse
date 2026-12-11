@@ -3,7 +3,7 @@ import { checkIn, lecturerPage, lessonId, makeClass, openTab, phone, qrToken, en
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
-  klass = await makeClass('enr', ['יעל אורן', 'נועה בר', 'עומר גל'], { admin: true });
+  klass = await makeClass('enr', ['יעל אורן', 'נועה בר', 'עומר גל', 'חשבון ניסיון'], { admin: true });
 });
 test.afterAll(async () => klass?.cleanup());
 
@@ -17,6 +17,15 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(admin.getByRole('listitem')).toHaveCount(1);
   await admin.getByRole('button', { name: 'הפיכה למרצה' }).click();
   await expect(admin.getByRole('listitem').getByText('מרצה', { exact: true })).toBeVisible();
+
+  // ...and deletes an account that was never used.
+  const unused = klass.students[3];
+  await admin.getByLabel('חיפוש משתמש').fill(unused.name);
+  await expect(admin.getByRole('listitem')).toHaveCount(1);
+  await admin.getByRole('button', { name: `עוד: ${unused.name}` }).click();
+  await admin.getByRole('menuitem', { name: 'מחיקת המשתמש' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'מחיקה' }).click();
+  await expect(admin.getByText('לא נמצאו משתמשים')).toBeVisible();
 
   // Omer creates his course, uploads the roster (Yael only) and sets a meeting for today.
   const lp = await lecturerPage(browser, omer);
