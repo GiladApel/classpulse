@@ -47,7 +47,8 @@ function StudentMaterials({ sessionId }: { sessionId: string }) {
     <>
       {summary?.summary && (
         <Section title="סיכום ההרצאה">
-          <SummaryView summary={summary.summary} />
+          {/* The lecturer's practice questions replace the summary's own review questions, so the page asks once. */}
+          <SummaryView summary={practice.length > 0 ? { ...summary.summary, questions: [] } : summary.summary} />
         </Section>
       )}
 
