@@ -55,6 +55,7 @@ classDiagram
     -clock: Clock
     +addLink(session, title, url) Promise~Material~
     +addFile(session, title, file: FileInput) Promise~Material~
+    +rename(materialId, title) Promise~Material~
     +remove(materialId) Promise~void~
     +get(materialId) Promise~Material~
   }

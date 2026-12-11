@@ -87,6 +87,7 @@ classDiagram
     +start(lecturerId, input: StartSessionInput) Promise~Session~
     +setQuestionsPaused(session, paused) Promise~Session~
     +end(session) Promise~Session~
+    +endForgotten() Promise~number~
     +currentQrToken(session) QrTicket
     +get(sessionId) Promise~Session~
     +getCourse(courseId) Promise~Course~
@@ -127,6 +128,7 @@ classDiagram
 - **Chain semantics.** Rules run in order: `DuplicateStudentRule`, `TokenRule`, `SessionActiveRule`, `DeviceBindingRule`, then the `GeofencePolicy` chosen for the lesson. The first `reject` stops the chain and becomes the message shown to the student; each `warn` sets a flag on the record and evaluation continues. The duplicate check runs first, so a student already present who reopens an old link sees their own record instead of "code expired"; it can only return the caller's own record.
 - **Idempotency.** `ALREADY_CHECKED_IN` is turned into "return the existing record". Two concurrent scans by the same student are caught by the unique index `(session, student_number)`; the loser also gets the existing record.
 - **Location.** `GeoMath.distanceM` is the haversine distance. The check credits the accuracy the phone reports, capped at 100 m, so an honest noisy fix passes but a 2 km fix cannot pass anywhere. Lenient flags a check-in beyond the radius; strict refuses it. A lesson with no location (the lecturer denied access) has no location check.
+- **A forgotten lesson.** `endForgotten` (a timer every minute) ends every lesson still active `MAX_LESSON_HOURS` (5) after its start, with `endedAt` = start + 5 h, so it stops showing as live and its lecture timeline stays within the lesson (`SessionRepository.listActiveStartedBefore`).
 - **Identity key.** Records store the student key (`studentNumber`) as well as the user id, so a lecturer can approve by hand a student who never signed in.
 - **Export.** `AttendanceExportService` sorts by arrival time and adds each student's sign-in email (looked up by user id); only a real 9-digit ID is printed.
 

@@ -37,6 +37,7 @@ classDiagram
     +findByEmail(email) Promise~ManagedUser~
     +findByStudentNumber(n) Promise~ManagedUser~
     +setStudentNumber(id, n) Promise~ManagedUser~
+    +setName(id, name) Promise~ManagedUser~
   }
   class InMemoryEnrollmentRepository {
     -checkUnique(e, self) void

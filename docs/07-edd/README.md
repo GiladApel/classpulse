@@ -349,6 +349,7 @@ The contract for anyone calling the ClassPulse API.
 | POST | `/sessions/:id/practice/drafts` | L | AI drafts from the slide deck | file `deck` |
 | DELETE | `/practice/:id` | L | Delete a review question | — |
 | POST | `/sessions/:id/materials` | L | Add a file or link | file, or `{title, url}` |
+| PUT | `/materials/:id` | L | Rename a material | `{title}` |
 | DELETE | `/materials/:id` | L | Delete material | — |
 | POST | `/courses/:id/assignments` | L | Publish homework | `title, dueAt?, sessionId?, notes?`, file `pdf` |
 | GET | `/assignments/:id/rubric` | L | The hidden rubric and notes | — |

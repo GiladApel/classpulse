@@ -59,7 +59,7 @@ classDiagram
   }
   class Primitives {
     Button, IconButton, Card, Section, PageHeader, Stat
-    Badge, Tabs, Menu, Dialog, FilePicker
+    Badge, Tabs, Menu, Dialog, FilePicker, Bidi
     EmptyState, Skeleton, ErrorText
   }
   LessonPage --> useSession
@@ -98,10 +98,13 @@ classDiagram
 - **Live list merge.** Events that arrive while the first list loads are kept (the list adds only records not yet seen); `update` replaces, `delete` removes.
 - **What a screen shows first.** The main content and one main action; rare actions sit in a "עוד" menu or a dialog, and a section with nothing to show is not drawn. The attendance check offers only the class photo until there is a count; the visual check then appears, as the main button when more students are marked than counted.
 - **Tabs on a phone.** Tabs share the row's width below 640 px; the student's lesson page has three, so every row fits 390 px (TC-080).
+- **Late results.** The class count is a live list, so a count that arrives late (a slow AI service, a retry the browser gave up on) shows up by itself.
 - **One poll at a time on the phone.** An open poll the student has not answered replaces the questions and "I'm lost"; after voting the normal view returns with the poll on top.
 - **Questions order.** Open before answered; among open ones by votes (or newest first), ties by time.
 - **Seat picker.** A tap gives `(x, y)` as fractions of the photo; with the keyboard, arrows move a marker by 5 % and Enter sends it.
 - **RTL.** Only logical properties (`ms`, `ps`, `start`); numbers and codes in `<bdi dir="ltr">`; arrows that mean "back" or "forward" are drawn for RTL.
+- **Formulas inside Hebrew.** `Bidi` wraps each left-to-right run of a text (from a Latin or Greek letter, digit or math sign to the last such character or closing bracket) in `<bdi dir="ltr">`, so "למה O(n^2)?" is not shown as "(2^n)O?". Questions, answers, polls, summaries, practice questions, the rubric and the homework report use it.
+- **Narrow phones.** Below 380 px tabs use smaller text and padding, so every tab row also fits a 360 px Android phone; the row never shows a scrollbar (TC-080).
 
 ## 3. Data
 The client reads the collections of the [data dictionary](../04-srs.md#b-data-dictionary) directly from PocketBase, which applies each collection's rules to every read and realtime event. It writes only through the API.

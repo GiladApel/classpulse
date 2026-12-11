@@ -73,6 +73,7 @@ classDiagram
     +findByEmail(email) Promise~ManagedUser~
     +findByStudentNumber(studentNumber) Promise~ManagedUser~
     +setStudentNumber(id, studentNumber) Promise~ManagedUser~
+    +setName(id, name) Promise~ManagedUser~
   }
   class UserAdminService {
     -users: UserRepository
@@ -112,6 +113,7 @@ classDiagram
 - Every user gets a **student key** (`users.student_id`) the first time `StudentLinker.link` runs (the web app calls `POST /me/link` right after sign-in): the 9-digit ID of a roster row with their email if no other user has it, otherwise the key they already have, otherwise a generated 12-digit key (12 digits, so it never looks like or collides with a real ID).
 - `link` then writes that key into every roster row with the user's email. Membership in PocketBase rules compares `enrollments.student_number` with `@request.auth.student_id`, so writing the key is what opens the course. Rules also require the key to be non-empty, so an unlinked row (empty key) never matches a user without a key.
 - `linkRow` does the same for one row when the lecturer adds it or fixes its email and that student has already signed in, so a fix takes effect at once. A lecturer's email is never linked.
+- Google gives the account's name, often in English. When a linked roster row has a Hebrew name and the user's name has no Hebrew, the roster name replaces it (`UserRepository.setName`); a Hebrew name the student already has is kept.
 - If the course already has an older ID-only row with the same key, the two rows are merged: the older row keeps its place and gains the email.
 - `link` reads the stored user, not the caller's copy, so a second call cannot generate a second key (idempotent).
 
