@@ -76,7 +76,7 @@ Students have a smartphone with a camera and a Google account; the classroom has
 | FR-ATT-05 | record at most one check-in per student per lesson, and accept at most one student per device per lesson | M |
 | FR-ATT-06 | in lenient mode accept and flag a check-in beyond the radius; in strict mode reject it with a message; treat a missing location as beyond the radius | M |
 | FR-ATT-07 | show check-ins on the lecturer's list in real time: name, ID (when the roster gave one), time, distance, flags, status | M |
-| FR-ATT-08 | let the lecturer approve a student by hand with a note, and remove a record | M |
+| FR-ATT-08 | let the lecturer approve a student by hand with a note, picking them from the course roster (or typing a student who is not on it), and remove a record | M |
 | FR-ATT-09 | export a lesson's attendance as `.xlsx` or `.csv`, or to a Google Sheet, with each student's name and email | M |
 
 #### F2: Anti-fraud (source D-9/F2)

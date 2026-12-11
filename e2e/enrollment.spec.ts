@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { checkIn, lecturerPage, lessonId, makeClass, openTab, phone, qrToken, endLesson } from './support';
+import { checkIn, lecturerPage, lessonId, makeClass, openTab, phone, qrToken, endLesson, startSession } from './support';
 
 let klass: Awaited<ReturnType<typeof makeClass>>;
 test.beforeAll(async () => {
@@ -131,6 +131,15 @@ test('10b · roster by email: a mistyped email keeps the student out until the l
     await expect(lp.getByText('ברשימה עוד לא נכנסו לאפליקציה')).toHaveCount(0);
     await rp.reload();
     await expect(rp.getByRole('link', { name: new RegExp(`E2E mail E2E`) })).toBeVisible({ timeout: 10_000 });
+
+    // Her phone dies in class: the lecturer adds her by name from the roster (her key is generated, nobody knows it).
+    await lp.goto('/dash');
+    await startSession(lp);
+    await lp.getByRole('button', { name: 'הוספה ידנית' }).click();
+    await lp.getByRole('dialog').getByLabel('סטודנט').selectOption({ label: 'רוני לב' });
+    await lp.getByRole('dialog').getByRole('button', { name: 'הוספה' }).click();
+    await expect(lp.getByRole('row', { name: /רוני לב/ })).toContainText('הוספה ידנית');
+    await endLesson(lp);
   } finally {
     await mail.cleanup();
   }

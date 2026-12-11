@@ -13,6 +13,8 @@ import VerificationPanel from '../VerificationPanel';
 
 interface EnrollmentRow extends RecordModel {
   student_number: string;
+  name: string;
+  email: string;
 }
 
 /** Lecturer: how many are here, the checks against fraud, and the list with its actions and export. */
@@ -114,7 +116,13 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
         />
       </Section>
 
-      <ManualDialog sessionId={sessionId} open={adding} onClose={() => setAdding(false)} />
+      <ManualDialog
+        sessionId={sessionId}
+        open={adding}
+        onClose={() => setAdding(false)}
+        roster={roster}
+        here={new Set(records.filter((r) => r.status !== 'removed').map((r) => r.studentNumber))}
+      />
     </>
   );
 }
@@ -143,20 +151,33 @@ function Status({ r }: { r: RecordDto }) {
   );
 }
 
-/** A student whose phone failed (no battery, no camera) is added by hand, with a note for the record. */
-function ManualDialog({ sessionId, open, onClose }: { sessionId: string; open: boolean; onClose: () => void }) {
+const OTHER = 'other';
+
+/**
+ * A student whose phone failed (no battery, no camera) is added by hand, with a note for the record. Students are picked
+ * from the roster: since sign-in is by email, most students' keys are generated and the lecturer cannot know them.
+ * Someone not on the roster is typed in.
+ */
+function ManualDialog({ sessionId, open, onClose, roster, here }: { sessionId: string; open: boolean; onClose: () => void; roster: EnrollmentRow[]; here: Set<string> }) {
   const { run, busy, error, setError } = useAction();
+  const candidates = roster.filter((e) => e.student_number && !here.has(e.student_number)).sort((a, b) => (a.name || a.email || a.student_number).localeCompare(b.name || b.email || b.student_number, 'he'));
+  const notSignedIn = roster.filter((e) => !e.student_number).length;
+  const [pick, setPick] = useState('');
+  const typed = candidates.length === 0 || pick === OTHER;
   const close = () => {
     setError('');
+    setPick('');
     onClose();
   };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const row = typed ? null : candidates.find((c) => c.id === pick);
+    if (!typed && !row) return setError('בחרו סטודנט מהרשימה');
     run(async () => {
       await api.post(`/sessions/${sessionId}/attendance`, {
-        studentNumber: f.get('studentNumber'),
-        studentName: f.get('studentName'),
+        studentNumber: row ? row.student_number : f.get('studentNumber'),
+        studentName: row ? row.name || row.email || row.student_number : f.get('studentName'),
         note: f.get('note') || 'אישור ידני',
       });
       close();
@@ -165,12 +186,29 @@ function ManualDialog({ sessionId, open, onClose }: { sessionId: string; open: b
   return (
     <Dialog open={open} onClose={close} title="הוספה ידנית לנוכחות">
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field label="מספר סטודנט">
-          <input name="studentNumber" required inputMode="numeric" dir="ltr" maxLength={20} className={inputClass} />
-        </Field>
-        <Field label="שם">
-          <input name="studentName" required maxLength={80} className={inputClass} />
-        </Field>
+        {candidates.length > 0 && (
+          <Field label="סטודנט" hint={notSignedIn > 0 ? `${notSignedIn} ברשימה עוד לא נכנסו לאפליקציה, ולכן אינם כאן.` : undefined}>
+            <select value={pick} onChange={(e) => setPick(e.target.value)} className={inputClass}>
+              <option value="">בחרו מהרשימה…</option>
+              {candidates.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name || c.email || c.student_number}
+                </option>
+              ))}
+              <option value={OTHER}>מישהו שלא ברשימה…</option>
+            </select>
+          </Field>
+        )}
+        {typed && (
+          <>
+            <Field label="מספר סטודנט">
+              <input name="studentNumber" required inputMode="numeric" dir="ltr" maxLength={20} className={inputClass} />
+            </Field>
+            <Field label="שם">
+              <input name="studentName" required maxLength={80} className={inputClass} />
+            </Field>
+          </>
+        )}
         <Field label="הערה" hint="למשל: איחור, טלפון בלי סוללה">
           <input name="note" maxLength={200} className={inputClass} />
         </Field>
