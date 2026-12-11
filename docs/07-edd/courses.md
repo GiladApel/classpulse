@@ -2,7 +2,7 @@
 
 > Courses, rosters, identity by email, the weekly timetable, who may take part in a lesson, and admins.
 > Packages `apps/api/src/attendance` (`CourseService`, `RosterParser`, `StudentLinker`, `LessonAccess`) and
-> `apps/api/src/admin`. SDD §2.4. Covers FR-AD-01 … FR-AD-03, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05.
+> `apps/api/src/admin`. SDD §2.4. Covers FR-AD-01 … FR-AD-04, FR-EN-01 … FR-EN-05, FR-TT-01 … FR-TT-04, FR-BC-05.
 
 ## 1. Classes
 
@@ -74,6 +74,15 @@ classDiagram
     +findByStudentNumber(studentNumber) Promise~ManagedUser~
     +setStudentNumber(id, studentNumber) Promise~ManagedUser~
     +setName(id, name) Promise~ManagedUser~
+    +activity(id) Promise~UserActivity~
+    +delete(id) Promise~void~
+  }
+  class UserActivity {
+    +courses: number
+    +attendance: number
+    +posts: number
+    +submissions: number
+    +other: number
   }
   class UserAdminService {
     -users: UserRepository
@@ -81,6 +90,7 @@ classDiagram
     +isAdmin(email) boolean
     +search(q) Promise~ManagedUser[]~
     +setRole(actorId, userId, role: Role) Promise~ManagedUser~
+    +remove(actorId, userId) Promise~void~
   }
   class CourseController {
     -courses: CourseService
@@ -102,6 +112,7 @@ classDiagram
   LessonParticipation <|.. LessonAccess
   LessonAccess ..> CourseService : isMember
   UserAdminService o-- UserRepository
+  UserRepository ..> UserActivity
   CourseController o-- CourseService
   CourseController o-- StudentLinker : link
   AdminController o-- UserAdminService
@@ -126,6 +137,8 @@ classDiagram
 **Editing and deleting a course.** `update` changes the code and the name; a code another course of the same lecturer has is refused (`COURSE_EXISTS`). `remove` refuses while any lesson of the course is live (`SESSION_ACTIVE`), then deletes the course record: PocketBase relations cascade to its lessons (and their attendance, challenges, polls, posts and content), roster rows, timetable slots, course-forum posts, homework and hand-ins. Only the course's lecturer may do either (`getOwnedCourse`).
 
 **Admins.** Not a database role: `ADMIN_EMAILS` in the server configuration lists them, so nobody can make themselves an admin, and the `users` update rule stops users from changing their own `role`. An admin cannot change their own role, so the last admin cannot lock themselves out.
+
+**Deleting a user.** `remove` deletes only an account that left nothing behind, such as a test or mistaken sign-up. `UserRepository.activity` counts the records that point at the user in every collection with a relation to `users` (courses as lecturer, attendance, forum posts, hand-ins, and as "other": post and poll votes, "I'm lost" signals, lesson feedback, photo-check answers). None of these relations cascade, so deleting a user with activity would leave rows without a person in the lecturer's reports (or fail, for a course's required lecturer); instead the admin gets `USER_HAS_DATA` with the counts in words. Roster rows are matched by email or key, not by relation, so they stay. An admin cannot delete their own account (`OWN_ACCOUNT`) or another admin's (`ADMIN_USER`).
 
 ## 3. Data
 
@@ -250,6 +263,8 @@ sequenceDiagram
 | `INVALID_TIMETABLE`, `TIMETABLE_OVERLAP`, `INVALID_TERM` | 409 | Bad day or time, overlapping slots, term end before start |
 | `NOT_IN_COURSE` | 409 | Taking part in a lesson of a course you are not a member of |
 | `OWN_ROLE` | 409 | An admin changing their own role |
+| `OWN_ACCOUNT`, `ADMIN_USER` | 409 | An admin deleting their own account or another admin's |
+| `USER_HAS_DATA` | 409 | Deleting a user who has courses, attendance, posts, votes, feedback or hand-ins; the message says what |
 | `NOT_FOUND` | 404 | A row of another course, a user that does not exist |
 
 Edge cases: a roster ID that another user already has (a typo) gets a generated key, and the other user keeps theirs; moving a row to another email clears its link; an email in different case is the same student.

@@ -69,7 +69,7 @@ export function makeTestPorts(over: Partial<Ports> = {}) {
     courseRepo: new InMemoryCourseRepository([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1' }]),
     enrollmentRepo: new InMemoryEnrollmentRepository(),
     slotRepo: new InMemoryCourseSlotRepository(),
-    userRepo: new InMemoryUserRepository(Object.values(USERS).map((u) => ({ ...u }))),
+    userRepo: new InMemoryUserRepository(Object.values(USERS).map((u) => ({ ...u })), { lect1: { courses: 1 } }),
     adminEmails: ['boss@x'],
     headcountRepo: new InMemoryHeadcountRepository(),
     challengeRepo: new InMemoryChallengeRepository(),

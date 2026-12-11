@@ -45,7 +45,7 @@ flowchart LR
     UC19[UC-19 Upload the roster]
     UC20[UC-20 Fix an unmatched email]
     UC21[UC-21 Set the weekly timetable]
-    UC22[UC-22 Make a user a lecturer]
+    UC22[UC-22 Manage users: lecturer role, delete unused]
     UC23[UC-23 Edit or delete a course]
     SIGN[Sign in and link by email]
   end
@@ -379,9 +379,9 @@ flowchart LR
   1. The admin opens "manage users".
   2. The admin types part of a name, email or ID.
   3. The admin taps "make lecturer"; the user's next visit opens the lecturer home.
-- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role.
-- **Postconditions:** the user's role is changed.
-- **Covers:** FR-AD-01
+- **Alternative flows:** 1a. Not an admin: refused. 3a. "Back to student" reverses it; an admin cannot change their own role. 3b. The admin picks "delete user" in the row's menu and confirms: an account with no activity is deleted; one with activity is kept and the admin is told what it has (for example "3 attendance records, one hand-in"); their own account and other admins' are never deleted.
+- **Postconditions:** the user's role is changed, or an unused account is gone.
+- **Covers:** FR-AD-01, FR-AD-04
 
 ## 4. Activity diagrams
 

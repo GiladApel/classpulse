@@ -104,6 +104,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | A course with a live lesson (lecturer home row) | שיעור פעיל |
 | Renaming a material (its row menu) | שינוי כותרת |
 | One open question / a transcript being processed | שאלה פתוחה אחת / ה-AI קורא את התמליל… |
+| Deleting an unused account (admin, a user row's menu) | מחיקת המשתמש |
 | The report scores across the course's lessons (course lessons tab; one lesson shows its three scores, a chart from two on) / opening that lesson's report | ציוני השיעורים לאורך הקורס / לדוח השיעור |
 | Cancel / confirm in a dialog | ביטול / אישור (or the action's own verb: מחיקה, הסרה, הגשה) |
 | Running now | עכשיו (with a live dot) |
@@ -116,7 +117,7 @@ One controller per area (Session, Attendance, Course, Challenge, Engagement, Pol
 Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`, then a `GeofencePolicy`), manual approval, and the attendance export (`AttendanceExportService`).
 
 ### 2.4 Courses and identity (`attendance/` + `admin/`)
-Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers (`UserAdminService`).
+Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers and delete unused accounts (`UserAdminService`).
 
 ### 2.5 Anti-fraud (`challenge/`)
 Headcount from a class photo and the lecturer's corrections to its boxes, the challenge lifecycle (`ChallengeManager`, `Challenge` with `VisualPingChallenge`), and labelling taps against person boxes (`SeatHitTester`).

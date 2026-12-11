@@ -297,6 +297,7 @@ The contract for anyone calling the ClassPulse API.
 | POST | `/me/link` | any | Link the caller to roster rows by sign-in email; give them a student key | — |
 | GET | `/admin/users` | A | Find users | `?q=` |
 | POST | `/admin/users/:id/role` | A | Make a lecturer or student | `{role}` |
+| DELETE | `/admin/users/:id` | A | Delete an account with no activity | — |
 | POST | `/courses` | L | Create a course | `{code, name}` |
 | PUT | `/courses/:id` | L | Change the course's code and name | `{code, name}` |
 | DELETE | `/courses/:id` | L | Delete the course and everything in it (not while a lesson is live) | |

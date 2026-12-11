@@ -33,4 +33,24 @@ describe('UserAdminService', () => {
     await expect(s.setRole('a', 'a', 'student')).rejects.toMatchObject({ code: 'OWN_ROLE' });
     await expect(s.setRole('a', 'zz', 'lecturer')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  it('deletes only an account that left nothing behind, and says what the others left', async () => {
+    const repo = new InMemoryUserRepository(users(), { b: { attendance: 3, submissions: 1 }, c: { courses: 1, other: 2 } });
+    const s = new UserAdminService(repo, ['gilad@example.com']);
+    await expect(s.remove('a', 'b')).rejects.toMatchObject({ code: 'USER_HAS_DATA', message: 'למשתמש יש פעילות במערכת (3 רשומות נוכחות, הגשה אחת), ולכן אי אפשר למחוק אותו.' });
+    await expect(s.remove('a', 'c')).rejects.toMatchObject({ message: expect.stringContaining('קורס אחד, 2 פעולות נוספות') });
+    expect(await repo.get('b')).not.toBeNull();
+
+    const clean = new InMemoryUserRepository([...users(), { id: 'd', name: 'טסט', email: 't@x', studentNumber: '', role: 'student' }]);
+    const t = new UserAdminService(clean, ['gilad@example.com']);
+    await t.remove('a', 'd');
+    expect(await clean.get('d')).toBeNull();
+  });
+
+  it('never deletes the admin themself, another admin or an unknown user', async () => {
+    const s = new UserAdminService(new InMemoryUserRepository(users()), ['gilad@example.com', 'dana@x']);
+    await expect(s.remove('a', 'a')).rejects.toMatchObject({ code: 'OWN_ACCOUNT' });
+    await expect(s.remove('c', 'b')).rejects.toMatchObject({ code: 'ADMIN_USER' });
+    await expect(s.remove('a', 'zz')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
 });

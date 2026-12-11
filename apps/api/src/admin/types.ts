@@ -10,6 +10,16 @@ export interface ManagedUser {
   role: Role;
 }
 
+/** What a user left in the system: records that point at them and would be orphaned by deleting them. */
+export interface UserActivity {
+  courses: number;
+  attendance: number;
+  posts: number;
+  submissions: number;
+  /** Votes, poll answers, "I'm lost" signals, lesson feedback and photo-check answers. */
+  other: number;
+}
+
 export interface UserRepository extends Pick<Repository<ManagedUser>, 'get'> {
   /** Name or email contains q (case-insensitive); empty q lists everyone. */
   search(q: string, limit: number): Promise<ManagedUser[]>;
@@ -18,4 +28,6 @@ export interface UserRepository extends Pick<Repository<ManagedUser>, 'get'> {
   findByStudentNumber(studentNumber: string): Promise<ManagedUser | null>;
   setStudentNumber(id: string, studentNumber: string): Promise<ManagedUser>;
   setName(id: string, name: string): Promise<ManagedUser>;
+  activity(id: string): Promise<UserActivity>;
+  delete(id: string): Promise<void>;
 }

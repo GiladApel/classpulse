@@ -1,7 +1,13 @@
-import type { ManagedUser, Role, UserRepository } from '../../admin/types.js';
+import type { ManagedUser, Role, UserActivity, UserRepository } from '../../admin/types.js';
+
+const NO_ACTIVITY: UserActivity = { courses: 0, attendance: 0, posts: 0, submissions: 0, other: 0 };
 
 export class InMemoryUserRepository implements UserRepository {
-  constructor(private readonly users: ManagedUser[] = []) {}
+  constructor(
+    private readonly users: ManagedUser[] = [],
+    /** What each user left elsewhere; the other repositories are separate, so tests state it. */
+    private readonly activities: Record<string, Partial<UserActivity>> = {},
+  ) {}
 
   async get(id: string) {
     return this.users.find((u) => u.id === id) ?? null;
@@ -43,5 +49,13 @@ export class InMemoryUserRepository implements UserRepository {
     const user = this.users.find((u) => u.id === id)!;
     user.name = name;
     return { ...user };
+  }
+
+  async activity(id: string) {
+    return { ...NO_ACTIVITY, ...this.activities[id] };
+  }
+
+  async delete(id: string) {
+    this.users.splice(this.users.findIndex((u) => u.id === id), 1);
   }
 }
