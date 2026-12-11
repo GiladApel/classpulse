@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { LectureCoach } from '../ai/LectureCoach.js';
 import type { LectureSummarizer, LectureSource } from '../ai/LectureSummarizer.js';
-import { LLMOutputError } from '../ai/LLMProvider.js';
+import { LLMBusyError, LLMOutputError } from '../ai/LLMProvider.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
 import type { Session } from '../attendance/types.js';
 import type { ConfusionMeter } from '../engagement/ConfusionMeter.js';
@@ -106,7 +106,14 @@ export class RecordingPipeline {
       await this.runCoaching({ ...recording, summary }, source);
     } catch (e) {
       console.error(`Recording ${recordingId} failed:`, e);
-      const error = e instanceof LLMOutputError ? 'ה-AI החזיר סיכום לא תקין — נסו שוב' : 'העיבוד נכשל — נסו שוב או העלו תמליל';
+      const error =
+        e instanceof LLMBusyError
+          ? 'שירות ה-AI עמוס כרגע — העלו שוב בעוד כמה דקות'
+          : e instanceof LLMOutputError
+            ? 'ה-AI החזיר סיכום לא תקין — נסו שוב'
+            : recording.kind === 'transcript'
+              ? 'העיבוד נכשל — העלו את התמליל שוב'
+              : 'העיבוד נכשל — נסו שוב או העלו תמליל';
       await this.recordings.update(recordingId, { status: 'failed', error, processedAt: this.clock.now() });
     } finally {
       await this.uploads.remove(recordingId);
@@ -119,7 +126,8 @@ export class RecordingPipeline {
       await this.recordings.update(recording.id, { coaching, coachingError: '' });
     } catch (e) {
       console.error(`Coaching ${recording.id} failed:`, e);
-      const coachingError = e instanceof LLMOutputError ? 'ה-AI החזיר דוח לא תקין — נסו שוב' : 'הכנת הדוח נכשלה — נסו שוב';
+      const coachingError =
+        e instanceof LLMBusyError ? 'שירות ה-AI עמוס כרגע — נסו שוב בעוד כמה דקות' : e instanceof LLMOutputError ? 'ה-AI החזיר דוח לא תקין — נסו שוב' : 'הכנת הדוח נכשלה — נסו שוב';
       await this.recordings.update(recording.id, { coaching: null, coachingError });
     }
   }

@@ -24,7 +24,7 @@ export class GeminiProvider implements LLMProvider {
       for (const f of req.files ?? []) parts.push(await this.toPart(f, uploaded));
       parts.push({ text: req.prompt });
       const hasMedia = (req.files ?? []).some((f) => /^(video|audio)\//.test(f.mimeType));
-      const res = await this.generate({
+      const res = await this.generate(req.task, {
         model: this.model,
         contents: [{ role: 'user', parts }],
         config: {
@@ -46,11 +46,15 @@ export class GeminiProvider implements LLMProvider {
   }
 
   /** 503 "high demand" or 429 that outlast the SDK's retries become LLMBusyError, so callers can say "try again later". */
-  private async generate(params: Parameters<GoogleGenAI['models']['generateContent']>[0]) {
+  private async generate(task: string, params: Parameters<GoogleGenAI['models']['generateContent']>[0]) {
     try {
       return await this.client.models.generateContent(params);
     } catch (e) {
-      if (isOverloaded(e)) throw new LLMBusyError();
+      if (isOverloaded(e)) {
+        // 503 is Google's load, 429 is our quota: the log must tell them apart.
+        console.warn(busyLog(task, e));
+        throw new LLMBusyError();
+      }
       throw e;
     }
   }
@@ -72,6 +76,11 @@ export class GeminiProvider implements LLMProvider {
     return createPartFromUri(current.uri, f.mimeType);
   }
 }
+
+export const busyLog = (task: string, e: unknown): string => {
+  const { status, message } = (e ?? {}) as { status?: unknown; message?: unknown };
+  return `Gemini busy on ${task}: ${String(status)} ${String(message ?? '').slice(0, 200)}`;
+};
 
 export const isOverloaded = (e: unknown): boolean => {
   const status = typeof e === 'object' && e !== null && 'status' in e ? (e as { status: unknown }).status : undefined;

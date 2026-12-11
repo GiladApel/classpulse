@@ -6,7 +6,7 @@ import { HomeworkGuideGenerator } from '../ai/HomeworkGuideGenerator.js';
 import { HomeworkReviewer } from '../ai/HomeworkReviewer.js';
 import { LectureCoach } from '../ai/LectureCoach.js';
 import { LectureSummarizer } from '../ai/LectureSummarizer.js';
-import { LLMOutputError } from '../ai/LLMProvider.js';
+import { LLMBusyError, LLMOutputError } from '../ai/LLMProvider.js';
 import { DEFAULT_FIXTURES, MockProvider } from '../ai/MockProvider.js';
 import { BackgroundQueue } from '../infra/BackgroundQueue.js';
 import { FixedClock } from '../infra/Clock.js';
@@ -194,6 +194,24 @@ describe('RecordingPipeline', () => {
     expect(llm.calls[0].prompt).toContain('Transcript:\nhello');
     expect(await p.get(rec.id)).toMatchObject({ status: 'failed', error: 'ה-AI החזיר סיכום לא תקין — נסו שוב' });
     expect(await uploads.size(rec.id)).toBe(0);
+  });
+
+  it('a busy AI says so, and a failed transcript asks for the transcript again, not for a transcript', async () => {
+    llm = new MockProvider({ ...DEFAULT_FIXTURES, summarize_lecture: () => { throw new LLMBusyError(); } });
+    const p = pipeline();
+    const busy = await p.start(session, { filename: 'a.vtt', mimeType: '', sizeBytes: 1, offsetSec: 0 });
+    await p.appendChunk(busy, 0, Buffer.from('x'));
+    await p.complete(busy);
+    await queue.idle();
+    expect(await p.get(busy.id)).toMatchObject({ status: 'failed', error: 'שירות ה-AI עמוס כרגע — העלו שוב בעוד כמה דקות' });
+
+    llm = new MockProvider({ ...DEFAULT_FIXTURES, summarize_lecture: () => { throw new Error('network'); } });
+    const q = pipeline();
+    const broken = await q.start(session, { filename: 'b.vtt', mimeType: '', sizeBytes: 1, offsetSec: 0 });
+    await q.appendChunk(broken, 0, Buffer.from('x'));
+    await q.complete(broken);
+    await queue.idle();
+    expect(await q.get(broken.id)).toMatchObject({ status: 'failed', error: 'העיבוד נכשל — העלו את התמליל שוב' });
   });
 
   it('rejects unsupported and oversized files', async () => {

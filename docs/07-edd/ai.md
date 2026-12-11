@@ -109,7 +109,7 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 
 **Large media.** An `Attachment` is in-memory bytes or a file path. `GeminiProvider` sends small files inline and uploads anything larger than ~15 MB (or any path) through the Gemini Files API, waits until it is `ACTIVE`, and deletes it afterwards. Video uses low media resolution (~66 tokens per frame), so a 90-minute lecture fits the context window.
 
-**Retries.** The Google SDK does not retry by default; `GeminiProvider` enables its retry options (4 attempts, up to 8 s) for 429 and 5xx. A 503 or 429 that outlasts them becomes `LLMBusyError` (`isOverloaded`), so a screen can say "the AI service is busy, try again in a minute" instead of a generic failure.
+**Retries.** The Google SDK does not retry by default; `GeminiProvider` enables its retry options (4 attempts, up to 8 s) for 429 and 5xx. A 503 or 429 that outlasts them becomes `LLMBusyError` (`isOverloaded`), so a screen can say "the AI service is busy, try again in a minute" instead of a generic failure. The log line (`busyLog`) keeps the task and Google's status: 503 is Google's load, 429 is this project's quota, and only the second needs action.
 
 ## 3. Data
 No collections of its own; outputs are stored by the calling service (`headcounts.boxes`, `recordings.summary` and `coaching`, `assignments.guide`, `submissions.report` and `final_report`).
