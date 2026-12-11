@@ -3,6 +3,7 @@ import AfterClassChecks from '../components/AfterClassChecks';
 import AppShell from '../components/AppShell';
 import { LinkStudent } from '../components/guards';
 import LiveLessonLink from '../components/LiveLessonLink';
+import OpenHomework from '../components/OpenHomework';
 import Timetable from '../components/Timetable';
 import { EmptyState, PageHeader, Section, Skeleton } from '../components/ui';
 import { ChevronLeft, ScanLine } from '../lib/icons';
@@ -38,6 +39,8 @@ function StudentHome({ user }: { user: UserRecord }) {
           {upcoming.room && ` · חדר ${upcoming.room}`}
         </p>
       )}
+
+      <OpenHomework courses={courses} />
 
       {slots.length > 0 && (
         <Section title="מערכת השעות שלי">

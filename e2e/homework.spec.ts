@@ -33,7 +33,9 @@ test('7b · homework: the lecturer publishes a PDF with notes; a student gets fe
   const sp = await phone(browser, shai, 0);
   await checkIn(sp, await qrToken(lp, sessionId));
   await expect(sp.getByRole('button', { name: 'לשיעורי הבית של השיעור' })).toContainText('מטלה להגשה');
-  await openTab(sp, 'שיעורי בית');
+  // The home screen lists it until it is handed in.
+  await sp.goto('/');
+  await expect(sp.getByRole('heading', { name: 'מטלות להגשה' })).toBeVisible({ timeout: 10_000 });
   await sp.getByRole('link', { name: /תרגיל 2 — Strategy/ }).click();
   await expect(sp.getByText('נותרו 2 מתוך 2 בדיקות', { exact: false })).toBeVisible();
   await expect(sp.getByText('ממשק Strategy')).toHaveCount(0);
@@ -56,7 +58,10 @@ test('7b · homework: the lecturer publishes a PDF with notes; a student gets fe
   await expect(sp.getByText(/הוגש ב-/)).toBeVisible({ timeout: 15_000 });
   await expect(sp.getByText('המטלה הוגשה — אין עוד בדיקות.', { exact: false })).toBeVisible();
   await expect(sp.getByRole('button', { name: 'קובץ 1' })).toBeVisible();
-  await sp.goBack();
+  await sp.goto('/');
+  await expect(sp.getByRole('heading', { name: 'הקורסים שלי' })).toBeVisible();
+  await expect(sp.getByRole('heading', { name: 'מטלות להגשה' })).toHaveCount(0);
+  await sp.goto(`/lesson/${sessionId}`);
   await expect(sp.getByRole('button', { name: 'לשיעורי הבית של השיעור' })).toContainText('מטלה הוגשה');
 
   // The lecturer sees the hand-in, the AI grade, the chart with the name, and the rubric is now locked.
