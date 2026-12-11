@@ -177,7 +177,7 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
     <Section
       title={
         <>
-          {sessionId ? 'שאלות מהכיתה' : 'פורום הקורס'} <span className="text-sm font-normal text-zinc-600">({open} פתוחות)</span> {status}
+          {sessionId ? 'שאלות מהכיתה' : 'פורום הקורס'} <span className="text-sm font-normal text-zinc-600">({open === 1 ? 'שאלה פתוחה אחת' : `${open} פתוחות`})</span> {status}
         </>
       }
       actions={

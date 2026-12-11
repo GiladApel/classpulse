@@ -153,13 +153,17 @@ export const formatSec = (s: number) => {
   return h ? `${sign}${h}:${String(m).padStart(2, '0')}:${sec}` : `${sign}${m}:${sec}`;
 };
 
-export const STATUS_HE: Record<RecordingRecord['status'], string> = {
+const STATUS_HE: Record<RecordingRecord['status'], string> = {
   uploading: 'מעלה…',
   queued: 'בתור לעיבוד',
   processing: 'ה-AI צופה בהרצאה…',
   done: 'מוכן',
   failed: 'נכשל',
 };
+
+/** A transcript is read, not watched. */
+export const recordingStatus = (r: Pick<RecordingRecord, 'status' | 'kind'>) =>
+  r.status === 'processing' && r.kind === 'transcript' ? 'ה-AI קורא את התמליל…' : STATUS_HE[r.status];
 
 /**
  * Upload in chunks the API names (≤50 MB: under Cloudflare's 100 MB request cap). A chunk that fails on the

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { type RecordingRecord, STATUS_HE, type Timeline, uploadRecording } from '../lib/content';
+import { recordingStatus, type RecordingRecord, type Timeline, uploadRecording } from '../lib/content';
 import { pb } from '../lib/pb';
 import { useLiveRecords } from '../lib/useLiveRecords';
 import CoachingReport from './CoachingReport';
@@ -85,8 +85,8 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
 
       {latest && progress === null && latest.status !== 'done' && (
         <p className={`text-sm ${latest.status === 'failed' ? 'text-bad' : 'text-zinc-600'}`}>
-          {latest.status !== 'failed' && <Spinner className="me-2 align-middle" label={STATUS_HE[latest.status]} />}
-          {latest.filename} · {STATUS_HE[latest.status]}
+          {latest.status !== 'failed' && <Spinner className="me-2 align-middle" label={recordingStatus(latest)} />}
+          {latest.filename} · {recordingStatus(latest)}
           {latest.error && ` — ${latest.error}`}
         </p>
       )}
