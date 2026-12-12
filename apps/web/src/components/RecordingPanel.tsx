@@ -7,13 +7,12 @@ import CoachingReport from './CoachingReport';
 import SummaryView from './SummaryView';
 import { Film } from '../lib/icons';
 import { errorMessage } from '../lib/useAction';
-import { Badge, Button, ErrorText, Field, FilePicker, inputClass, Section, Spinner } from './ui';
+import { Badge, Button, ErrorText, FilePicker, Section, Spinner } from './ui';
 
 /** Lecturer: upload the lecture recording (or transcript), follow processing live, review the summary, publish it, and read the report on the lecture. */
 export default function RecordingPanel({ sessionId }: { sessionId: string }) {
   const recordings = useLiveRecords<RecordingRecord>('recordings', pb.filter('session = {:s}', { s: sessionId }), 'created_at');
   const latest = [...recordings].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const [offsetMin, setOffsetMin] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [timelineError, setTimelineError] = useState('');
@@ -34,7 +33,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
     setError('');
     setProgress(0);
     try {
-      await uploadRecording(sessionId, file, Math.round(offsetMin * 60), setProgress);
+      await uploadRecording(sessionId, file, setProgress);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -70,10 +69,7 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
     >
 
       {!busy && (
-        <div className="mb-3 flex flex-wrap items-end gap-3">
-          <Field label="ההקלטה התחילה אחרי פתיחת השיעור (דקות)">
-            <input type="number" step="0.5" min={-60} max={300} value={offsetMin} onChange={(e) => setOffsetMin(Number(e.target.value))} className={`${inputClass} w-32`} />
-          </Field>
+        <div className="mb-3">
           <FilePicker label={latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'} icon={Film} accept="video/*,audio/*,.vtt,.srt,.txt" onFile={upload} variant="primary" />
         </div>
       )}

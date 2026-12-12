@@ -169,12 +169,12 @@ export const recordingStatus = (r: Pick<RecordingRecord, 'status' | 'kind'>) =>
  * Upload in chunks the API names (≤50 MB: under Cloudflare's 100 MB request cap). A chunk that fails on the
  * network or with a 5xx is retried; the server ignores a chunk it already has, so retries are safe.
  */
-export async function uploadRecording(sessionId: string, file: File, offsetSec: number, onProgress: (fraction: number) => void): Promise<string> {
+/** The recording is taken to start when the lesson starts (offset 0), which places the "I'm lost" spikes on its timeline. */
+export async function uploadRecording(sessionId: string, file: File, onProgress: (fraction: number) => void): Promise<string> {
   const rec = await api.post<{ id: string; chunkBytes: number }>(`/sessions/${sessionId}/recordings`, {
     filename: file.name,
     mimeType: file.type,
     sizeBytes: file.size,
-    offsetSec,
   });
   let offset = 0;
   let failures = 0;
