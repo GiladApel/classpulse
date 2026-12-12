@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted (M4) |
+| **Status** | Replaced by [ADR-016](ADR-016-clear-class-photo.md) (students see the photo unblurred; photos are deleted a day after the lesson) |
 | **Deciders** | Gilad Apel |
 | **Scope** | What students see in a Visual Ping |
 | **Related** | [EDD-AntiFraud](../07-edd/anti-fraud.md) · [EDD-Infrastructure](../07-edd/infra.md) |

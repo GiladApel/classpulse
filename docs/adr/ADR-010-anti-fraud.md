@@ -11,7 +11,7 @@
 A rotating QR stops a photo sent home, but a friend in the room can still check in from two phones. Recognising each student would solve it but needs consent, a face database and accuracy in a lecture hall.
 
 ## Decision
-Count people in a class photo with the model; when check-ins exceed the count, run a **Roll-call** (rescan a one-time QR) or a **Visual Ping** (tap your seat on a blurred photo). Labels flag records; **the lecturer decides**.
+Count people in a class photo with the model; when check-ins exceed the count, run a **Roll-call** (rescan a one-time QR) or a **Visual Ping** (tap your seat on the class photo). Labels flag records; **the lecturer decides**.
 
 ## Options considered
 | Option | Privacy | Catches two phones | Setup |
@@ -21,7 +21,7 @@ Count people in a class photo with the model; when check-ins exceed the count, r
 | Bluetooth proximity | Good | No (same room) | An installed app |
 
 ## Consequences
-- No biometric data; the clear photo is deleted at the end of the lesson.
+- No biometric data; class photos are deleted a day after the lesson ([ADR-016](ADR-016-clear-class-photo.md)).
 - A model that miscounts only triggers a check; it never removes anyone.
 
 ## Update (M20)
