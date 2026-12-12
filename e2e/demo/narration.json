@@ -1,0 +1,70 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "+0%",
+  "intro": [
+    "This is ClassPulse, a web app for the in-person lecture.",
+    "Students use their own phones, with nothing to install.",
+    "Let's follow one lesson, from start to finish."
+  ],
+  "steps": {
+    "checkin": {
+      "title": "1 · Attendance",
+      "lines": [
+        "The lecturer starts the lesson. Its name is already filled in.",
+        "The projector shows a QR code that changes every ten seconds,",
+        "so a photo of it, sent to a friend at home, expires almost at once.",
+        "Each student scans it once, and the list fills in live."
+      ]
+    },
+    "antifraud": {
+      "title": "2 · A friend checking in for someone else",
+      "lines": [
+        "A friend in the room could still check in for a second phone.",
+        "So the lecturer takes one photo of the class.",
+        "The AI counts the people. If it is busy, a face detector on our server counts instead.",
+        "Then a visual check: each phone shows the photo, blurred, and the student taps their seat.",
+        "Avi taps an empty seat, so his record is flagged. The lecturer decides."
+      ]
+    },
+    "lost": {
+      "title": "3 · I'm lost",
+      "lines": [
+        "During the lecture, a student who is lost taps one button.",
+        "The lecturer sees how many, never who.",
+        "Dana adds a note, and it arrives as an anonymous question."
+      ]
+    },
+    "poll": {
+      "title": "4 · A poll from a slide",
+      "lines": [
+        "The lecturer photographs a slide, and the AI drafts three questions.",
+        "One tap opens a poll on every phone.",
+        "The students vote, and the lecturer reveals the answer."
+      ]
+    },
+    "end": {
+      "title": "5 · After the lecture",
+      "lines": [
+        "When the lesson ends, every phone asks for short, anonymous feedback.",
+        "The lecturer uploads the recording, or a transcript, and the AI writes a summary.",
+        "One click publishes it to the students' lesson page.",
+        "The lecturer also gets a private report on the lesson, with tips for the next one."
+      ]
+    },
+    "homework": {
+      "title": "6 · Homework",
+      "lines": [
+        "Homework is a learning tool too. The lecturer uploads the assignment as a PDF,",
+        "and the AI turns it into a rubric that only the lecturer sees.",
+        "Before handing in, a student can ask for feedback twice.",
+        "The AI shows a score, the sections that are missing, and what to improve, without giving the answer."
+      ]
+    }
+  },
+  "outro": [
+    "Every change is checked automatically:",
+    { "text": "250+ unit tests, integration tests on the real database,", "say": "over two hundred and fifty unit tests, integration tests on the real database," },
+    "and browser tests on Chrome and Safari.",
+    { "text": "ClassPulse is live at classpulse.giladautomation.com", "say": "ClassPulse is live, at classpulse dot giladautomation dot com." }
+  ]
+}

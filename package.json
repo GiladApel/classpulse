@@ -16,7 +16,7 @@
     "budget": "node tools/bundle-budget.mjs",
     "screens": "playwright test -c e2e/screens.config.ts",
     "demo:run": "playwright test -c e2e/demo-run.config.ts",
-    "demo:video": "playwright test -c e2e/demo.config.ts && node e2e/demo/compose.mjs"
+    "demo:video": "node e2e/demo/voice.mjs && playwright test -c e2e/demo.config.ts && node e2e/demo/compose.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
