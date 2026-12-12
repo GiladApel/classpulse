@@ -8,7 +8,7 @@
 | **Related** | [SDD](../06-sdd.md) §5 · [ADR-001](ADR-001-database.md) |
 
 ## Context
-The camera and location need HTTPS; the demo is live in class and cannot wait for a cold start; the budget for new infrastructure is zero; a server that already hosts other apps is available.
+The camera needs HTTPS; the demo is live in class and cannot wait for a cold start; the budget for new infrastructure is zero; a server that already hosts other apps is available.
 
 ## Decision
 Run PocketBase, the API and nginx in **Docker Compose** on the existing VPS, behind a **Cloudflare tunnel** (HTTPS, no open ports), on one hostname so the browser sees one origin.

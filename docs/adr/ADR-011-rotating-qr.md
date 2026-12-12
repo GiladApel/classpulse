@@ -11,7 +11,7 @@
 Check-in must take one scan (NFR-01), and a photo of the code sent to a friend at home must not work. Phones in the back row may be a few seconds slow.
 
 ## Decision
-The projector shows a QR with an **HMAC-signed token that changes every 10 s**; a token is accepted in its own and the next window (≤ 20 s). The secret never leaves the server. Location adds a lenient check.
+The projector shows a QR with an **HMAC-signed token that changes every 10 s**; a token is accepted in its own and the next window (≤ 20 s). The secret never leaves the server. Location added a lenient check until it was removed ([ADR-015](ADR-015-remove-location-check.md)).
 
 ## Options considered
 | Option | Photo sent home | Taps | Slow phones |
