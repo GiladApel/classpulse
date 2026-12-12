@@ -11,7 +11,7 @@ import { Bidi } from './ui/Bidi';
 /** Lecturer: what students find on the lecture page. Works during and after the lecture. */
 export default function LectureContentPanel({ sessionId }: { sessionId: string }) {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <PracticeManager sessionId={sessionId} />
       <MaterialsManager sessionId={sessionId} />
     </div>

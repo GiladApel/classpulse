@@ -161,7 +161,7 @@ interface Theme {
  * The lecturer's view of a forum (a lesson's or the course's): answer and mark answered. The rarer actions (for a
  * lesson: group into themes, plus the caller's `more`) sit in one menu; `status` is shown next to the title.
  */
-export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more?: MenuItem[]; status?: ReactNode }) {
+export function FeedBoard({ scope, more = [], status, className }: { scope: FeedScope; more?: MenuItem[]; status?: ReactNode; className?: string }) {
   const sessionId = 'sessionId' in scope ? scope.sessionId : '';
   const { items: posts, loading, error: loadError, retry } = useLiveList<PostRecord>('feed_posts', feedFilter(scope));
   const [themes, setThemes] = useState<Theme[] | null>(null);
@@ -181,6 +181,7 @@ export function FeedBoard({ scope, more = [], status }: { scope: FeedScope; more
 
   return (
     <Section
+      className={className}
       title={
         <>
           {sessionId ? 'שאלות מהכיתה' : 'פורום הקורס'} <span className="text-sm font-normal text-zinc-600">({open === 1 ? 'שאלה פתוחה אחת' : `${open} פתוחות`})</span> {status}

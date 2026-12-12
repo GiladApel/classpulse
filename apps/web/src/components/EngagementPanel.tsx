@@ -29,7 +29,7 @@ export default function EngagementPanel({ sessionId, active, paused }: { session
   const pause = useAction();
   const toggle = () => pause.run(() => api.put(`/sessions/${sessionId}/questions`, { paused: !paused }));
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <div className="flex flex-col gap-4">
         {active && <ConfusionCard sessionId={sessionId} />}
         <PollManager sessionId={sessionId} active={active} />
@@ -47,6 +47,7 @@ export default function EngagementPanel({ sessionId, active, paused }: { session
             )
           }
           more={active ? [{ label: paused ? 'פתיחת שאלות' : 'שאלות רק אחרי השיעור', icon: paused ? LockOpen : Lock, onSelect: toggle }] : []}
+          className="flex-1"
         />
       </div>
     </div>
@@ -141,7 +142,7 @@ function PollManager({ sessionId, active }: { sessionId: string; active: boolean
   };
 
   return (
-    <Section title="סקר בכיתה">
+    <Section title="סקר בכיתה" className="flex-1">
       <div className="flex flex-col gap-4">
         {shown && (
           <div className="rounded-xl border border-zinc-200 p-3">
