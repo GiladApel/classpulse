@@ -25,4 +25,4 @@ The projector shows a QR with an **HMAC-signed token that changes every 10 s**; 
 - The window is configurable (`QR_WINDOW_SEC`); E2E uses 3 s to test expiry quickly.
 
 ## Evidence
-Unit tests of `QrTokenService` (windows, tampering, other lesson); E2E scenario 2; field test T4 (QR from the back row) is pending.
+Unit tests of `QrTokenService` (windows, tampering, other lesson); E2E scenario 2; field test T4 (QR from the back row) passed on 2026-12-12: 3 phones scanned at 3, 5 and 8 m.

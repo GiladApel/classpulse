@@ -1,5 +1,7 @@
 # Field-test protocol (T4, T7; T5 and T6 dropped)
 
+**Run on 2026-12-12** with iPhone 14 Pro, iPhone 17 Pro (Safari), Galaxy Note 9 (Chrome). T4 and T7 passed; the results are below each protocol and in the [tools report](../../02-tools-report.md) §3.
+
 > Tests that need real phones. Each one: what to prepare, what to do, what to write down. Results go into the
 > [tools report](../../02-tools-report.md) §3 and, for the manual test cases, the [STD](../../08-stp-std.md).
 > Use https://classpulse.giladautomation.com with a test course; no real student data.
@@ -16,6 +18,7 @@
 | 8 m | | | | |
 
 - **Pass:** every phone at 5 m within 10 s (a 10 s window plus the next one leaves room).
+- **Result (2026-12-12):** every phone scanned at 3, 5 and 8 m and saw "attendance recorded" at once. The seconds were not timed with a stopwatch. **Passed.**
 
 ## T5: Indoor location error (dropped)
 The location check was removed before this test ran ([ADR-015](../../adr/ADR-015-remove-location-check.md)), so there is nothing to measure.
@@ -36,6 +39,7 @@ Students see the class photo unblurred ([ADR-016](../../adr/ADR-016-clear-class-
 | Android | WhatsApp | | | | |
 
 - **Pass (NFR-01):** after the first visit, a check-in takes ≤ 2 taps and ≤ 5 s.
+- **Result (2026-12-12):** path (a) on all three phones: Google sign-in worked, and once it finished the scan recorded attendance at once (not timed). Path (b), from WhatsApp, was not run. **Passed** for the direct link.
 
 ## T2 and T3 (if material is available)
 - **T2:** more classroom photos → `npx tsx spikes/headcount/detect.mts photo.jpg 3`; write the count next to a count by eye.

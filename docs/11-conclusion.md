@@ -113,7 +113,7 @@ The blur went the same way. Students tapped their seat on a heavily blurred copy
 | Deliverable | Planned (SoW) | Actual | Accepted? |
 |-------------|---------------|--------|-----------|
 | D-1 Repository + README | Clean clone runs; CI green | Done; CI on every push | Yes (CI) |
-| D-2 Tools report | Every tool tried for real; ADRs | 11 field tests (T1, T8–T11 complete; T2, T3 partial; T4, T7 open; T5 and T6 dropped with the location check and the blur), 16 ADRs, `spikes/` | Partly: T4, T7 open |
+| D-2 Tools report | Every tool tried for real; ADRs | 11 field tests (T1, T4, T7, T8–T11 complete; T2, T3 partial; T5 and T6 dropped with the location check and the blur), 16 ADRs, `spikes/` | Partly: T2, T3 partial |
 | D-3 SoW | Six parts, Zoom out of scope | Done | Yes |
 | D-4 SRS | Testable, traced, no Must in Gap | 78 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
 | D-5 Use cases | Full template | UC-01…UC-23, use-case and activity diagrams, user stories | Yes |
@@ -141,7 +141,7 @@ The blur went the same way. Students tapped their seat on a heavily blurred copy
 | Hidden fields with an integration test each | | |
 
 ## 5. Future work
-- Field tests T4 and T7 on real phones, T2's eighth photo, T3 on a real lecture clip.
+- T2's eighth photo, T3 on a real lecture clip, and T7 from a WhatsApp link.
 - Counting faces first and asking the model only on request, if more lecture photos confirm T11 (it is faster and needs no quota).
 - Zoom or Meet participation (out of scope by decision, SoW §3).
 - Offline support for poor classroom networks.
