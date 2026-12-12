@@ -141,7 +141,7 @@ The blur went the same way. Students tapped their seat on a heavily blurred copy
 | Hidden fields with an integration test each | | |
 
 ## 5. Future work
-- T2's eighth photo, T3 on a real lecture clip, and T7 from a WhatsApp link.
+- T2's eighth photo and T3 on a real lecture clip.
 - Counting faces first and asking the model only on request, if more lecture photos confirm T11 (it is faster and needs no quota).
 - Zoom or Meet participation (out of scope by decision, SoW §3).
 - Offline support for poor classroom networks.

@@ -42,7 +42,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 
 **Avoid**
 - [ ] Live coding, last-minute changes, debugging in front of the class, showing every feature.
-- [ ] Hiding known issues: state the open field tests (T2, T3 partial; T7's WhatsApp path) honestly.
+- [ ] Hiding known issues: state the open field tests (T2, T3 partial) honestly.
 
 ## 4. Plan B
 

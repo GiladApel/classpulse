@@ -39,7 +39,7 @@ Students see the class photo unblurred ([ADR-016](../../adr/ADR-016-clear-class-
 | Android | WhatsApp | | | | |
 
 - **Pass (NFR-01):** after the first visit, a check-in takes ≤ 2 taps and ≤ 5 s.
-- **Result (2026-12-12):** path (a) on all three phones: Google sign-in worked, and once it finished the scan recorded attendance at once (not timed). Path (b), from WhatsApp, was not run. **Passed** for the direct link.
+- **Result (2026-12-12):** paths (a) and (b) on all three phones: Google sign-in worked, also from the WhatsApp link, and once it finished the scan recorded attendance at once (not timed). **Passed.**
 
 ## T2 and T3 (if material is available)
 - **T2:** more classroom photos → `npx tsx spikes/headcount/detect.mts photo.jpg 3`; write the count next to a count by eye.
