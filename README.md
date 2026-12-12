@@ -5,9 +5,9 @@
 **One web app for the in-person lecture: attendance that is hard to fake, a live channel from the class to the lecturer, and AI help after class — on every student's phone, with nothing to install.**
 Built for *Introduction to Software Engineering*, Ariel University (Assignment 2).
 
-[![The demo: check-in, anti-fraud, I'm lost, a poll from a slide, the end of the lecture (2:23)](docs/assets/demo/classpulse-demo.png)](docs/assets/demo/classpulse-demo.mp4)
+[![The demo: attendance, the class check, I'm lost, a poll from a slide, after the lecture, homework (2:48)](docs/assets/demo/classpulse-demo.png)](docs/assets/demo/classpulse-demo.mp4)
 
-**[Watch the demo video (2:23)](docs/assets/demo/classpulse-demo.mp4):** the lecturer's laptop and two phones side by side, recorded from the real app by a repeatable script ([`e2e/demo/`](e2e/demo/)), with a caption per step and the measured numbers at the end.
+**[Watch the demo video (2:48)](docs/assets/demo/classpulse-demo.mp4):** the lecturer's laptop and two phones side by side, recorded from the real app by a repeatable script ([`e2e/demo/`](e2e/demo/)), narrated in English with subtitles, ending with the measured numbers.
 
 ## Problem
 An in-person lecture runs on scattered tools: a paper sheet or a form for attendance that is easy to fake, a separate app for polls, questions that never get asked, and feedback that arrives after the course is over. Recordings and homework pile up without anyone analysing them. Lecturers need **one simple tool** that students open with the phone camera, and that uses AI where it actually helps.

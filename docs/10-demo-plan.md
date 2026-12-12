@@ -32,7 +32,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 - [ ] Freeze a tagged release (`v1.0-demo`) two days before; no merges after it.
 - [ ] Rehearse twice with a timer, using the [field-test protocol](assets/field-tests/README.md) phones.
 - [ ] Seed realistic data: the summary, the homework with hand-ins, a course roster with the class's emails.
-- [ ] Record the **backup video** again (`npm run demo:video`, see §4): the current one shows the M16 screens.
+- [x] Record the **backup video** again (`npm run demo:video`, see §4): re-recorded 2026-12-12 with narration.
 - [ ] Plan B for the network: mobile data for students, a hotspot for the laptop.
 
 **On the day**
@@ -51,7 +51,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | The AI service is slow or out of quota | The class count needs nothing: the server counts faces by itself (ADR-014). For the rest, switch the server to the mock provider (one setting, ~5 s); drafts become fixed (NFR-08) |
 | A phone cannot check in | Manual approval on the attendance tab |
 | The classroom network blocks the site | Students use mobile data; the laptop uses the hotspot |
-| The server is down | Play the backup video [`assets/demo/classpulse-demo.mp4`](assets/demo/classpulse-demo.mp4) (2:23, 1080p, in the repository, plays offline): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, the lecturer and two phones side by side, a caption per step and the measured numbers at the end, joined by `e2e/demo/compose.mjs` |
+| The server is down | Play the backup video [`assets/demo/classpulse-demo.mp4`](assets/demo/classpulse-demo.mp4) (2:48, 1080p, narrated in English with subtitles, in the repository, plays offline): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, the lecturer and two phones side by side; `e2e/demo/voice.mjs` speaks each line of `e2e/demo/narration.json` with a neural voice (edge-tts), the spec plays each action while its line is heard, and `e2e/demo/compose.mjs` joins the windows, the voice, the subtitles and the measured numbers |
 
 ## 5. Rehearsal: a local run with synthetic students
 `npm run demo:run` ([`e2e/demo/demo-run.spec.ts`](../e2e/demo/demo-run.spec.ts)) plays the timeline on the local copy with 1 lecturer and 8 synthetic students, through the same API the phones use, on the mock AI. Every number is counted back from the system ([`assets/demo-run.json`](assets/demo-run.json), 2026-12-09):
