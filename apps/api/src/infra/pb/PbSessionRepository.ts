@@ -21,6 +21,10 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
     return (await this.col.getFullList({ filter: this.pb.filter("status = 'active' && started_at <= {:t}", { t: time }) })).map((r) => this.toEntity(r));
   }
 
+  async listPhotosToPurge(time: Date) {
+    return (await this.col.getFullList({ filter: this.pb.filter("status = 'ended' && photos_purged = false && ended_at <= {:t}", { t: time }) })).map((r) => this.toEntity(r));
+  }
+
   protected toEntity(r: RecordModel): Session {
     return {
       id: r.id,
@@ -32,6 +36,7 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
       endedAt: toDate(r.ended_at),
       qrSecret: r.qr_secret,
       questionsPaused: !!r.questions_paused,
+      photosPurged: !!r.photos_purged,
     };
   }
 
@@ -44,6 +49,7 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
       ended_at: d.endedAt?.toISOString(),
       qr_secret: d.qrSecret,
       questions_paused: d.questionsPaused,
+      photos_purged: d.photosPurged,
     });
   }
 }

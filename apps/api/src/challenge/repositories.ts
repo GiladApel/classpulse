@@ -1,14 +1,12 @@
 import type { ChallengeData, ChallengeResponse, Headcount, Verdict } from './types.js';
 
 export interface HeadcountRepository {
-  create(data: Omit<Headcount, 'id'>, files: { photo: Buffer; blurred: Buffer }): Promise<Headcount>;
+  create(data: Omit<Headcount, 'id'>, photo: Buffer): Promise<Headcount>;
   get(id: string): Promise<Headcount | null>;
   update(id: string, data: Pick<Headcount, 'boxes' | 'peopleCount' | 'confidence'>): Promise<Headcount>;
-  getBlurred(id: string): Promise<Buffer>;
-  /** The clear photo, or null once the lesson ended and it was deleted. */
+  /** The photo, or null once it was deleted (PHOTO_HOURS_AFTER_LESSON after the lesson). */
   getPhoto(id: string): Promise<Buffer | null>;
-  /** Privacy: the clear photo exists only while the session is running. */
-  purgeClearPhotos(sessionId: string): Promise<void>;
+  purgePhotos(sessionId: string): Promise<void>;
 }
 
 export interface ChallengeRepository {
@@ -19,6 +17,8 @@ export interface ChallengeRepository {
   /** True once any check has used this class photo. */
   existsForHeadcount(headcountId: string): Promise<boolean>;
   listActiveExpired(now: Date): Promise<ChallengeData[]>;
+  /** Deletes the class photo the lesson's checks showed to students. */
+  purgeImages(sessionId: string): Promise<void>;
 }
 
 export interface ChallengeResponseRepository {

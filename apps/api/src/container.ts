@@ -170,7 +170,7 @@ export function buildContainer(p: Ports): Container {
   return {
     clock: p.clock,
     tokens,
-    sessions: new SessionService(p.sessionRepo, p.courseRepo, tokens, p.clock, p.headcountRepo),
+    sessions: new SessionService(p.sessionRepo, p.courseRepo, tokens, p.clock, p.headcountRepo, p.challengeRepo),
     courses,
     linker,
     attendance,

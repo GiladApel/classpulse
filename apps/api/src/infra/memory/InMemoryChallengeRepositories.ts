@@ -4,20 +4,20 @@ import { NotFoundError } from '../../shared/errors.js';
 import { InMemoryRepository } from '../InMemoryRepository.js';
 
 export class InMemoryHeadcountRepository implements HeadcountRepository {
-  readonly items = new Map<string, Headcount & { photo: Buffer | null; blurred: Buffer }>();
+  readonly items = new Map<string, Headcount & { photo: Buffer | null }>();
   private seq = 0;
 
-  async create(data: Omit<Headcount, 'id'>, files: { photo: Buffer; blurred: Buffer }): Promise<Headcount> {
-    const item = { ...data, id: `hc${++this.seq}`, ...files };
+  async create(data: Omit<Headcount, 'id'>, photo: Buffer): Promise<Headcount> {
+    const item = { ...data, id: `hc${++this.seq}`, photo: photo as Buffer | null };
     this.items.set(item.id, item);
-    const { photo: _p, blurred: _b, ...headcount } = item;
+    const { photo: _p, ...headcount } = item;
     return headcount;
   }
 
   async get(id: string): Promise<Headcount | null> {
     const item = this.items.get(id);
     if (!item) return null;
-    const { photo: _p, blurred: _b, ...headcount } = item;
+    const { photo: _p, ...headcount } = item;
     return headcount;
   }
 
@@ -28,17 +28,11 @@ export class InMemoryHeadcountRepository implements HeadcountRepository {
     return (await this.get(id))!;
   }
 
-  async getBlurred(id: string): Promise<Buffer> {
-    const item = this.items.get(id);
-    if (!item) throw new NotFoundError('Headcount');
-    return item.blurred;
-  }
-
   async getPhoto(id: string): Promise<Buffer | null> {
     return this.items.get(id)?.photo ?? null;
   }
 
-  async purgeClearPhotos(sessionId: string): Promise<void> {
+  async purgePhotos(sessionId: string): Promise<void> {
     for (const item of this.items.values()) if (item.sessionId === sessionId) item.photo = null;
   }
 }
@@ -62,6 +56,10 @@ export class InMemoryChallengeRepository extends InMemoryRepository<ChallengeDat
 
   async listActiveExpired(now: Date) {
     return this.all().filter((c) => c.status === 'active' && c.expiresAt.getTime() <= now.getTime());
+  }
+
+  async purgeImages(sessionId: string) {
+    for (const c of this.all()) if (c.sessionId === sessionId) this.images.delete(c.id);
   }
 }
 

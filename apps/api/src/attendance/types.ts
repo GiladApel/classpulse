@@ -45,6 +45,8 @@ export interface Session {
   qrSecret: string;
   /** The lecturer asked students to hold their questions until after class. */
   questionsPaused?: boolean;
+  /** The lesson's class photos were deleted (PHOTO_HOURS_AFTER_LESSON after it ended). */
+  photosPurged?: boolean;
 }
 
 export interface AttendanceRecord {

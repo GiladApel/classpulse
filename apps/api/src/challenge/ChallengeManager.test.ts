@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LLMBusyError, LLMOutputError } from '../ai/LLMProvider.js';
 import { DEFAULT_FIXTURES, MockProvider } from '../ai/MockProvider.js';
+import { PHOTO_HOURS_AFTER_LESSON } from '../attendance/SessionService.js';
 import type { Session } from '../attendance/types.js';
 import { makeCtx, T0 } from '../test/fixtures.js';
 import { AFTER_CLASS_SEC } from './ChallengeManager.js';
-import { FakeImageProcessor, makeTestPorts } from '../test/testContainer.js';
+import { makeTestPorts } from '../test/testContainer.js';
 
 // Mock detection (DEFAULT_FIXTURES): three people, boxes centred at x ≈ 0.19 / 0.50 / 0.81, y ≈ 0.55.
 const SEAT = [{ x: 0.19, y: 0.55 }, { x: 0.5, y: 0.55 }, { x: 0.81, y: 0.55 }];
@@ -26,12 +27,11 @@ describe('ChallengeManager', () => {
   });
 
   describe('snapHeadcount', () => {
-    it('detects, blurs, stores both photos and reports a mismatch beyond tolerance', async () => {
+    it('detects, stores the photo and reports a mismatch beyond tolerance', async () => {
       for (const n of ['1', '2', '3', '4', '5']) await checkIn(n);
       const r = await t.container.challenges.snapHeadcount(session, photo);
       expect(r).toMatchObject({ presentCount: 5, mismatch: true, detectionFailed: false, headcount: { peopleCount: 3, checkinsAtSnap: 5 } });
-      expect((t.ports.images as FakeImageProcessor).blurCalls).toEqual([30]);
-      expect((await t.ports.headcountRepo.getBlurred(r.headcount.id)).toString()).toBe('BLUR:PHOTO');
+      expect((await t.ports.headcountRepo.getPhoto(r.headcount.id))?.toString()).toBe('PHOTO');
     });
 
     it('no mismatch within tolerance (one extra check-in on 3 people)', async () => {
@@ -100,7 +100,7 @@ describe('ChallengeManager', () => {
       await expect(m.redetect(session, headcount.id)).rejects.toMatchObject({ code: 'PHOTO_IN_USE' });
 
       const second = await m.snapHeadcount(session, photo);
-      await t.ports.headcountRepo.purgeClearPhotos(session.id);
+      await t.ports.headcountRepo.purgePhotos(session.id);
       await expect(m.redetect(session, second.headcount.id)).rejects.toMatchObject({ code: 'PHOTO_GONE' });
     });
   });
@@ -142,7 +142,7 @@ describe('ChallengeManager', () => {
       const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
       const ch = await t.container.challenges.launch(session, 'visual_ping', headcount.id);
       expect(ch).toMatchObject({ status: 'active', type: 'visual_ping' });
-      expect((t.ports.challengeRepo as unknown as { images: Map<string, Buffer> }).images.get(ch.id)?.toString()).toBe('BLUR:PHOTO');
+      expect((t.ports.challengeRepo as unknown as { images: Map<string, Buffer> }).images.get(ch.id)?.toString()).toBe('PHOTO');
 
       const m = t.container.challenges;
       await m.submitResponse(ch.id, { id: 'u1', studentNumber: '1' }, { tap: SEAT[0] });
@@ -204,6 +204,21 @@ describe('ChallengeManager', () => {
       expect(await m.closeExpired()).toBe(1);
       expect((await t.container.attendance.get(a.id)).status).toBe('present');
       expect((await t.container.attendance.get(b.id)).status).toBe('flagged'); // no answer: the lecturer decides
+    });
+
+    it('after class: the check closes before its photo is deleted, and none starts once it is gone', async () => {
+      await checkIn('1');
+      const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
+      const ended = await t.container.sessions.end(session);
+      const m = t.container.challenges;
+      t.clock.advance(20 * 3600_000);
+      const ch = await m.launch(ended, 'visual_ping', headcount.id, { afterClass: true });
+      expect(ch.expiresAt.getTime() - ended.endedAt!.getTime()).toBe(PHOTO_HOURS_AFTER_LESSON * 3600_000);
+      await m.closeExpired();
+      t.clock.advance(5 * 3600_000);
+      await m.closeExpired();
+      expect(await t.container.sessions.purgeOldPhotos()).toBe(1);
+      await expect(m.launch(ended, 'visual_ping', headcount.id, { afterClass: true })).rejects.toMatchObject({ code: 'PHOTO_GONE' });
     });
 
     it('lecturer can close early (force)', async () => {

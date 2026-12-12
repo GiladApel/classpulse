@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { HeadcountRepository } from '../challenge/repositories.js';
+import type { ChallengeRepository, HeadcountRepository } from '../challenge/repositories.js';
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 import type { QrTokenService } from './QrTokenService.js';
@@ -20,13 +20,17 @@ export interface QrTicket {
 /** A lesson still open this long after it started was left open by mistake; it is ended at this point. */
 export const MAX_LESSON_HOURS = 5;
 
+/** Privacy: class photos are kept for the after-class check, then deleted this long after the lesson ends. */
+export const PHOTO_HOURS_AFTER_LESSON = 24;
+
 export class SessionService {
   constructor(
     private readonly sessions: SessionRepository,
     private readonly courses: CourseRepository,
     private readonly tokens: QrTokenService,
     private readonly clock: Clock,
-    private readonly headcounts: Pick<HeadcountRepository, 'purgeClearPhotos'>,
+    private readonly headcounts: Pick<HeadcountRepository, 'purgePhotos'>,
+    private readonly challenges: Pick<ChallengeRepository, 'purgeImages'>,
   ) {}
 
   async start(lecturerId: string, input: StartSessionInput): Promise<Session> {
@@ -51,9 +55,7 @@ export class SessionService {
 
   async end(session: Session): Promise<Session> {
     if (session.status === 'ended') return session;
-    const ended = await this.sessions.update(session.id, { status: 'ended', endedAt: this.clock.now() });
-    await this.headcounts.purgeClearPhotos(session.id);
-    return ended;
+    return this.sessions.update(session.id, { status: 'ended', endedAt: this.clock.now() });
   }
 
   /**
@@ -65,9 +67,19 @@ export class SessionService {
     const forgotten = await this.sessions.listActiveStartedBefore(new Date(this.clock.now().getTime() - limitMs));
     for (const s of forgotten) {
       await this.sessions.update(s.id, { status: 'ended', endedAt: new Date(s.startedAt.getTime() + limitMs) });
-      await this.headcounts.purgeClearPhotos(s.id);
     }
     return forgotten.length;
+  }
+
+  /** Deletes the class photos of lessons that ended PHOTO_HOURS_AFTER_LESSON ago. Called by a timer; returns how many lessons. */
+  async purgeOldPhotos(): Promise<number> {
+    const due = await this.sessions.listPhotosToPurge(new Date(this.clock.now().getTime() - PHOTO_HOURS_AFTER_LESSON * 3600_000));
+    for (const s of due) {
+      await this.headcounts.purgePhotos(s.id);
+      await this.challenges.purgeImages(s.id);
+      await this.sessions.update(s.id, { photosPurged: true });
+    }
+    return due.length;
   }
 
   currentQrToken(session: Session): QrTicket {

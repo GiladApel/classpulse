@@ -2,7 +2,7 @@ import { Challenge, ChallengeError, type SubmittedResponse } from './Challenge.j
 import type { SeatHitTester } from './SeatHitTester.js';
 import type { Box, ChallengeData, Point, ResponsePayload, Verdict } from './types.js';
 
-/** Students tap their seat on a blurred class photo; taps are hit-tested against the detected person boxes. */
+/** Students tap their seat on the class photo; taps are hit-tested against the detected person boxes. */
 export class VisualPingChallenge extends Challenge {
   constructor(
     data: ChallengeData,

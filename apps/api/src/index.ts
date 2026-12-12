@@ -35,3 +35,8 @@ setInterval(async () => {
 const endForgotten = () => container.sessions.endForgotten().then((n) => n && console.log(`Ended ${n} lesson(s) left open`), (e) => console.error('endForgotten failed:', e));
 endForgotten();
 setInterval(endForgotten, 60_000);
+
+// Class photos are deleted a day after their lesson ends (privacy: students see them unblurred).
+const purgePhotos = () => container.sessions.purgeOldPhotos().then((n) => n && console.log(`Deleted the class photos of ${n} lesson(s)`), (e) => console.error('purgeOldPhotos failed:', e));
+purgePhotos();
+setInterval(purgePhotos, 60_000);

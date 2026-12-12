@@ -14,4 +14,8 @@ export class InMemorySessionRepository extends InMemoryRepository<Session> imple
   async listActiveStartedBefore(time: Date) {
     return this.all().filter((s) => s.status === 'active' && s.startedAt.getTime() <= time.getTime());
   }
+
+  async listPhotosToPurge(time: Date) {
+    return this.all().filter((s) => s.status === 'ended' && !s.photosPurged && s.endedAt!.getTime() <= time.getTime());
+  }
 }

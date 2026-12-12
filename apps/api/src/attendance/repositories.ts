@@ -13,6 +13,8 @@ export interface SessionRepository extends Repository<Session> {
   countByCourse(courseId: string): Promise<number>;
   listByCourse(courseId: string): Promise<Session[]>;
   listActiveStartedBefore(time: Date): Promise<Session[]>;
+  /** Ended lessons whose class photos are still kept, ended at or before `time`. */
+  listPhotosToPurge(time: Date): Promise<Session[]>;
 }
 
 export interface CourseRepository {

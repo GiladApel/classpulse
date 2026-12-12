@@ -22,15 +22,14 @@ export class PbHeadcountRepository implements HeadcountRepository {
     return this.pb.collection('headcounts');
   }
 
-  async create(d: Omit<Headcount, 'id'>, files: { photo: Buffer; blurred: Buffer }): Promise<Headcount> {
+  async create(d: Omit<Headcount, 'id'>, photo: Buffer): Promise<Headcount> {
     const rec = await this.col.create({
       session: d.sessionId,
       people_count: d.peopleCount ?? -1,
       confidence: d.confidence,
       boxes: d.boxes,
       checkins_at_snap: d.checkinsAtSnap,
-      photo: jpeg(files.photo, 'photo.jpg'),
-      blurred_photo: jpeg(files.blurred, 'blurred.jpg'),
+      photo: jpeg(photo, 'photo.jpg'),
     });
     return this.toEntity(rec);
   }
@@ -44,23 +43,15 @@ export class PbHeadcountRepository implements HeadcountRepository {
     return this.toEntity(await this.col.update(id, { boxes: d.boxes, people_count: d.peopleCount ?? -1, confidence: d.confidence }));
   }
 
-  async getBlurred(id: string): Promise<Buffer> {
-    return (await this.download(id, 'blurred_photo'))!;
-  }
-
   async getPhoto(id: string): Promise<Buffer | null> {
-    return this.download(id, 'photo');
-  }
-
-  private async download(id: string, field: 'photo' | 'blurred_photo'): Promise<Buffer | null> {
     const rec = await this.col.getOne(id);
-    if (!rec[field]) return null;
-    const res = await fetch(this.pb.files.getURL(rec, rec[field], { token: await this.pb.files.getToken() }));
-    if (!res.ok) throw new Error(`Headcount ${field} download failed: ${res.status}`);
+    if (!rec.photo) return null;
+    const res = await fetch(this.pb.files.getURL(rec, rec.photo, { token: await this.pb.files.getToken() }));
+    if (!res.ok) throw new Error(`Headcount photo download failed: ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   }
 
-  async purgeClearPhotos(sessionId: string): Promise<void> {
+  async purgePhotos(sessionId: string): Promise<void> {
     const list = await this.col.getFullList({ filter: this.pb.filter("session = {:s} && photo != ''", { s: sessionId }) });
     for (const rec of list) await this.col.update(rec.id, { photo: null });
   }
@@ -100,6 +91,11 @@ export class PbChallengeRepository extends PbRepository<ChallengeData> implement
   async listActiveExpired(now: Date) {
     const list = await this.col.getFullList({ filter: this.pb.filter("status = 'active' && expires_at <= {:now}", { now }) });
     return list.map((r) => this.toEntity(r));
+  }
+
+  async purgeImages(sessionId: string) {
+    const list = await this.col.getFullList({ filter: this.pb.filter("session = {:s} && image != ''", { s: sessionId }) });
+    for (const rec of list) await this.col.update(rec.id, { image: null });
   }
 
   protected toEntity(r: RecordModel): ChallengeData {

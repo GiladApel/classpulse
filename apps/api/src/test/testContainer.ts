@@ -35,15 +35,9 @@ import {
 import { UploadStore } from '../infra/UploadStore.js';
 import { T0 } from './fixtures.js';
 
-/** Records calls; returns tagged buffers so tests can tell clear from blurred. */
 export class FakeImageProcessor implements ImageProcessor {
-  readonly blurCalls: number[] = [];
   async normalize(img: Buffer) {
     return img;
-  }
-  async blur(img: Buffer, sigma: number) {
-    this.blurCalls.push(sigma);
-    return Buffer.concat([Buffer.from('BLUR:'), img]);
   }
 }
 

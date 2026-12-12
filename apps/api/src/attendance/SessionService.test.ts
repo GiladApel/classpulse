@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FixedClock } from '../infra/Clock.js';
-import { InMemoryHeadcountRepository } from '../infra/memory/InMemoryChallengeRepositories.js';
+import { InMemoryChallengeRepository, InMemoryHeadcountRepository } from '../infra/memory/InMemoryChallengeRepositories.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
 import { T0 } from '../test/fixtures.js';
 import { QrTokenService } from './QrTokenService.js';
-import { MAX_LESSON_HOURS, SessionService } from './SessionService.js';
+import { MAX_LESSON_HOURS, PHOTO_HOURS_AFTER_LESSON, SessionService } from './SessionService.js';
 
 describe('SessionService', () => {
   let clock: FixedClock;
   let tokens: QrTokenService;
   let svc: SessionService;
   let headcounts: InMemoryHeadcountRepository;
+  let challenges: InMemoryChallengeRepository;
   const input = { courseId: 'c1', title: 'הרצאה 5' };
 
   beforeEach(() => {
@@ -19,18 +20,24 @@ describe('SessionService', () => {
     tokens = new QrTokenService(clock);
     const courses = new InMemoryCourseRepository([{ id: 'c1', code: 'I2SE', name: 'הנדסת תוכנה', lecturerId: 'lect1' }]);
     headcounts = new InMemoryHeadcountRepository();
-    svc = new SessionService(new InMemorySessionRepository(), courses, tokens, clock, headcounts);
+    challenges = new InMemoryChallengeRepository();
+    svc = new SessionService(new InMemorySessionRepository(), courses, tokens, clock, headcounts, challenges);
   });
 
-  it('end purges the clear class photos but keeps the blurred ones', async () => {
+  it('keeps the class photos for PHOTO_HOURS_AFTER_LESSON after the lesson ends, then deletes them once', async () => {
     const s = await svc.start('lect1', input);
-    const hc = await headcounts.create(
-      { sessionId: s.id, peopleCount: 3, confidence: 1, boxes: [], checkinsAtSnap: 3, createdAt: T0 },
-      { photo: Buffer.from('clear'), blurred: Buffer.from('blur') },
-    );
+    const hc = await headcounts.create({ sessionId: s.id, peopleCount: 3, confidence: 1, boxes: [], checkinsAtSnap: 3, createdAt: T0 }, Buffer.from('photo'));
+    const ch = await challenges.create({ sessionId: s.id, headcountId: hc.id, type: 'visual_ping', status: 'closed', startedAt: T0, expiresAt: T0, secret: 'x' }, Buffer.from('photo'));
     await svc.end(s);
-    expect(headcounts.items.get(hc.id)?.photo).toBeNull();
-    expect(await headcounts.getBlurred(hc.id)).toEqual(Buffer.from('blur'));
+    clock.advance(PHOTO_HOURS_AFTER_LESSON * 3600_000 - 60_000);
+    expect(await svc.purgeOldPhotos()).toBe(0);
+    expect(await headcounts.getPhoto(hc.id)).toEqual(Buffer.from('photo'));
+    clock.advance(60_000);
+    expect(await svc.purgeOldPhotos()).toBe(1);
+    expect(await headcounts.getPhoto(hc.id)).toBeNull();
+    expect(challenges.images.has(ch.id)).toBe(false);
+    expect((await svc.get(s.id)).photosPurged).toBe(true);
+    expect(await svc.purgeOldPhotos()).toBe(0);
   });
 
   it('a lesson left open is ended MAX_LESSON_HOURS after its start; a shorter one stays open', async () => {

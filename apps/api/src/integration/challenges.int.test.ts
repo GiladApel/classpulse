@@ -1,6 +1,8 @@
 import type { RecordModel } from 'pocketbase';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PbChallengeRepository, PbHeadcountRepository } from '../infra/pb/PbChallengeRepositories.js';
+import { PbSessionRepository } from '../infra/pb/PbSessionRepository.js';
 import { createHarness, type Harness, type TestUser, waitFor } from './harness.js';
 
 // Mock detection: three people centred at x ≈ 0.19 / 0.50 / 0.81, y ≈ 0.55.
@@ -73,11 +75,13 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     await h.call(h.lecturer, 'POST', `/challenges/${ch.id}/close`);
   });
 
-  it('the detection runs again on the stored clear photo, and not after the lesson ended and deleted it', async () => {
+  it('the detection runs again on the stored photo, also after the lesson, and not once the photo was deleted', async () => {
     const s = await h.startSession();
     const { headcount } = await upload(s.id);
     expect((await h.call(h.lecturer, 'POST', `/headcounts/${headcount.id}/detect`)).body).toMatchObject({ headcount: { peopleCount: 3 } });
     await h.call(h.lecturer, 'POST', `/sessions/${s.id}/end`);
+    expect((await h.call(h.lecturer, 'POST', `/headcounts/${headcount.id}/detect`)).status).toBe(200);
+    await new PbHeadcountRepository(h.admin).purgePhotos(s.id);
     expect((await h.call(h.lecturer, 'POST', `/headcounts/${headcount.id}/detect`)).body.code).toBe('PHOTO_GONE');
   });
 
@@ -106,11 +110,11 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     await expect(a.pb.collection('headcounts').getOne(result.headcount.id)).rejects.toMatchObject({ status: 404 });
 
     const ch = (await h.call(h.lecturer, 'POST', `/sessions/${s.id}/challenges`, { type: 'visual_ping', headcountId: result.headcount.id })).body;
-    // The challenge carries a blurred copy that checked-in students can download.
+    // The challenge carries a copy of the class photo that checked-in students can download.
     const chRec = await a.pb.collection('challenges').getOne(ch.id);
     expect(await download(a, chRec, 'image')).toBe(200);
-    const blurredMeta = await sharp(Buffer.from(await (await fetch(a.pb.files.getURL(chRec, chRec.image, { token: await a.pb.files.getToken() }))).arrayBuffer())).metadata();
-    expect(blurredMeta.format).toBe('jpeg');
+    const imageMeta = await sharp(Buffer.from(await (await fetch(a.pb.files.getURL(chRec, chRec.image, { token: await a.pb.files.getToken() }))).arrayBuffer())).metadata();
+    expect(imageMeta.format).toBe('jpeg');
 
     // Lecturer watches taps arrive in realtime.
     const firstTap = new Promise<RecordModel>((resolve) => {
@@ -139,11 +143,19 @@ describe('Integration: headcount + challenges against real PocketBase', () => {
     // A student sees only their own response.
     expect((await c.pb.collection('challenge_responses').getFullList({ filter: `challenge = "${ch.id}"` })).map((r) => r.verdict)).toEqual(['empty_seat']);
 
-    // Ending the session purges the clear photo, keeps the blurred one.
+    // The photos stay after the lesson (the after-class check uses them) until purgePhotos/purgeImages run a day later.
     await h.call(h.lecturer, 'POST', `/sessions/${s.id}/end`);
-    const after = await h.admin.collection('headcounts').getOne(result.headcount.id);
-    expect(after.photo).toBe('');
-    expect(after.blurred_photo).not.toBe('');
+    expect((await h.admin.collection('headcounts').getOne(result.headcount.id)).photo).not.toBe('');
+    const sessions = new PbSessionRepository(h.admin);
+    const dayLater = new Date(Date.now() + 25 * 3600_000);
+    expect((await sessions.listPhotosToPurge(new Date(Date.now() - 3600_000))).map((x) => x.id)).not.toContain(s.id);
+    expect((await sessions.listPhotosToPurge(dayLater)).map((x) => x.id)).toContain(s.id);
+    await new PbHeadcountRepository(h.admin).purgePhotos(s.id);
+    await new PbChallengeRepository(h.admin).purgeImages(s.id);
+    expect((await h.admin.collection('headcounts').getOne(result.headcount.id)).photo).toBe('');
+    expect((await h.admin.collection('challenges').getOne(ch.id)).image).toBe('');
+    await sessions.update(s.id, { photosPurged: true });
+    expect((await sessions.listPhotosToPurge(dayLater)).map((x) => x.id)).not.toContain(s.id);
   });
 
   it('expired challenges are closed by closeExpired() using the real repository query', async () => {

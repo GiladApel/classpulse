@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type InlineAttachment, LLMBusyError } from '../ai/LLMProvider.js';
 import type { Detection, PeopleCounter } from '../ai/PeopleCounter.js';
 import type { AttendanceService } from '../attendance/AttendanceService.js';
+import { PHOTO_HOURS_AFTER_LESSON } from '../attendance/SessionService.js';
 import type { AttendanceRecord, Session } from '../attendance/types.js';
 import type { Clock } from '../infra/Clock.js';
 import type { ImageProcessor } from '../infra/ImageProcessor.js';
@@ -23,18 +24,17 @@ export interface HeadcountResult {
 }
 
 export interface ChallengeOptions {
-  blurSigma: number;
   /** Check-ins may exceed the photo count by this fraction (min 1 person) before we call it a mismatch. */
   mismatchTolerance: number;
   durationSec: Record<ChallengeType, number>;
 }
 
-/** A mismatch check after class: students tap their seat on the class photo any time within a day. */
+/** A mismatch check after class: students tap their seat on the class photo within a day (never after its photo is deleted). */
 export const AFTER_CLASS_SEC = 24 * 60 * 60;
 
 export const MAX_BOXES = 300;
 
-const DEFAULTS: ChallengeOptions = { blurSigma: 30, mismatchTolerance: 0.1, durationSec: { visual_ping: 45 } };
+const DEFAULTS: ChallengeOptions = { mismatchTolerance: 0.1, durationSec: { visual_ping: 45 } };
 
 const FLAG_REASON: Partial<Record<Verdict, string>> = {
   empty_seat: 'בדיקה ויזואלית: הקשה על מקום ריק',
@@ -62,14 +62,13 @@ export class ChallengeManager {
   async snapHeadcount(session: Session, photo: InlineAttachment): Promise<HeadcountResult> {
     const normalized = await this.images.normalize(photo.data);
     let aiBusy = false;
-    const [presentCount, detection, blurred] = await Promise.all([
+    const [presentCount, detection] = await Promise.all([
       this.attendance.presentCount(session.id),
       this.detector.detect({ mimeType: 'image/jpeg', data: normalized }).catch((e: unknown): Detection | null => {
         aiBusy = e instanceof LLMBusyError;
         console.warn('People detection failed:', e instanceof Error ? e.message : e);
         return null;
       }),
-      this.images.blur(normalized, this.opts.blurSigma),
     ]);
 
     const headcount = await this.headcounts.create(
@@ -81,7 +80,7 @@ export class ChallengeManager {
         checkinsAtSnap: presentCount,
         createdAt: this.clock.now(),
       },
-      { photo: normalized, blurred },
+      normalized,
     );
     return { headcount, presentCount, mismatch: this.isMismatch(presentCount, detection?.count ?? null), detectionFailed: !detection, aiBusy, countedBy: detection?.method ?? null };
   }
@@ -92,7 +91,7 @@ export class ChallengeManager {
     if (!headcount || headcount.sessionId !== session.id) throw new NotFoundError('Headcount');
     if (await this.challenges.existsForHeadcount(headcountId)) throw new ConflictError('PHOTO_IN_USE', 'כבר נשלחה בדיקה על התמונה הזאת');
     const photo = await this.headcounts.getPhoto(headcountId);
-    if (!photo) throw new ConflictError('PHOTO_GONE', 'התמונה נמחקה בסוף השיעור. אפשר לסמן ידנית על התמונה המטושטשת.');
+    if (!photo) throw new ConflictError('PHOTO_GONE', 'התמונה נמחקה 24 שעות אחרי השיעור');
 
     let detection: Detection;
     try {
@@ -154,11 +153,19 @@ export class ChallengeManager {
       secret: randomBytes(32).toString('base64url'),
     };
     const challenge = ChallengeFactory.create(data, { headcount });
-    challenge.start(now, opts.afterClass ? AFTER_CLASS_SEC : this.opts.durationSec[type]);
+    const image = headcount ? await this.headcounts.getPhoto(headcount.id) : null;
+    if (headcount && !image) throw new ConflictError('PHOTO_GONE', 'התמונה נמחקה 24 שעות אחרי השיעור');
+    challenge.start(now, opts.afterClass ? this.afterClassSec(session, now) : this.opts.durationSec[type]);
 
     const { id: _, ...toSave } = challenge.state;
-    const image = headcount ? await this.headcounts.getBlurred(headcount.id) : undefined;
-    return this.challenges.create(toSave, image);
+    return this.challenges.create(toSave, image ?? undefined);
+  }
+
+  /** A day, cut short so the check closes before its photo is deleted. */
+  private afterClassSec(session: Session, now: Date): number {
+    if (!session.endedAt) return AFTER_CLASS_SEC;
+    const photoGoneMs = session.endedAt.getTime() + PHOTO_HOURS_AFTER_LESSON * 3600_000;
+    return Math.max(0, Math.min(AFTER_CLASS_SEC, Math.floor((photoGoneMs - now.getTime()) / 1000)));
   }
 
   async submitResponse(challengeId: string, student: { id: string; studentNumber: string }, payload: ResponsePayload): Promise<void> {
