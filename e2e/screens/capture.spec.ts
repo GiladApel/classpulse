@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from '../support';
+import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from '../support';
 
 // Screenshots of the main screens, before and after a UI change (docs/assets/screens/<SCREENS_SET>/).
 // The class is set up through the API, not the UI, so the same script runs against any version of the screens.
@@ -53,9 +53,6 @@ test('capture the main screens', async ({ browser }) => {
   const started = await apiAs(lp, 'POST', '/sessions', {
     courseId: klass.courseId,
     title: 'הרצאה 3 · תבניות עיצוב',
-    location: { lat: CLASSROOM.latitude, lng: CLASSROOM.longitude, accuracyM: 15 },
-    geofenceMode: 'lenient',
-    geofenceRadiusM: 150,
   });
   const sessionId: string = started.body.id;
 

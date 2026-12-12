@@ -52,9 +52,14 @@ test('10 · a new lecturer sets up a course; an enrolled student finds the live 
   await expect(yp.getByRole('link', { name: /תכנות מונחה עצמים OOP/ })).toBeVisible();
   await expect(yp.getByText('חדר 305').first()).toBeVisible(); // the phone layout comes first
 
-  // The lecturer starts the lesson from the "now" card on his home screen.
+  // The lecturer starts the lesson from the "now" card on his home screen: the first lesson's name is suggested, he renames it.
   await lp.goto('/');
   await lp.getByRole('button', { name: 'התחלת השיעור עכשיו' }).click();
+  const name = lp.getByRole('dialog').getByLabel('שם השיעור');
+  await expect(name).toHaveValue('הרצאה 1');
+  await name.fill('שיעור פתיחה');
+  await lp.getByRole('dialog').getByRole('button', { name: 'אישור' }).click();
+  await expect(lp.getByRole('heading', { name: 'שיעור פתיחה' })).toBeVisible();
   await lp.waitForURL(/\/lesson\/\w+/);
   const sessionId = lessonId(lp);
 

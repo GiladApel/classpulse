@@ -12,8 +12,6 @@ const env = Object.fromEntries(
 export const PB_URL = 'http://127.0.0.1:8090';
 /** The API under test treats this lecturer as the admin (ADMIN_EMAILS in playwright.config.ts). */
 export const ADMIN_EMAIL = 'e2e-admin@classpulse.test';
-export const CLASSROOM = { latitude: 32.1048, longitude: 35.2073, accuracy: 15 };
-export const metersNorth = (m: number) => ({ ...CLASSROOM, latitude: CLASSROOM.latitude + m / 111_320 });
 const PASSWORD = 'e2e-pass-1234';
 const PHONES = [devices['iPhone 13'], devices['Pixel 7']];
 /** `DEMO_VIDEO=<dir>` records every window (the backup demo video, docs/10-demo-plan.md). */
@@ -85,26 +83,22 @@ export async function lecturerPage(browser: Browser, who: Person): Promise<Page>
   const context = await browser.newContext({
     ...video(viewport),
     viewport,
-    geolocation: CLASSROOM,
     // WebKit has no clipboard permissions; Chromium needs them for the "copy link" buttons.
-    permissions: browser.browserType().name() === 'chromium' ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation'],
+    permissions: browser.browserType().name() === 'chromium' ? ['clipboard-read', 'clipboard-write'] : [],
   });
   return login(context, who.email);
 }
 
-export async function phone(browser: Browser, who: Person, i: number, geolocation = metersNorth(20)): Promise<Page> {
+export async function phone(browser: Browser, who: Person, i: number): Promise<Page> {
   const device = PHONES[i % PHONES.length];
-  const context = await browser.newContext({ ...video(device.viewport), ...device, geolocation, permissions: ['geolocation'] });
+  const context = await browser.newContext({ ...video(device.viewport), ...device });
   return login(context, who.email);
 }
 
-/** Starts a session with settings from the lecturer home (the course row's menu) and returns its id. */
-export async function startSession(page: Page, mode: 'lenient' | 'strict' = 'lenient'): Promise<string> {
-  await page.getByRole('button', { name: /^עוד עבור / }).first().click();
-  await page.getByRole('menuitem', { name: 'התחלה עם הגדרות…' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.locator('select[name=geofenceMode]').selectOption(mode);
-  await dialog.getByRole('button', { name: 'התחלת שיעור' }).click();
+/** Starts a lesson from the first course row on the lecturer home (keeping the suggested name) and returns its id. */
+export async function startSession(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'התחלת שיעור', exact: true }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'אישור' }).click();
   await page.waitForURL(/\/lesson\/\w+/);
   return lessonId(page);
 }

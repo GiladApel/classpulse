@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { apiAs, checkIn, CLASSROOM, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from './support';
+import { apiAs, checkIn, lecturerPage, makeClass, openTab, phone, publishHomework, qrToken } from './support';
 
 // NFR-09: the main screens have no serious or critical WCAG 2.2 A/AA violation (axe-core), for students and the lecturer.
 let klass: Awaited<ReturnType<typeof makeClass>>;
@@ -24,9 +24,6 @@ test('accessibility: login, home, live lesson, attendance, questions, projector 
   const started = await apiAs(lp, 'POST', '/sessions', {
     courseId: klass.courseId,
     title: 'הרצאה נגישה',
-    location: { lat: CLASSROOM.latitude, lng: CLASSROOM.longitude, accuracyM: 15 },
-    geofenceMode: 'lenient',
-    geofenceRadiusM: 150,
   });
   const sessionId: string = started.body.id;
 
@@ -85,9 +82,6 @@ test('phone layout: tab rows fit a 390 px screen and controls are at least 44 px
   const started = await apiAs(lecturerPc, 'POST', '/sessions', {
     courseId: klass.courseId,
     title: 'הרצאה בטלפון',
-    location: { lat: CLASSROOM.latitude, lng: CLASSROOM.longitude, accuracyM: 15 },
-    geofenceMode: 'lenient',
-    geofenceRadiusM: 150,
   });
   const sessionId: string = started.body.id;
 

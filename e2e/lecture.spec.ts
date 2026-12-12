@@ -14,6 +14,7 @@ test('lecture page: after the lecture ends, a student who missed it sees the ans
   // Ido attends an earlier lecture only, so he is in the course but misses the next one.
   const earlier = await startSession(lp);
   await checkIn(await phone(browser, ido, 1), await qrToken(lp, earlier));
+  await endLesson(lp);
   await lp.goto('/dash');
   const sessionId = await startSession(lp);
   const sp = await phone(browser, shiran, 0);

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import PocketBase from 'pocketbase';
-import { CLASSROOM, makeClass, metersNorth, PB_URL } from '../support';
+import { makeClass, PB_URL } from '../support';
 
 // The demo timeline on the local copy with 1 lecturer and 8 synthetic students, through the same API the phones use
 // (mock AI). Every number it reports is counted back from the system, then written to docs/assets/demo-run.json for
@@ -33,8 +33,6 @@ async function signIn(email: string) {
   };
 }
 
-const at = (p: { latitude: number; longitude: number; accuracy: number }) => ({ lat: p.latitude, lng: p.longitude, accuracyM: p.accuracy });
-
 test('demo run: 8 students through check-in, I am lost, questions, a poll, the end of the lesson and the export', async () => {
   test.setTimeout(5 * 60_000);
   const lecturer = await signIn(klass.lecturer.email);
@@ -43,16 +41,13 @@ test('demo run: 8 students through check-in, I am lost, questions, a poll, the e
   const started = await lecturer<{ id: string }>('POST', '/sessions', {
     courseId: klass.courseId,
     title: 'הרצאה 5 · תבניות עיצוב',
-    location: at(CLASSROOM),
-    geofenceMode: 'lenient',
-    geofenceRadiusM: 150,
   });
   const sessionId = started.body.id;
 
-  // Check-in: 7 in the room, the 8th 400 m away (accepted and flagged by the lenient check).
+  // Check-in: all 8 scan the QR.
   for (const [i, s] of students.entries()) {
     const { body: qr } = await lecturer<{ token: string }>('GET', `/sessions/${sessionId}/qr`);
-    const r = await s('POST', '/checkins', { token: qr.token, deviceId: `demo-device-${i}`, location: at(metersNorth(i === 7 ? 400 : 20)) });
+    const r = await s('POST', '/checkins', { token: qr.token, deviceId: `demo-device-${i}` });
     expect(r.status).toBe(201);
   }
 
@@ -91,7 +86,7 @@ test('demo run: 8 students through check-in, I am lost, questions, a poll, the e
   const results = {
     ranAt: new Date().toISOString().slice(0, 10),
     setup: '1 lecturer and 8 synthetic students on the local copy, mock AI, through the API the phones use',
-    attendance: { checkedIn: records.length, present: records.filter((r) => r.status === 'present').length, flaggedByLocation: records.filter((r) => r.geo_flag).length },
+    attendance: { checkedIn: records.length, present: records.filter((r) => r.status === 'present').length },
     lost: confusion,
     questions: { posts: posts.length, anonymous: posts.filter((p) => p.anonymous).length, topVotes: Math.max(...posts.map((p) => p.votes)), answered: posts.filter((p) => p.answer).length },
     poll: { votes: closed.total, counts: closed.counts, correctShare: Math.round((closed.counts[0] / closed.total) * 100) },
@@ -102,7 +97,6 @@ test('demo run: 8 students through check-in, I am lost, questions, a poll, the e
   console.log(JSON.stringify(results, null, 2));
 
   expect(results.attendance.checkedIn).toBe(8);
-  expect(results.attendance.flaggedByLocation).toBe(1);
   expect(results.poll.votes).toBe(8);
   expect(results.export.csvRows).toBe(8);
 });

@@ -61,7 +61,7 @@ const draw = [
   ]),
   ...card(demoEnd.toFixed(2), total, [
     ['Measured', 64, 230, 'white', BOLD],
-    [`Local run, 8 students: ${a.checkedIn}/8 checked in, ${a.flaggedByLocation} flagged by location, ${p.votes}/8 voted`, 36, 360],
+    [`Local run, 8 students: ${a.checkedIn}/8 checked in, ${p.votes}/8 voted`, 36, 360],
     ['CI on every push: 230 unit and component · 31 integration · 12 browser scenarios on Chromium and WebKit', 34, 440, '0xd4d4d8'],
     ['0 serious accessibility violations · 140 KB of JavaScript to open the app on a phone', 34, 500, '0xd4d4d8'],
     ['77 requirements traced to tests · 80 check-ins in 30 s at server p95 183 ms', 34, 560, '0xd4d4d8'],
