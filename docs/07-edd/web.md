@@ -92,7 +92,8 @@ classDiagram
 | `lib/icons.ts` | Every lucide icon, one file each |
 | `components/ExportMenu.tsx` | Excel/CSV/Sheets in one menu; asks `/config` once per page load |
 | `components/lesson/ForumTab.tsx` | The lecturer's "שאלות וסקרים" tab, and the student's "שיעור" tab: `AttendanceStatus` on top, then the live panel (or, after the lesson, feedback, closed polls and the read-only questions) |
-| `components/lesson/AttendanceStatus.tsx` | The student's attendance in one line: marked at a time (with a flag or location note), or how to mark it |
+| `components/lesson/AttendanceStatus.tsx` | The student's attendance in one line: marked at a time (with a note when flagged), or how to mark it |
+| `components/StartLessonDialog.tsx` | Every "start a lesson" button (the timetable's now card, a course row, the course's lessons) opens it: the next name "הרצאה N" is filled in, the lecturer keeps or changes it and confirms ("אישור") |
 
 ## 2. Algorithms and rules
 - **Live list merge.** Events that arrive while the first list loads are kept (the list adds only records not yet seen); `update` replaces, `delete` removes.

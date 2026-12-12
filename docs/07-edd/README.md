@@ -24,8 +24,8 @@ Every component EDD has the same eight parts: 1 classes, 2 algorithms and rules,
 
 | Pattern | Where |
 |---------|-------|
-| Strategy | `LLMProvider`, `GeofencePolicy`, `SpreadsheetExporter`, `ImageProcessor` |
-| Factory | `LLMProviderFactory`, `GeofencePolicyFactory`, `ChallengeFactory` |
+| Strategy | `LLMProvider`, `PeopleCounter`, `SpreadsheetExporter`, `ImageProcessor` |
+| Factory | `LLMProviderFactory`, `ChallengeFactory` |
 | Adapter | `GeminiProvider` (the Google GenAI SDK behind `LLMProvider`) |
 | Chain of Responsibility | `CheckInRule[]` evaluated by `AttendanceService` |
 | Template Method | `Challenge.start / accept / close` with `validatePayload` and `evaluate` in subclasses |
@@ -71,9 +71,6 @@ classDiagram
     +status: SessionStatus
     +startedAt: Date
     +endedAt: Date
-    +location: GeoPoint
-    +geofenceMode: GeofenceMode
-    +geofenceRadiusM: number
     +questionsPaused: boolean
   }
   class AttendanceRecord {
@@ -82,8 +79,6 @@ classDiagram
     +deviceId: string
     +checkedInAt: Date
     +method: CheckInMethod
-    +distanceM: number
-    +geoFlag: boolean
     +status: AttendanceStatus
     +note: string
   }
@@ -220,7 +215,7 @@ Each machine is tested transition by transition (TC references in the [STD](../0
 ### Session
 ```mermaid
 stateDiagram-v2
-  [*] --> active : start() / new qr_secret, location
+  [*] --> active : start() / new qr_secret
   active --> ended : end() / purge clear photos, open comments for 7 days
   ended --> [*]
   note right of active : check-ins, polls, I'm lost, lesson questions
@@ -306,14 +301,14 @@ The contract for anyone calling the ClassPulse API.
 | PUT | `/courses/:id/enrollments/:eid` | L | Fix a roster email | `{email}` |
 | DELETE | `/courses/:id/enrollments/:eid` | L | Remove a student | — |
 | PUT | `/courses/:id/timetable` | L | Replace the weekly timetable | `{slots[], termStart?, termEnd?}` |
-| POST | `/sessions` | L | Start a lesson | `{courseId, title?, geofenceMode, geofenceRadiusM, location?}` |
+| POST | `/sessions` | L | Start a lesson | `{courseId, title?}` |
 | POST | `/sessions/:id/end` | L | End a lesson | — |
 | PUT | `/sessions/:id/questions` | L | Questions only after class | `{paused}` |
 | GET | `/sessions/:id/qr` | L | Current QR token | — |
 | POST | `/sessions/:id/attendance` | L | Manual approval | `{studentNumber, studentName, note}` |
 | GET | `/sessions/:id/export` | L | Attendance export | `?format=xlsx\|csv\|sheets` |
 | GET | `/sessions/:id/comments/export` | L | Questions and comments export | `?format=xlsx\|csv\|sheets` |
-| POST | `/checkins` | any | Check in | `{token, deviceId, location?}` |
+| POST | `/checkins` | any | Check in | `{token, deviceId}` |
 | DELETE | `/attendance/:id` | L | Remove a record | `?reason=` |
 | POST | `/attendance/:id/confirm` | L | Keep a flagged record | — |
 | POST | `/sessions/:id/headcounts` | L | Class photo → count and boxes | file `photo` |
@@ -380,7 +375,7 @@ Success returns JSON (`201` when something is created, `202` when work is queued
 | 403 | Wrong role | `FORBIDDEN` |
 | 404 | Not found, or not yours | `NOT_FOUND` |
 | 409 | A business rule refused it | `SESSION_ENDED`, `NOT_IN_COURSE`, `ALREADY_VOTED`, `RUBRIC_LOCKED`, `EMAIL_IN_ROSTER` … (each component EDD lists its codes) |
-| 422 | A check-in rule refused it | `TOKEN_EXPIRED`, `DEVICE_IN_USE`, `GEO_OUTSIDE`, `REMOVED` |
+| 422 | A check-in rule refused it | `TOKEN_EXPIRED`, `DEVICE_IN_USE`, `REMOVED` |
 | 500 | Unexpected | `INTERNAL` (details only in the server log) |
 
 `message` is Hebrew, ready to show to the user.
@@ -392,12 +387,12 @@ POST /api/checkins
 Authorization: Bearer eyJhbGciOi…
 Content-Type: application/json
 
-{ "token": "s7k2…", "deviceId": "d-81f3", "location": { "lat": 32.1048, "lng": 35.2073, "accuracyM": 15 } }
+{ "token": "s7k2…", "deviceId": "d-81f3" }
 ```
 ```json
 201 Created
 { "record": { "id": "r1", "sessionId": "s1", "studentNumber": "000412907731", "studentName": "דנה כהן", "checkedInAt": "2026-11-26T08:02:11.000Z",
-              "method": "qr", "distanceM": 12, "geoFlag": false, "status": "present", "note": "" },
+              "method": "qr", "status": "present", "note": "" },
   "alreadyCheckedIn": false, "sessionTitle": "הרצאה 5" }
 ```
 
@@ -433,7 +428,7 @@ An email already on the roster returns `409 {"code": "EMAIL_IN_ROSTER", …}`.
 
 | Principle | Evidence |
 |-----------|----------|
-| SRP | Each check-in rule, geofence policy and AI task is its own class; `SeatHitTester` is pure geometry; `StudentLinker` only links identities |
+| SRP | Each check-in rule and AI task is its own class; `SeatHitTester` is pure geometry; `StudentLinker` only links identities |
 | OCP | A new rule, challenge type, exporter or LLM vendor is a new class; existing code is unchanged |
 | LSP | Any `LLMProvider`, `Challenge` subclass or `SpreadsheetExporter` can replace its base in tests and production |
 | ISP | Small interfaces: `LLMProvider` (one method), `CheckInRule`, `ImageProcessor`, `LessonParticipation`; services take `Pick<Service, …>` of only the methods they call |
