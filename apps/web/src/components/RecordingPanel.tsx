@@ -94,7 +94,8 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
       <ErrorText>{error || timelineError}</ErrorText>
       {latest?.status === 'done' && latest.summary && <SummaryView summary={latest.summary} timeline={timeline} />}
     </Section>
-    {latest?.status === 'done' && <CoachingReport recordingId={latest.id} refreshKey={latest.updated} />}
+    {/* The report is hidden from realtime and is written after the summary: every update of the recording reloads it. */}
+    {latest?.status === 'done' && <CoachingReport recordingId={latest.id} refreshKey={latest} />}
     </>
   );
 }
