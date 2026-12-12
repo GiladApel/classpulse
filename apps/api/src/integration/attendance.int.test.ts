@@ -5,7 +5,6 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { buildProductionContainer } from '../container.js';
 import { createSuperuserClient } from '../infra/pb/pbClient.js';
-import { CLASSROOM, north } from '../test/fixtures.js';
 
 // PocketBase realtime needs a browser-style EventSource.
 (globalThis as { EventSource?: unknown }).EventSource ??= EventSource;
@@ -63,13 +62,10 @@ describe('Integration: attendance against real PocketBase', () => {
     return { status: res.status, body: type.includes('json') ? await res.json() : await res.arrayBuffer(), headers: res.headers };
   };
 
-  const startSession = async (geofenceMode = 'lenient') => {
+  const startSession = async () => {
     const res = await call(lecturer, 'POST', '/sessions', {
       courseId: course.id,
       title: `int ${RUN}`,
-      location: CLASSROOM,
-      geofenceMode,
-      geofenceRadiusM: 50,
     });
     expect(res.status).toBe(201);
     return res.body as { id: string };
@@ -125,9 +121,9 @@ describe('Integration: attendance against real PocketBase', () => {
     await new Promise((r) => setTimeout(r, 500)); // let the SSE subscription register
 
     const token = await qr(session.id);
-    const first = await call(dana, 'POST', '/checkins', { token, deviceId: `d-${RUN}-1`, location: north(CLASSROOM, 15) });
+    const first = await call(dana, 'POST', '/checkins', { token, deviceId: `d-${RUN}-1` });
     expect(first.status).toBe(201);
-    expect(first.body.record).toMatchObject({ studentNumber: dana.record.student_id, distanceM: 15, geoFlag: false });
+    expect(first.body.record).toMatchObject({ studentNumber: dana.record.student_id });
 
     const event = await Promise.race([pushed, new Promise<null>((r) => setTimeout(() => r(null), 5000))]);
     expect(event?.id).toBe(first.body.record.id);
@@ -139,8 +135,8 @@ describe('Integration: attendance against real PocketBase', () => {
     const borrowed = await call(avi, 'POST', '/checkins', { token, deviceId: `d-${RUN}-1` });
     expect(borrowed).toMatchObject({ status: 422, body: { code: 'DEVICE_IN_USE' } });
 
-    const far = await call(avi, 'POST', '/checkins', { token, deviceId: `d-${RUN}-2`, location: north(CLASSROOM, 400) });
-    expect(far.body.record).toMatchObject({ geoFlag: true, distanceM: 400 });
+    const second = await call(avi, 'POST', '/checkins', { token, deviceId: `d-${RUN}-2` });
+    expect(second.status).toBe(201);
 
     // List rule: each student sees only their own record; the lecturer sees both.
     const danaSees = await dana.pb.collection('attendance_records').getFullList({ filter: `session = "${session.id}"` });
@@ -162,13 +158,11 @@ describe('Integration: attendance against real PocketBase', () => {
     expect(rows).toHaveLength(1);
   });
 
-  it('strict geofence blocks; manual approve, remove and xlsx export work', async () => {
-    const session = await startSession('strict');
+  it('manual approve, remove and xlsx export work', async () => {
+    const session = await startSession();
     const s = await makeUser('student', studentNo());
-    const blocked = await call(s, 'POST', '/checkins', { token: await qr(session.id), deviceId: `d-${RUN}-s`, location: north(CLASSROOM, 500) });
-    expect(blocked).toMatchObject({ status: 422, body: { code: 'GEO_OUTSIDE' } });
 
-    const manual = await call(lecturer, 'POST', `/sessions/${session.id}/attendance`, { studentNumber: s.record.student_id, studentName: 'ידני', note: 'GPS' });
+    const manual = await call(lecturer, 'POST', `/sessions/${session.id}/attendance`, { studentNumber: s.record.student_id, studentName: 'ידני', note: 'טלפון מת' });
     expect(manual).toMatchObject({ status: 201, body: { method: 'manual', status: 'present' } });
 
     const removed = await call(lecturer, 'DELETE', `/attendance/${manual.body.id}?reason=test`);

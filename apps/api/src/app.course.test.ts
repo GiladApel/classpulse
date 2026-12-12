@@ -24,7 +24,7 @@ describe('HTTP: course setup (roster and weekly timetable)', () => {
     expect(created).toMatchObject({ status: 201, body: { code: 'OOP', name: 'תכנות מונחה עצמים' } });
     expect((await call('lect', 'POST', '/courses', { code: 'OOP', name: 'x' })).body.code).toBe('COURSE_EXISTS');
     expect((await call('dana', 'POST', '/courses', { code: 'X', name: 'x' })).status).toBe(403);
-    const s = await call('lect', 'POST', '/sessions', { courseId: created.body.id, title: 'L1', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+    const s = await call('lect', 'POST', '/sessions', { courseId: created.body.id, title: 'L1' });
     expect(s.status).toBe(201);
   });
 
@@ -34,7 +34,7 @@ describe('HTTP: course setup (roster and weekly timetable)', () => {
     expect((await call('boss', 'PUT', '/courses/c1', { code: 'X', name: 'x' })).status).toBe(403);
     expect((await call('boss', 'DELETE', '/courses/c1')).status).toBe(403);
 
-    const s = await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L1', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+    const s = await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L1' });
     expect((await call('lect', 'DELETE', '/courses/c1')).body.code).toBe('SESSION_ACTIVE');
     await call('lect', 'POST', `/sessions/${s.body.id}/end`);
     expect(await call('lect', 'DELETE', '/courses/c1')).toMatchObject({ status: 200, body: { ok: true } });

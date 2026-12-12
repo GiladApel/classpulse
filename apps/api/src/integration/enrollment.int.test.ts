@@ -94,7 +94,7 @@ describe('Integration: roster and timetable access against real PocketBase', () 
 
   it('deleting a course removes its lessons, attendance, posts, roster and timetable', async () => {
     const doomed = (await h.call(h.lecturer, 'POST', '/courses', { code: `DEL${h.run}`, name: 'למחיקה' })).body;
-    const s = (await h.call(h.lecturer, 'POST', '/sessions', { courseId: doomed.id, title: 'L1', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body;
+    const s = (await h.call(h.lecturer, 'POST', '/sessions', { courseId: doomed.id, title: 'L1' })).body;
     const record = await h.checkIn(s.id, enrolled);
     await h.call(enrolled, 'POST', `/courses/${doomed.id}/posts`, { text: 'שאלה בפורום' });
     await h.call(h.lecturer, 'POST', `/courses/${doomed.id}/enrollments`, { studentNumber: enrolled.record.student_id });

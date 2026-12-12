@@ -7,8 +7,6 @@ export const recordDto = (r: AttendanceRecord) => ({
   studentName: r.studentName,
   checkedInAt: r.checkedInAt.toISOString(),
   method: r.method,
-  distanceM: r.distanceM ?? null,
-  geoFlag: r.geoFlag,
   status: r.status,
   note: r.note,
 });
@@ -21,8 +19,5 @@ export const sessionDto = (s: Session) => ({
   status: s.status,
   startedAt: s.startedAt.toISOString(),
   endedAt: s.endedAt?.toISOString() ?? null,
-  hasLocation: !!s.location,
-  geofenceMode: s.geofenceMode,
-  geofenceRadiusM: s.geofenceRadiusM,
   questionsPaused: !!s.questionsPaused,
 });

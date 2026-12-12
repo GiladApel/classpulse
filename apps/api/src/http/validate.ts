@@ -1,4 +1,3 @@
-import type { GeoPoint } from '../attendance/types.js';
 import { ValidationError } from './errors.js';
 
 type Body = Record<string, unknown>;
@@ -27,18 +26,6 @@ export function oneOf<T extends string>(body: Body, key: string, values: readonl
   const v = body[key];
   if (!values.includes(v as T)) throw new ValidationError(`${key} must be one of ${values.join(', ')}`);
   return v as T;
-}
-
-export function geo(body: Body, key: string): GeoPoint | undefined {
-  const v = body[key];
-  if (v === undefined || v === null) return undefined;
-  if (typeof v !== 'object') throw new ValidationError(`${key} must be an object`);
-  const p = v as Body;
-  return {
-    lat: num(p, 'lat', -90, 90),
-    lng: num(p, 'lng', -180, 180),
-    accuracyM: p.accuracyM === undefined ? undefined : num(p, 'accuracyM', 0, 100_000),
-  };
 }
 
 export async function jsonBody(req: { json(): Promise<unknown> }): Promise<Body> {

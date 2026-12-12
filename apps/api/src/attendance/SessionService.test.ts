@@ -3,7 +3,7 @@ import { FixedClock } from '../infra/Clock.js';
 import { InMemoryHeadcountRepository } from '../infra/memory/InMemoryChallengeRepositories.js';
 import { InMemoryCourseRepository } from '../infra/memory/InMemoryCourseRepository.js';
 import { InMemorySessionRepository } from '../infra/memory/InMemorySessionRepository.js';
-import { CLASSROOM, T0 } from '../test/fixtures.js';
+import { T0 } from '../test/fixtures.js';
 import { QrTokenService } from './QrTokenService.js';
 import { MAX_LESSON_HOURS, SessionService } from './SessionService.js';
 
@@ -12,7 +12,7 @@ describe('SessionService', () => {
   let tokens: QrTokenService;
   let svc: SessionService;
   let headcounts: InMemoryHeadcountRepository;
-  const input = { courseId: 'c1', title: 'הרצאה 5', location: CLASSROOM, geofenceMode: 'lenient' as const, geofenceRadiusM: 50 };
+  const input = { courseId: 'c1', title: 'הרצאה 5' };
 
   beforeEach(() => {
     clock = new FixedClock(T0);
@@ -44,10 +44,10 @@ describe('SessionService', () => {
     expect(await svc.endForgotten()).toBe(0);
   });
 
-  it('start creates an active session with location and a fresh secret', async () => {
+  it('start creates an active session with a fresh secret', async () => {
     const a = await svc.start('lect1', input);
     const b = await svc.start('lect1', input);
-    expect(a).toMatchObject({ status: 'active', startedAt: T0, location: CLASSROOM, lecturerId: 'lect1' });
+    expect(a).toMatchObject({ status: 'active', startedAt: T0, lecturerId: 'lect1' });
     expect(a.qrSecret).toHaveLength(43);
     expect(a.qrSecret).not.toBe(b.qrSecret);
   });

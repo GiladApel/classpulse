@@ -31,7 +31,7 @@ const TZ = 'Asia/Jerusalem';
 const time = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 const date = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
 
-export const HEADERS = ['מס׳ סטודנט', 'שם', 'מייל', 'שעת הגעה', 'אופן', 'סטטוס', 'מרחק (מ׳)', 'חריגת מיקום', 'הערה'];
+export const HEADERS = ['מס׳ סטודנט', 'שם', 'מייל', 'שעת הגעה', 'אופן', 'סטטוס', 'הערה'];
 
 /** A 9-digit student ID is shown; a key generated for a student known only by email is not. */
 const shownId = (n: string) => (/^\d{9}$/.test(n) ? n : '');
@@ -50,14 +50,12 @@ export function toRows(records: AttendanceRecord[], emails: ReadonlyMap<string, 
       time.format(r.checkedInAt),
       METHOD[r.method],
       STATUS[r.status],
-      r.distanceM ?? '',
-      r.geoFlag ? 'כן' : '',
       r.note,
     ]);
 }
 
 export function attendanceTable(records: AttendanceRecord[], emails?: ReadonlyMap<string, string>): Table {
-  return { name: 'נוכחות', headers: HEADERS, rows: toRows(records, emails), widths: [12, 22, 28, 10, 8, 8, 10, 10, 30] };
+  return { name: 'נוכחות', headers: HEADERS, rows: toRows(records, emails), widths: [12, 22, 28, 10, 8, 8, 30] };
 }
 
 export function baseFilename(meta: SessionMeta, table?: Pick<Table, 'suffix'>): string {

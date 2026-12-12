@@ -116,10 +116,10 @@ describe('CourseService', () => {
   it('a member is enrolled or attended; a removed attendance does not count', async () => {
     await service.enroll(course, { studentNumber: '111111111', name: 'דנה' });
     await attendance.create({
-      sessionId, studentNumber: '222222222', studentName: 'אבי', deviceId: 'd', checkedInAt: T0, method: 'qr', geoFlag: false, status: 'present', note: '',
+      sessionId, studentNumber: '222222222', studentName: 'אבי', deviceId: 'd', checkedInAt: T0, method: 'qr', status: 'present', note: '',
     });
     await attendance.create({
-      sessionId, studentNumber: '333333333', studentName: 'רינה', deviceId: 'e', checkedInAt: T0, method: 'qr', geoFlag: false, status: 'removed', note: '',
+      sessionId, studentNumber: '333333333', studentName: 'רינה', deviceId: 'e', checkedInAt: T0, method: 'qr', status: 'removed', note: '',
     });
     expect(await service.isMember(course.id, '111111111')).toBe(true);
     expect(await service.isMember(course.id, '222222222')).toBe(true);

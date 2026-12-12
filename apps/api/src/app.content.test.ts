@@ -51,7 +51,7 @@ describe('HTTP: recordings + homework', () => {
     container = t.container;
     clock = t.clock;
     app = createApp(container);
-    sessionId = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body.id;
+    sessionId = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id;
   });
 
   it('recording: chunked upload, background summary, timeline with a spike, publish', async () => {

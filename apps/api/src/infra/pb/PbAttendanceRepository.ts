@@ -36,8 +36,6 @@ export class PbAttendanceRepository extends PbRepository<AttendanceRecord> imple
       deviceId: r.device_id,
       checkedInAt: toDate(r.checked_in_at)!,
       method: r.method,
-      distanceM: r.distance_m === null || r.distance_m === undefined || r.distance_m < 0 ? undefined : r.distance_m,
-      geoFlag: r.geo_flag,
       status: r.status,
       note: r.note,
     };
@@ -52,9 +50,6 @@ export class PbAttendanceRepository extends PbRepository<AttendanceRecord> imple
       device_id: d.deviceId,
       checked_in_at: d.checkedInAt?.toISOString(),
       method: d.method,
-      // PB number fields can't be null; -1 means "unknown distance".
-      distance_m: 'distanceM' in d ? (d.distanceM ?? -1) : undefined,
-      geo_flag: d.geoFlag,
       status: d.status,
       note: d.note,
     });

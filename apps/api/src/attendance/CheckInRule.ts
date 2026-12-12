@@ -1,12 +1,12 @@
-import type { GeoPoint, Session } from './types.js';
+import type { Session } from './types.js';
 
-export type RuleKind = 'pass' | 'warn' | 'reject';
+export type RuleKind = 'pass' | 'reject';
 
 export interface RuleResult {
   kind: RuleKind;
   code: string;
   message?: string;
-  data?: { distanceM?: number; recordId?: string };
+  data?: { recordId?: string };
 }
 
 export interface CheckInContext {
@@ -16,7 +16,6 @@ export interface CheckInContext {
   studentName: string;
   deviceId: string;
   token: string;
-  location?: GeoPoint;
   now: Date;
 }
 

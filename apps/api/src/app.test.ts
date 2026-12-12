@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import type { FixedClock } from './infra/Clock.js';
-import { CLASSROOM, north } from './test/fixtures.js';
 import { makeTestPorts, type USERS } from './test/testContainer.js';
 
 describe('HTTP: attendance end-to-end (in-memory adapters)', () => {
@@ -18,8 +17,8 @@ describe('HTTP: attendance end-to-end (in-memory adapters)', () => {
     return { status: res.status, body: type.includes('json') ? await res.json() : await res.text(), res };
   };
 
-  const startSession = async (geofenceMode = 'lenient') =>
-    (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'הרצאה 5', location: CLASSROOM, geofenceMode, geofenceRadiusM: 50 })).body;
+  const startSession = async () =>
+    (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'הרצאה 5' })).body;
 
   const qr = async (id: string) => (await call('lect', 'GET', `/sessions/${id}/qr`)).body.token as string;
 
@@ -43,9 +42,9 @@ describe('HTTP: attendance end-to-end (in-memory adapters)', () => {
     expect(session).not.toHaveProperty('qrSecret');
 
     const token = await qr(session.id);
-    const first = await call('dana', 'POST', '/checkins', { token, deviceId: 'phone-1', location: north(CLASSROOM, 10) });
+    const first = await call('dana', 'POST', '/checkins', { token, deviceId: 'phone-1' });
     expect(first.status).toBe(201);
-    expect(first.body).toMatchObject({ alreadyCheckedIn: false, sessionTitle: 'הרצאה 5', record: { studentNumber: '111111111', distanceM: 10 } });
+    expect(first.body).toMatchObject({ alreadyCheckedIn: false, sessionTitle: 'הרצאה 5', record: { studentNumber: '111111111' } });
 
     const again = await call('dana', 'POST', '/checkins', { token, deviceId: 'phone-1' });
     expect(again.status).toBe(200);
@@ -99,13 +98,6 @@ describe('HTTP: attendance end-to-end (in-memory adapters)', () => {
     expect(res.body.code).toBe('ONBOARDING_REQUIRED');
   });
 
-  it('strict geofence blocks far students', async () => {
-    const session = await startSession('strict');
-    const res = await call('dana', 'POST', '/checkins', { token: await qr(session.id), deviceId: 'p', location: north(CLASSROOM, 500) });
-    expect(res.status).toBe(422);
-    expect(res.body.code).toBe('GEO_OUTSIDE');
-  });
-
   it('ended sessions stop issuing QR and reject check-ins', async () => {
     const session = await startSession();
     const token = await qr(session.id);
@@ -122,7 +114,7 @@ describe('HTTP: attendance end-to-end (in-memory adapters)', () => {
   });
 
   it('validates input', async () => {
-    const res = await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'x', geofenceMode: 'bogus', geofenceRadiusM: 50 });
+    const res = await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'x'.repeat(121) });
     expect(res.status).toBe(400);
   });
 });

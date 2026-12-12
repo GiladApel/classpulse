@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixedClock } from '../infra/Clock.js';
 import { InMemoryAttendanceRepository } from '../infra/memory/InMemoryAttendanceRepository.js';
-import { CLASSROOM, makeCtx, makeSession, north, T0 } from '../test/fixtures.js';
+import { makeCtx, makeSession, T0 } from '../test/fixtures.js';
 import { AttendanceService, CheckInRejected } from './AttendanceService.js';
 import { type CheckInRule, pass, reject } from './CheckInRule.js';
 import { DuplicateStudentRule } from './DuplicateStudentRule.js';
@@ -17,9 +17,9 @@ describe('AttendanceService', () => {
   });
 
   it('creates a present record when every rule passes', async () => {
-    const { record, alreadyCheckedIn } = await svc([]).checkIn(makeCtx({ location: north(CLASSROOM, 10) }));
+    const { record, alreadyCheckedIn } = await svc([]).checkIn(makeCtx());
     expect(alreadyCheckedIn).toBe(false);
-    expect(record).toMatchObject({ status: 'present', method: 'qr', geoFlag: false, distanceM: 10, checkedInAt: T0 });
+    expect(record).toMatchObject({ status: 'present', method: 'qr', checkedInAt: T0 });
   });
 
   it('stops at the first reject — later rules are not called', async () => {
@@ -28,16 +28,6 @@ describe('AttendanceService', () => {
     await expect(svc([first, later]).checkIn(makeCtx())).rejects.toBeInstanceOf(CheckInRejected);
     expect(later.check).not.toHaveBeenCalled();
     expect(await repo.listBySession('sess1')).toHaveLength(0);
-  });
-
-  it('appends the strict geofence policy from the session and rejects far students', async () => {
-    const ctx = makeCtx({ session: makeSession({ geofenceMode: 'strict' }), location: north(CLASSROOM, 400) });
-    await expect(svc([]).checkIn(ctx)).rejects.toMatchObject({ code: 'GEO_OUTSIDE' });
-  });
-
-  it('lenient geofence warning sets geoFlag but keeps the student present', async () => {
-    const { record } = await svc([]).checkIn(makeCtx({ location: north(CLASSROOM, 400) }));
-    expect(record).toMatchObject({ status: 'present', geoFlag: true, distanceM: 400 });
   });
 
   it('is idempotent: a second check-in returns the existing record', async () => {

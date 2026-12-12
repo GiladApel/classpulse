@@ -1,13 +1,6 @@
-export type GeofenceMode = 'lenient' | 'strict';
 export type SessionStatus = 'active' | 'ended';
 export type CheckInMethod = 'qr' | 'manual';
 export type AttendanceStatus = 'present' | 'flagged' | 'removed';
-
-export interface GeoPoint {
-  lat: number;
-  lng: number;
-  accuracyM?: number;
-}
 
 export interface Course {
   id: string;
@@ -49,9 +42,6 @@ export interface Session {
   status: SessionStatus;
   startedAt: Date;
   endedAt?: Date;
-  location?: GeoPoint;
-  geofenceMode: GeofenceMode;
-  geofenceRadiusM: number;
   qrSecret: string;
   /** The lecturer asked students to hold their questions until after class. */
   questionsPaused?: boolean;
@@ -66,8 +56,6 @@ export interface AttendanceRecord {
   deviceId: string;
   checkedInAt: Date;
   method: CheckInMethod;
-  distanceM?: number;
-  geoFlag: boolean;
   status: AttendanceStatus;
   note: string;
 }

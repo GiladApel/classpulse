@@ -33,7 +33,7 @@ export default function () {
 
   const res = http.post(
     `${f.baseUrl}/api/checkins`,
-    JSON.stringify({ token, deviceId: s.deviceId, location: { ...f.location, accuracyM: 20 } }),
+    JSON.stringify({ token, deviceId: s.deviceId }),
     { headers: { Authorization: `Bearer ${s.token}`, 'Content-Type': 'application/json' }, tags: { name: 'checkin' } },
   );
   check(res, { 'checkin 201': (r) => r.status === 201 });

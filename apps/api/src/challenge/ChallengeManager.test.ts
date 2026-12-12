@@ -22,7 +22,7 @@ describe('ChallengeManager', () => {
 
   beforeEach(async () => {
     t = makeTestPorts();
-    session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+    session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
   });
 
   describe('snapHeadcount', () => {
@@ -41,7 +41,7 @@ describe('ChallengeManager', () => {
 
     it('detection failure still stores the photo; a visual check waits until people are marked', async () => {
       t = makeTestPorts({ llm: new MockProvider({ detect_people: new LLMOutputError('boom') }) });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       const r = await t.container.challenges.snapHeadcount(session, photo);
       expect(r).toMatchObject({ detectionFailed: true, mismatch: false, headcount: { peopleCount: null } });
       await expect(t.container.challenges.launch(session, 'visual_ping', r.headcount.id)).rejects.toMatchObject({ code: 'HEADCOUNT_REQUIRED' });
@@ -50,7 +50,7 @@ describe('ChallengeManager', () => {
     it('when the model is busy, the face detector counts instead and the result says who counted', async () => {
       const faces = { detect: async () => ({ count: 2, confidence: 0.6, boxes: [{ x: 0.1, y: 0.4, w: 0.1, h: 0.2 }, { x: 0.6, y: 0.4, w: 0.1, h: 0.2 }], method: 'faces' as const }) };
       t = makeTestPorts({ llm: new MockProvider({ detect_people: new LLMBusyError() }), faceCounter: faces });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       for (const n of ['1', '2', '3', '4']) await checkIn(n);
       const r = await t.container.challenges.snapHeadcount(session, photo);
       expect(r).toMatchObject({ detectionFailed: false, aiBusy: false, countedBy: 'faces', mismatch: true, headcount: { peopleCount: 2, confidence: 0.6 } });
@@ -60,7 +60,7 @@ describe('ChallengeManager', () => {
     it('the model counts when it can, even with the face detector ready', async () => {
       const faces = { detect: async () => Promise.reject(new Error('must not be called')) };
       t = makeTestPorts({ faceCounter: faces });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       expect(await t.container.challenges.snapHeadcount(session, photo)).toMatchObject({ countedBy: 'ai', headcount: { peopleCount: 3 } });
     });
   });
@@ -80,7 +80,7 @@ describe('ChallengeManager', () => {
 
     it('a busy model is reported as such, and a retry on the same photo counts the people', async () => {
       t = makeTestPorts({ llm: busyThenOk() });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       const first = await t.container.challenges.snapHeadcount(session, photo);
       expect(first).toMatchObject({ detectionFailed: true, aiBusy: true, headcount: { peopleCount: null } });
       const again = await t.container.challenges.redetect(session, first.headcount.id);
@@ -89,7 +89,7 @@ describe('ChallengeManager', () => {
 
     it('a retry that fails says so; it is refused once a check used the photo or after the photo was deleted', async () => {
       t = makeTestPorts({ llm: new MockProvider({ ...DEFAULT_FIXTURES, detect_people: new LLMOutputError('boom') }) });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       const m = t.container.challenges;
       const { headcount } = await m.snapHeadcount(session, photo);
       expect((await m.snapHeadcount(session, photo)).aiBusy).toBe(false);
@@ -118,7 +118,7 @@ describe('ChallengeManager', () => {
 
     it('a photo the AI could not read gets boxes by hand, and then a visual check can run', async () => {
       t = makeTestPorts({ llm: new MockProvider({ detect_people: new LLMOutputError('boom') }) });
-      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      session = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'L' });
       const { headcount } = await t.container.challenges.snapHeadcount(session, photo);
       await t.container.challenges.correctBoxes(session, headcount.id, [PERSON]);
       await expect(t.container.challenges.launch(session, 'visual_ping', headcount.id)).resolves.toMatchObject({ status: 'active' });
@@ -183,7 +183,7 @@ describe('ChallengeManager', () => {
       await t.container.challenges.launch(session, 'visual_ping', headcount.id);
       await expect(t.container.challenges.launch(session, 'visual_ping', headcount.id)).rejects.toMatchObject({ code: 'CHALLENGE_ACTIVE' });
 
-      const other = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'Other', geofenceMode: 'lenient', geofenceRadiusM: 50 });
+      const other = await t.container.sessions.start('lect1', { courseId: 'c1', title: 'Other' });
       await expect(t.container.challenges.launch(other, 'visual_ping', headcount.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     });
 

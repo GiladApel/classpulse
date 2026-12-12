@@ -14,7 +14,7 @@ describe('HTTP: admin', () => {
     });
     return { status: res.status, body: await res.json() };
   };
-  const start = async () => (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'strict', geofenceRadiusM: 50 })).body.id as string;
+  const start = async () => (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id as string;
 
   beforeEach(() => {
     t = makeTestPorts();

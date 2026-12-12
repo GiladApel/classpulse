@@ -4,15 +4,12 @@ import type { Clock } from '../infra/Clock.js';
 import { DomainError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 import type { QrTokenService } from './QrTokenService.js';
 import type { CourseRepository, SessionRepository } from './repositories.js';
-import type { Course, GeofenceMode, GeoPoint, Session } from './types.js';
+import type { Course, Session } from './types.js';
 
 export interface StartSessionInput {
   courseId: string;
   /** Empty → "הרצאה N", numbered by the course's lessons so far. */
   title: string;
-  location?: GeoPoint;
-  geofenceMode: GeofenceMode;
-  geofenceRadiusM: number;
 }
 
 export interface QrTicket {
@@ -42,9 +39,6 @@ export class SessionService {
       title: input.title.trim() || `הרצאה ${(await this.sessions.countByCourse(course.id)) + 1}`,
       status: 'active',
       startedAt: this.clock.now(),
-      location: input.location,
-      geofenceMode: input.geofenceMode,
-      geofenceRadiusM: input.geofenceRadiusM,
       qrSecret: randomBytes(32).toString('base64url'),
     });
   }

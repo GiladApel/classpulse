@@ -22,7 +22,6 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
   }
 
   protected toEntity(r: RecordModel): Session {
-    const hasLocation = r.geo_lat !== 0 || r.geo_lng !== 0;
     return {
       id: r.id,
       courseId: r.course,
@@ -31,9 +30,6 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
       status: r.status,
       startedAt: toDate(r.started_at)!,
       endedAt: toDate(r.ended_at),
-      location: hasLocation ? { lat: r.geo_lat, lng: r.geo_lng } : undefined,
-      geofenceMode: r.geofence_mode,
-      geofenceRadiusM: r.geo_radius_m,
       qrSecret: r.qr_secret,
       questionsPaused: !!r.questions_paused,
     };
@@ -46,10 +42,6 @@ export class PbSessionRepository extends PbRepository<Session> implements Sessio
       status: d.status,
       started_at: d.startedAt?.toISOString(),
       ended_at: d.endedAt?.toISOString(),
-      geo_lat: d.location?.lat,
-      geo_lng: d.location?.lng,
-      geofence_mode: d.geofenceMode,
-      geo_radius_m: d.geofenceRadiusM,
       qr_secret: d.qrSecret,
       questions_paused: d.questionsPaused,
     });

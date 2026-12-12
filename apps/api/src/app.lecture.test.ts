@@ -16,7 +16,7 @@ describe('HTTP: lecture page content after the lecture', () => {
   };
 
   const lecture = async (...present: (keyof typeof USERS)[]) => {
-    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body.id;
+    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id;
     for (const who of present) {
       const { token } = (await request('lect', 'GET', `/sessions/${id}/qr`)).body;
       await request(who, 'POST', '/checkins', { token, deviceId: `dev-${who}-${id}` });
@@ -80,7 +80,7 @@ describe('HTTP: lecture page content after the lecture', () => {
   });
 
   it('the lecturer answers a question in writing after the lecture', async () => {
-    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body.id;
+    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id;
     const { token } = (await request('lect', 'GET', `/sessions/${id}/qr`)).body;
     await request('dana', 'POST', '/checkins', { token, deviceId: 'dev-d' });
     const post = (await request('dana', 'POST', `/sessions/${id}/posts`, { text: 'למה Observer?', anonymous: true })).body;
@@ -95,7 +95,7 @@ describe('HTTP: lecture page content after the lecture', () => {
   });
 
   it('feedback: only after the end, for course members; the lecturer gets the aggregate from 3 answers and can export the comments', async () => {
-    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body.id;
+    const id = (await request('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id;
     for (const who of ['dana', 'avi', 'rina'] as const) {
       const { token } = (await request('lect', 'GET', `/sessions/${id}/qr`)).body;
       await request(who, 'POST', '/checkins', { token, deviceId: `dev-${who}` });

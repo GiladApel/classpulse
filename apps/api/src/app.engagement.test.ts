@@ -27,7 +27,7 @@ describe('HTTP: backchannel + polls', () => {
     const t = makeTestPorts();
     clock = t.clock;
     app = createApp(t.container);
-    sessionId = (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L', geofenceMode: 'lenient', geofenceRadiusM: 50 })).body.id;
+    sessionId = (await call('lect', 'POST', '/sessions', { courseId: 'c1', title: 'L' })).body.id;
   });
 
   it("I'm lost: course members only, cooldown, lecturer-only level", async () => {

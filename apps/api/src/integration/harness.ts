@@ -4,7 +4,6 @@ import { createApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { buildProductionContainer } from '../container.js';
 import { createSuperuserClient } from '../infra/pb/pbClient.js';
-import { CLASSROOM } from '../test/fixtures.js';
 
 // PocketBase realtime needs a browser-style EventSource.
 (globalThis as { EventSource?: unknown }).EventSource ??= EventSource;
@@ -66,8 +65,8 @@ export async function createHarness() {
   const lecturer = await makeUser('lecturer');
   const course = await admin.collection('courses').create({ code: `INT${run}`, name: 'Integration', lecturer: lecturer.record.id });
 
-  const startSession = async (geofenceMode = 'lenient') => {
-    const res = await call(lecturer, 'POST', '/sessions', { courseId: course.id, title: `int ${run}`, location: CLASSROOM, geofenceMode, geofenceRadiusM: 50 });
+  const startSession = async () => {
+    const res = await call(lecturer, 'POST', '/sessions', { courseId: course.id, title: `int ${run}` });
     if (res.status !== 201) throw new Error(`startSession ${res.status} ${JSON.stringify(res.body)}`);
     return res.body as { id: string };
   };

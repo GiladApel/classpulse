@@ -15,14 +15,12 @@ import { createSuperuserClient } from '../src/infra/pb/pbClient.js';
 
 const FIXTURE = '../../loadtest/.fixture.json';
 const DOMAIN = 'loadtest.classpulse.local';
-const LOCATION = { lat: 32.1033, lng: 35.2079 }; // Ariel University
 
 interface Fixture {
   baseUrl: string;
   sessionId: string;
   courseId: string;
   lecturerToken: string;
-  location: typeof LOCATION;
   students: { id: string; token: string; deviceId: string }[];
 }
 
@@ -56,12 +54,12 @@ async function prepare(baseUrl: string, n: number) {
   const res = await fetch(`${baseUrl}/api/sessions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${lecturerToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ courseId: course.id, title: 'Load test', location: LOCATION, geofenceMode: 'lenient', geofenceRadiusM: 100 }),
+    body: JSON.stringify({ courseId: course.id, title: 'Load test' }),
   });
   if (!res.ok) throw new Error(`start session: ${res.status} ${await res.text()}`);
   const session = (await res.json()) as { id: string };
 
-  const fixture: Fixture = { baseUrl, sessionId: session.id, courseId: course.id, lecturerToken, location: LOCATION, students };
+  const fixture: Fixture = { baseUrl, sessionId: session.id, courseId: course.id, lecturerToken, students };
   writeFileSync(FIXTURE, JSON.stringify(fixture));
   console.log(`Prepared ${n} students, session ${session.id}`);
 }

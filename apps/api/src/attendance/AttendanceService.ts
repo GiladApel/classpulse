@@ -1,7 +1,6 @@
 import type { Clock } from '../infra/Clock.js';
 import { DomainError, NotFoundError } from '../shared/errors.js';
 import type { CheckInContext, CheckInRule } from './CheckInRule.js';
-import { GeofencePolicyFactory } from './GeofencePolicyFactory.js';
 import type { AttendanceRepository } from './repositories.js';
 import type { AttendanceRecord, Session } from './types.js';
 
@@ -19,22 +18,16 @@ export class AttendanceService {
     private readonly clock: Clock,
   ) {}
 
-  /** Chain of Responsibility: first reject stops; warns accumulate into flags. */
+  /** Chain of Responsibility: the first reject stops the check-in. */
   async checkIn(ctx: CheckInContext): Promise<CheckInOutcome> {
-    const rules = [...this.baseRules, GeofencePolicyFactory.for(ctx.session.geofenceMode)];
-    let geoFlag = false;
-    let distanceM: number | undefined;
-
-    for (const rule of rules) {
+    for (const rule of this.baseRules) {
       const result = await rule.check(ctx);
-      if (result.data?.distanceM !== undefined) distanceM = result.data.distanceM;
       if (result.kind === 'reject') {
         if (result.code === 'ALREADY_CHECKED_IN' && result.data?.recordId) {
           return { record: await this.mustGet(result.data.recordId), alreadyCheckedIn: true };
         }
         throw new CheckInRejected(result.code, result.message ?? result.code);
       }
-      if (result.kind === 'warn' && result.code.startsWith('GEO_')) geoFlag = true;
     }
 
     try {
@@ -46,8 +39,6 @@ export class AttendanceService {
         deviceId: ctx.deviceId,
         checkedInAt: this.clock.now(),
         method: 'qr',
-        distanceM,
-        geoFlag,
         status: 'present',
         note: '',
       });
@@ -71,7 +62,6 @@ export class AttendanceService {
       deviceId: '',
       checkedInAt: this.clock.now(),
       method: 'manual',
-      geoFlag: false,
       status: 'present',
       note,
     });

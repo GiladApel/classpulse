@@ -7,7 +7,7 @@ import type { ExportFormat, ExportOutput } from '../infra/export/SpreadsheetExpo
 import { type AppEnv, requireLecturer } from './auth.js';
 import { recordDto, sessionDto } from './dto.js';
 import { ValidationError } from './errors.js';
-import { geo, jsonBody, num, oneOf, str } from './validate.js';
+import { jsonBody, oneOf, str } from './validate.js';
 
 const FORMATS = ['xlsx', 'csv', 'sheets'] as const satisfies readonly ExportFormat[];
 
@@ -37,9 +37,6 @@ export class SessionController {
       const session = await this.sessions.start(c.get('user').id, {
         courseId: str(b, 'courseId'),
         title: str(b, 'title', { max: 120, optional: true }),
-        location: geo(b, 'location'),
-        geofenceMode: oneOf(b, 'geofenceMode', ['lenient', 'strict'] as const),
-        geofenceRadiusM: num(b, 'geofenceRadiusM', 10, 2000),
       });
       return c.json(sessionDto(session), 201);
     });

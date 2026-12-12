@@ -14,17 +14,15 @@ const rec = (n: string, name: string, time: string, over: Partial<AttendanceReco
   deviceId: 'd',
   checkedInAt: new Date(time),
   method: 'qr',
-  distanceM: 12,
-  geoFlag: false,
   status: 'present',
   note: '',
   ...over,
 });
 // Deliberately out of order: export must sort by arrival time.
 const records = [
-  rec('222222222', 'בני, "הגדול"', '2026-11-05T08:05:00Z', { method: 'manual', distanceM: undefined, note: 'טלפון מת' }),
+  rec('222222222', 'בני, "הגדול"', '2026-11-05T08:05:00Z', { method: 'manual', note: 'טלפון מת' }),
   // Known only by email: the generated key is not printed, the email is.
-  rec('000000000111', 'דנה כהן', '2026-11-05T08:01:30Z', { geoFlag: true, distanceM: 300, studentId: 'u1' }),
+  rec('000000000111', 'דנה כהן', '2026-11-05T08:01:30Z', { studentId: 'u1' }),
 ];
 const emails = new Map([['u1', 'dana@x.com']]);
 
@@ -37,8 +35,8 @@ describe('CsvExporter', () => {
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).split('\r\n');
     expect(lines[0]).toBe(HEADERS.join(','));
-    expect(lines[1]).toBe(',דנה כהן,dana@x.com,10:01:30,QR,נוכח,300,כן,');
-    expect(lines[2]).toBe('222222222,"בני, ""הגדול""",,10:05:00,ידני,נוכח,,,טלפון מת');
+    expect(lines[1]).toBe(',דנה כהן,dana@x.com,10:01:30,QR,נוכח,');
+    expect(lines[2]).toBe('222222222,"בני, ""הגדול""",,10:05:00,ידני,נוכח,טלפון מת');
   });
 });
 

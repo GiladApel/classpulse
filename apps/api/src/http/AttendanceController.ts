@@ -6,7 +6,7 @@ import type { Clock } from '../infra/Clock.js';
 import { ConflictError } from '../shared/errors.js';
 import { type AppEnv, requireLecturer } from './auth.js';
 import { recordDto } from './dto.js';
-import { geo, jsonBody, str } from './validate.js';
+import { jsonBody, str } from './validate.js';
 
 export class AttendanceController {
   constructor(
@@ -32,7 +32,6 @@ export class AttendanceController {
         studentName: user.name,
         deviceId: str(b, 'deviceId', { max: 64 }),
         token,
-        location: geo(b, 'location'),
         now: this.clock.now(),
       });
       return c.json({ record: recordDto(record), alreadyCheckedIn, sessionTitle: session.title }, alreadyCheckedIn ? 200 : 201);
