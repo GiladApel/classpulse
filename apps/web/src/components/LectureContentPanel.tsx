@@ -99,7 +99,6 @@ function PracticeManager({ sessionId }: { sessionId: string }) {
           פרסום שאלה
         </Button>
         <FilePicker label="העלאת ההרצאה (PDF): ה-AI יציע 8 שאלות" icon={Sparkles} accept="application/pdf,image/*" onFile={fromDeck} busy={task === 'drafts'} disabled={busy} />
-        <p className="text-xs text-zinc-600">עד 50MB. מצגת PowerPoint? שמרו אותה קודם כ-PDF (קובץ ← שמירה בשם ← PDF).</p>
         {task === 'drafts' && (
           <p role="status" className="text-sm text-zinc-600">
             ה-AI קורא את ההרצאה…

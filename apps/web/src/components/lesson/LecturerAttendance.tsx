@@ -110,7 +110,7 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
           rowClassName={(r) => (r.status === 'removed' ? 'text-zinc-400 line-through' : r.status === 'flagged' ? 'bg-warn-soft' : '')}
           empty={
             <EmptyState icon={ScanLine} title="עדיין אין נרשמים">
-              {active ? 'פתחו את מסך ההקרנה: הסטודנטים סורקים את הקוד ונכנסים לרשימה.' : 'אף אחד לא סימן נוכחות בשיעור הזה.'}
+              {!active && 'אף אחד לא סימן נוכחות בשיעור הזה.'}
             </EmptyState>
           }
         />

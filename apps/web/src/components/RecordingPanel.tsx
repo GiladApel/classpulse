@@ -75,7 +75,6 @@ export default function RecordingPanel({ sessionId }: { sessionId: string }) {
             <input type="number" step="0.5" min={-60} max={300} value={offsetMin} onChange={(e) => setOffsetMin(Number(e.target.value))} className={`${inputClass} w-32`} />
           </Field>
           <FilePicker label={latest ? 'העלאה מחדש' : 'העלאת הקלטה או תמליל'} icon={Film} accept="video/*,audio/*,.vtt,.srt,.txt" onFile={upload} variant="primary" />
-          <p className="w-full text-xs text-zinc-600">וידאו/אודיו עד 2GB, או תמליל vtt/srt/txt. ההקלטה עצמה לא נשמרת — רק הסיכום.</p>
         </div>
       )}
 

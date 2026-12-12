@@ -88,7 +88,7 @@ function ConfusionCard({ sessionId }: { sessionId: string }) {
       <p className="mb-2">
         <span className="text-4xl font-bold tabular-nums">{level.lost}</span>{' '}
         <span className="text-zinc-700">
-          {level.present > 0 ? `מתוך ${Math.max(level.present, level.lost)} לחצו "הלכתי לאיבוד"` : 'לחצו "הלכתי לאיבוד" (אין עדיין נוכחות לשיעור, אז אין אחוז)'}
+          {level.present > 0 ? `מתוך ${Math.max(level.present, level.lost)} לחצו "הלכתי לאיבוד"` : 'לחצו "הלכתי לאיבוד"'}
         </span>
       </p>
       <div className="h-3 overflow-hidden rounded-full bg-zinc-200" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="אחוז שהלכו לאיבוד">
