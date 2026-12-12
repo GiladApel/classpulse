@@ -1,4 +1,4 @@
-# Field-test protocol (T4–T7)
+# Field-test protocol (T4, T6, T7; T5 dropped)
 
 > Tests that need real phones. Each one: what to prepare, what to do, what to write down. Results go into the
 > [tools report](../../02-tools-report.md) §3 and, for the manual test cases, the [STD](../../08-stp-std.md).
@@ -17,16 +17,8 @@
 
 - **Pass:** every phone at 5 m within 10 s (a 10 s window plus the next one leaves room).
 
-## T5: Indoor location error
-- **Prepare:** stand at a known point (the "lecturer's desk") and start a lesson there (lenient mode). Mark a second point 20 m away.
-- **Do:** each phone checks in at the desk, then (after removal) at the 20 m point. The attendance list shows the distance.
-- **Record:**
-
-| Phone | Distance shown at the desk (m) | Reported accuracy (m) | Distance shown at 20 m | Notes (indoors/outdoors, Wi-Fi on?) |
-|-------|-------------------------------|-----------------------|------------------------|-------------------------------------|
-| | | | | |
-
-- **Use:** the median error sets the default radius (now 50 m); this is a partial test at home, to be repeated in the classroom.
+## T5: Indoor location error (dropped)
+The location check was removed before this test ran ([ADR-015](../../adr/ADR-015-remove-location-check.md)), so there is nothing to measure.
 
 ## T6: Blur strength (run on the computer)
 - **Prepare:** one class photo you are allowed to use.

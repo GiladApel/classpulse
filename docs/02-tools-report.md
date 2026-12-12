@@ -46,7 +46,7 @@ Scores below are 1 (poor) to 5 (best) against these criteria.
 ### 2.4 Check-in method → rotating signed QR ([ADR-011](adr/ADR-011-rotating-qr.md))
 | Candidate | Fit | KISS | Notes |
 |-----------|-----|------|-------|
-| **Rotating HMAC QR (10 s) + lenient location** | 5 | 5 | A photo sent home expires in ≤ 20 s |
+| **Rotating HMAC QR (10 s)** | 5 | 5 | A photo sent home expires in ≤ 20 s |
 | Static QR | 2 | 5 | Works from home all lesson |
 | Bluetooth / Wi-Fi proximity | 4 | 1 | Needs an installed app |
 | Face recognition | 4 | 2 | Privacy; see 2.6 |
@@ -128,7 +128,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | T2 | Headcount accuracy | Real classroom photos vs a manual count ([spike](../spikes/headcount/)) | 7 photos (1 in November, 6 lecture-hall photos of 28–47 people on 2026-12-11). Stable: the same count on every repeat run. Low in crowded back rows: 35 vs ~40, 42 vs ~44, 28 vs ~29 by hand; 24 vs ~25–26 on the first | 🔶 7 of 8 photos |
 | T3 | Video summary | A Hebrew lecture through the Files API ([spike](../spikes/lecture-summary/)) | 88 s lecture: 12–17 s end to end; 4 chapters at the right times; 5 sensible questions | 🔶 pilot; a 5–10 min real clip to run |
 | T4 | QR from the back of the room | Projector simulated by a screen at 3/5/8 m, 3 phones ([protocol](assets/field-tests/README.md)) | — | ⏳ |
-| T5 | Indoor location error | Phones vs a known point ([protocol](assets/field-tests/README.md)) | — | ⏳ |
+| T5 | Indoor location error | Phones vs a known point ([protocol](assets/field-tests/README.md)) | — | ✖ dropped: the location check was removed ([ADR-015](adr/ADR-015-remove-location-check.md)) |
 | T6 | Blur strength | σ = 15/25/35 on a class photo: lowest σ where faces are unidentifiable and seats visible | — | ⏳ |
 | T7 | First sign-in on phones | iPhone Safari and Android Chrome, also from a WhatsApp link ([protocol](assets/field-tests/README.md)) | — | ⏳ |
 | T8 | Model choice | The same class photo on 7 models available to a new key ([spike](../spikes/headcount/)) | `2.5-*`: 404 for new keys; `3.8`, `3.7`, `flash-latest`: 503; `3.5-flash`: 23–24 in ~25 s; **`3.1-flash-lite`: 24 in ~3 s, every run** | ✅ 2026-11-05 |
@@ -169,11 +169,10 @@ The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-
 |------|-----------|
 | The AI service is overloaded or out of quota in class | The class count falls back to a face detector on the server (T11); mock provider; SDK retries; a failed job keeps the previous result |
 | The model miscounts people | The count only triggers a check; the lecturer decides |
-| Indoor GPS is far off | Lenient location by default; T5 will set the radius |
 | A long video exceeds limits | 50 MB chunks, Files API, transcript fallback |
 | PocketBase hits its limits | The domain is behind repositories, so moving the data layer is contained ([ADR-001](adr/ADR-001-database.md)) |
 
 ## 6. Conclusions
 - The chosen stack runs the whole product on one shared server with room to spare (T1).
 - Every AI choice was decided by a measurement, and twice the measurement overturned the first plan (T8, T9).
-- Still open before the demo: T2's eighth photo, T3 on a real clip, and T4–T7 on real phones (protocol in [`assets/field-tests/`](assets/field-tests/README.md)).
+- Still open before the demo: T2's eighth photo, T3 on a real clip, and T4, T6, T7 on real phones (protocol in [`assets/field-tests/`](assets/field-tests/README.md)).

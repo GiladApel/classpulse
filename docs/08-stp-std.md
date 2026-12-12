@@ -21,7 +21,7 @@ Everything in the [SRS](04-srs.md): the API's domain classes (`apps/api/src`), t
 | Accessibility | axe-core in Playwright | WCAG 2.2 A/AA on the main screens, no serious or critical violation (NFR-09) | Every push (CI) |
 | Budget | `npm run budget` | Gzipped JS a student's phone downloads first, ≤ 150 KB (NFR-10) | Every push (CI) |
 | Load | k6 + 80 SSE listeners | 80 check-ins in 30 s with live updates | Before the demo, on the production server |
-| Acceptance / field | Real phones and a classroom | QR at a distance, sign-in, location, blur, the demo script | Before the demo (field-test protocol) |
+| Acceptance / field | Real phones and a classroom | QR at a distance, sign-in, blur, the demo script | Before the demo (field-test protocol) |
 
 ### A.3 Unit tests per class
 The classes of the [EDD](07-edd/README.md), with their test cases. Type: **U** unit, **C** contract, **I** integration, **E2E** browser.
@@ -34,12 +34,8 @@ The classes of the [EDD](07-edd/README.md), with their test cases. Type: **U** u
 | `SessionActiveRule` | active → pass; ended → reject | U | ATT-01 |
 | `DuplicateStudentRule` | first check-in → pass; second → reject `ALREADY_CHECKED_IN` | U | ATT-05 |
 | `DeviceBindingRule` | same device and student → pass; same device, other student → reject `DEVICE_IN_USE` | U | ATT-05 |
-| `GeoMath` | known city pair within 0.5% error; identical points → 0 | U | ATT-06 |
-| `LenientGeofencePolicy` | inside → pass; outside → warn with distance; no location → warn | U | ATT-06 |
-| `StrictGeofencePolicy` | inside → pass; outside → reject; no location → reject | U | ATT-06 |
-| `GeofencePolicyFactory` | each mode returns the correct class | U | ATT-06 |
-| `AttendanceService` | chain order (a rule after a reject is not called); a warn sets `geoFlag`; duplicate returns the existing record; `manualApprove` sets method `manual`; `remove` keeps the row with status `removed`; `presentCount` excludes removed records | U | ATT-04..08 |
-| `SessionService` | `start` stores location and generates a secret; an empty title becomes "Lecture N" by the course's lesson count; `end` rejects further tokens and purges clear photos | U | ATT-01, AF-08 |
+| `AttendanceService` | chain order (a rule after a reject is not called); duplicate returns the existing record; `manualApprove` sets method `manual`; `remove` keeps the row with status `removed`; `presentCount` excludes removed records | U | ATT-04..08 |
+| `SessionService` | `start` generates a secret; an empty title becomes "Lecture N" by the course's lesson count; `end` rejects further tokens and purges clear photos | U | ATT-01, AF-08 |
 | `AttendanceExportService` + `XlsxExporter` / `CsvExporter` | golden file: Hebrew names and the column order are correct | U | ATT-09 |
 | `GoogleSheetsExporter` | writes rows to a test spreadsheet | I | ATT-09 |
 | `UserAdminService` | admins by configured email, case-insensitive, an empty entry admits nobody; search by name, email or student number; promote and demote others, never oneself; unknown user → `NOT_FOUND`; delete only an account with no activity, naming what the others left, never oneself or another admin | U | AD-01, AD-04 |
@@ -118,7 +114,7 @@ Implemented in `e2e/` (`npm run e2e`): scenarios 1, 2, 3, 4, 4c, 6, 7b, 8, 9, 10
 
 1. **Happy check-in:** the lecturer starts a session, a student opens the token URL, the student sees ✅, and the dashboard row appears within 1 s.
 2. **Expired token:** opening a token older than two QR windows shows the expiry message; a malformed token shows "invalid code" (this caught the raw `TOKEN_INVALID` code leaking to students).
-3. **Strict geofence:** a mocked location 300 m away is rejected; in lenient mode it is accepted and flagged.
+3. *(Removed with the location check, [ADR-015](adr/ADR-015-remove-location-check.md).)*
 4. **Visual Ping:** 3 student contexts check in; the lecturer uploads a fixture photo; the mock returns 2 boxes; 2 students tap inside the boxes and 1 taps an empty area; after expiry exactly 1 record is flagged as `empty_seat`.
 5. **Backchannel + poll** (implemented as a Puppeteer script during M5, real Gemini): 4 phones check in; 2 press "I'm lost" → dashboard shows 2 of 4; 3 posts (2 anonymous) and upvotes appear live; AI groups them into themes; AI drafts 3 questions from a slide image; the lecturer opens one; 4 phones vote; the projector shows live bars, then the revealed answer; a second poll replaces it. Every page is also reloaded mid-flow to check that initial loads (not just realtime events) show the data.
 6. **Export:** the downloaded xlsx contains all present students.
@@ -179,8 +175,7 @@ Each test case names the requirements it verifies, its precondition, the steps w
 | TC-004 | An old code shows a clear message | FR-ATT-03 | A token older than two windows | Open it on a phone → the "code expired, scan again" message | `e2e/attendance.spec.ts` › an expired token is rejected with a clear message |
 | TC-005 | One check-in per student, also under concurrency | FR-ATT-05 | A checked-in student | Check in again; fire two scans at once → the existing record, exactly one row | `apps/api/src/attendance/AttendanceService.test.ts` › is idempotent<br>`apps/api/src/integration/attendance.int.test.ts` › concurrent scans by the same student produce exactly one record |
 | TC-006 | One student per device | FR-ATT-05 | Student A checked in on device D | Student B checks in on D → `DEVICE_IN_USE` | `apps/api/src/attendance/rules.test.ts` › rejects another student on an already-used device |
-| TC-007 | Location: strict refuses, lenient flags | FR-ATT-06 | Lessons in each mode; a phone 300 m away | Check in → strict: refused with the distance; lenient: present and flagged | `e2e/attendance.spec.ts` › strict geofence rejects 300 m away |
-| TC-008 | Start and end a lesson; a forgotten one ends by itself | FR-ATT-01 | A lecturer's course | Start → active with location and secret; end → no QR, check-ins refused | `apps/api/src/attendance/SessionService.test.ts` › start creates an active session with location and a fresh secret<br>`apps/api/src/app.test.ts` › ended sessions stop issuing QR and reject check-ins<br>`apps/api/src/attendance/SessionService.test.ts` › a lesson left open is ended MAX_LESSON_HOURS after its start<br>`apps/api/src/integration/enrollment.int.test.ts` › a lesson left open for more than MAX_LESSON_HOURS is ended |
+| TC-008 | Start and end a lesson; a forgotten one ends by itself | FR-ATT-01 | A lecturer's course | Start → active with a fresh secret; end → no QR, check-ins refused | `apps/api/src/attendance/SessionService.test.ts` › start creates an active session with a fresh secret<br>`apps/api/src/app.test.ts` › ended sessions stop issuing QR and reject check-ins<br>`apps/api/src/attendance/SessionService.test.ts` › a lesson left open is ended MAX_LESSON_HOURS after its start<br>`apps/api/src/integration/enrollment.int.test.ts` › a lesson left open for more than MAX_LESSON_HOURS is ended |
 | TC-009 | Manual approval and removal | FR-ATT-08 | A lesson; a roster student signed in by email (generated key) | Approve a student by hand, picked by name from the roster; remove a record → method `manual`; the removed row is kept with its reason | `apps/api/src/attendance/AttendanceService.test.ts` › creates a manual record without a device<br>`apps/api/src/attendance/AttendanceService.test.ts` › remove keeps the row for audit<br>`e2e/enrollment.spec.ts` › roster by email |
 | TC-010 | Export to Excel and CSV | FR-ATT-09 | Two check-ins, one known only by email | Export → Hebrew headers, sorted by arrival, email column, no generated key; the xlsx has every present student | `apps/api/src/infra/export/exporters.test.ts` › writes BOM, Hebrew headers<br>`e2e/attendance.spec.ts` › then 6 · export |
 | TC-011 | Signing in needs no ID | FR-ATT-04, FR-EN-03 | A roster row with the student's email | Sign in with Google → linked, key given, course on the home screen, nothing typed | `apps/api/src/attendance/StudentLinker.test.ts` › gives a new user a generated key and links every roster row<br>`e2e/enrollment.spec.ts` › roster by email |

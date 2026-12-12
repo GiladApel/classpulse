@@ -158,7 +158,7 @@ gantt
 
 | ID | Risk | Mitigation | Status |
 |----|------|-----------|--------|
-| R-1 | Indoor GPS is inaccurate | The location check is lenient by default (flag only); the radius is configurable | Mitigated |
+| R-1 | Indoor GPS is inaccurate | The location check was removed ([ADR-015](adr/ADR-015-remove-location-check.md)); the rotating QR and the class checks cover a check-in from outside | Closed |
 | R-2 | The AI service is down or out of quota during the demo | Mock provider; pre-processed summary; the SDK retries 429/5xx | Mitigated |
 | R-3 | The LLM miscounts people in the photo | The count is advisory; the checks and the lecturer decide | Mitigated |
 | R-4 | Slow classroom network | Small app; the QR window accepts up to 20 s of delay; manual approval as a fallback | Mitigated |

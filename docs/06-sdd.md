@@ -96,7 +96,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 | Removing the selected box / a count the lecturer fixed | הסרת הריבוע / סומן ידנית |
 | The model service was overloaded / running the detection again on the same photo | שירות ה-AI עמוס כרגע / ניסיון חוזר |
 | A student whose check-in a check flagged | הנוכחות שלך סומנה לבדיקה · גשו למרצה בסוף השיעור כדי לאמת את הנוכחות. |
-| Start a lesson with a title and a location rule | התחלה עם הגדרות… |
+| Starting a lesson: the dialog after any start button, with the suggested name / confirming it | שם השיעור (filled with הרצאה N) / אישור |
 | Questions held until after class | שאלות מושהות |
 | Publish homework (opens the form) | שיעורי בית חדשים |
 | Questions between lessons (course tab) | פורום הקורס |
@@ -119,7 +119,7 @@ Pages for students (phone layout), lecturers (wide layout) and the projector (fu
 One controller per area (Session, Attendance, Course, Challenge, Engagement, Poll, Content, LectureContent, Homework, Admin). Resolves the PocketBase token to a user, guards roles per route, validates bodies, and maps domain errors to HTTP status codes. Holds no business rules.
 
 ### 2.3 Attendance (`attendance/`)
-Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`, then a `GeofencePolicy`), manual approval, and the attendance export (`AttendanceExportService`).
+Lesson lifecycle (`SessionService`), rotating HMAC tokens (`QrTokenService`), the check-in rule chain (`DuplicateStudentRule → TokenRule → SessionActiveRule → DeviceBindingRule`), manual approval, and the attendance export (`AttendanceExportService`).
 
 ### 2.4 Courses and identity (`attendance/` + `admin/`)
 Courses, rosters and the weekly timetable (`CourseService`, `RosterParser`); linking a signed-in student to roster rows by email (`StudentLinker`); who may take part in a live lesson (`LessonAccess`); admins appoint lecturers and delete unused accounts (`UserAdminService`).
@@ -211,7 +211,7 @@ flowchart LR
 ```
 
 - One public hostname, so the browser sees one origin (no CORS); the web build uses `VITE_PB_URL=/pb`.
-- Nothing listens on a public port; HTTPS (needed for the camera and location) ends at Cloudflare.
+- Nothing listens on a public port; HTTPS (needed for the camera) ends at Cloudflare.
 - The PocketBase admin UI is refused through Cloudflare and used only through an SSH tunnel.
 - `deploy/deploy.sh` builds locally, ships the build and the migrations, and runs `docker compose up`; secrets live only in the server's `.env`.
 - The API is single-instance by design (in-memory job queue and locks).

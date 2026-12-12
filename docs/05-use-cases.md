@@ -79,17 +79,15 @@ flowchart LR
 - **Main flow:**
   1. The student scans the QR with the phone camera; the browser opens `/c/:token`.
   2. The system finds the student's session and device id.
-  3. The system asks for the location and records the check-in through the rule chain (duplicate → token → lesson active → device → location).
+  3. The system records the check-in through the rule chain (duplicate → token → lesson active → device).
   4. The student sees "✓ attendance recorded · 10:02" at the top of the lesson's "lesson" tab; the lecturer's list updates live.
 - **Alternative flows:**
   - 2a. **First visit:** the student signs in with Google; the system links them to every roster with that email (no ID to type) and continues at step 3.
   - 3a. **Token expired:** "the code expired, scan again".
   - 3b. **Already checked in:** the existing record is shown.
   - 3c. **Device used by another student in this lesson:** refused; the student asks for manual approval (UC-12).
-  - 3d. **Beyond the radius:** lenient — accepted and flagged; strict — refused with the distance.
-  - 3e. **Location denied:** treated as beyond the radius (3d).
 - **Postconditions:** exactly one attendance record exists for (lesson, student).
-- **Covers:** FR-ATT-02, FR-ATT-03, FR-ATT-04, FR-ATT-05, FR-ATT-06, FR-EN-03, FR-EN-04, FR-TT-04
+- **Covers:** FR-ATT-02, FR-ATT-03, FR-ATT-04, FR-ATT-05, FR-EN-03, FR-EN-04, FR-TT-04
 
 #### UC-02: Answer a challenge
 - **Actor:** Student, checked in. **Secondary:** Timer.
@@ -212,11 +210,12 @@ flowchart LR
 - **Actor:** Lecturer.
 - **Preconditions:** the lecturer has a course.
 - **Main flow:**
-  1. The lecturer taps "start the lesson now" on the home screen, or "start a lesson" on a course ("start with settings…" in the course's menu picks a title, a location mode and a radius).
-  2. The system creates the lesson with the lecturer's location and a fresh secret.
-  3. The lecturer opens the projector view; the QR changes every 10 s.
-  4. The lecturer ends the lesson.
-- **Alternative flows:** 2a. Location unavailable: the location check is off for this lesson, with a warning.
+  1. The lecturer taps "start the lesson now" on the home screen, or "start a lesson" on a course.
+  2. The system suggests the next name ("הרצאה N"); the lecturer keeps or changes it and confirms.
+  3. The system creates the lesson with a fresh secret.
+  4. The lecturer opens the projector view; the QR changes every 10 s.
+  5. The lecturer ends the lesson.
+- **Alternative flows:** 2a. The lecturer cancels: no lesson is created.
 - **Postconditions:** after the end, clear photos are deleted, new check-ins are refused, and the comment form opens (UC-07).
 - **Covers:** FR-ATT-01, FR-ATT-02, FR-AF-08, FR-TT-03
 
@@ -390,20 +389,15 @@ flowchart LR
 flowchart TD
   start((●)) --> scan[Scan the QR on the projector]
   scan --> signed{Signed in?}
-  signed -- no --> google[Sign in with Google] --> link[Link to rosters by email] --> loc
-  signed -- yes --> loc[Read location]
-  loc --> dup{Already checked in?}
+  signed -- no --> google[Sign in with Google] --> link[Link to rosters by email] --> dup
+  signed -- yes --> dup{Already checked in?}
   dup -- yes --> show[Show the existing record] --> done
   dup -- no --> tok{Token fresh and for this lesson?}
   tok -- no --> expired[Code expired, scan again] --> stop((◉))
   tok -- yes --> dev{Device used by another student?}
   dev -- yes --> refuse[Refused: ask the lecturer] --> stop
-  dev -- no --> geo{Within the radius?}
-  geo -- yes --> rec[Record check-in]
-  geo -- "no, lenient" --> flag[Record and flag]
-  geo -- "no, strict" --> far[Refused with the distance] --> stop
+  dev -- no --> rec[Record check-in]
   rec --> done[Open the lesson tab] --> stop
-  flag --> done
 ```
 
 ### Challenge (UC-13, UC-02)
