@@ -268,7 +268,7 @@ flowchart LR
 - **Actor:** Lecturer. **Secondary:** LLM Provider.
 - **Preconditions:** the lesson exists.
 - **Main flow:**
-  1. The lecturer uploads a recording and sets its offset from the lesson start.
+  1. The lecturer uploads a recording or a transcript.
   2. The job is queued; the status is shown.
   3. The LLM writes the summary, then the lecturer report from the same source and the class signals.
   4. The lecturer reviews the timeline with the "I'm lost" spikes and publishes the summary.

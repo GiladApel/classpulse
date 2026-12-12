@@ -333,7 +333,7 @@ The contract for anyone calling the ClassPulse API.
 | POST | `/polls/:id/open` | L | Open a draft | `{durationSec?}` |
 | POST | `/polls/:id/close` | L | Close and reveal | — |
 | POST | `/polls/:id/votes` | any | Vote | `{optionIndex}` |
-| POST | `/sessions/:id/recordings` | L | Start a recording or transcript upload | `{filename, mimeType, sizeBytes, offsetSec}` |
+| POST | `/sessions/:id/recordings` | L | Start a recording or transcript upload | `{filename, mimeType, sizeBytes, offsetSec?}` (the web app sends no offset: 0) |
 | PUT | `/recordings/:id/data` | L | Upload a 50 MB chunk | raw bytes, `?offset=` |
 | POST | `/recordings/:id/complete` | L | Queue processing | — |
 | GET | `/recordings/:id/timeline` | L | Summary timeline with "I'm lost" spikes | — |

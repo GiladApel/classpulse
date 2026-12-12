@@ -118,7 +118,7 @@ FR-ATT-06 (a location check: flag or refuse a check-in far from the lecturer) wa
 | FR-VS-01 | accept a recording (video/audio up to 2 GB, in 50 MB chunks) or a transcript (vtt/srt/txt) for a lesson | S |
 | FR-VS-02 | process it in the background and show its status: queued → processing → done / failed | S |
 | FR-VS-03 | produce a TL;DR, timestamped chapters, key concepts and 5 review questions | S |
-| FR-VS-04 | overlay "I'm lost" spikes on the timeline, aligned by the recording's offset from the lesson start | S |
+| FR-VS-04 | overlay "I'm lost" spikes on the timeline, taking the recording to start when the lesson starts | S |
 | FR-VS-05 | let the lecturer publish the summary to students | S |
 | FR-VS-06 | write a short **report for the lecturer** from the same source and the class signals: clarity, pace and engagement scores (1–5), 3–5 tips each tied to a moment, promises not kept, language slips and, for a recording, sound quality; never shown to students | S |
 | FR-VS-07 | show the three scores across the course's lessons as a trend, and rebuild a failed report | C |
