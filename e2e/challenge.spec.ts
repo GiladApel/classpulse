@@ -11,7 +11,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => klass?.cleanup());
 
 async function tap(student: Page, fx: number, fy: number) {
-  const img = student.getByAltText('תמונת הכיתה (מטושטשת)');
+  const img = student.getByAltText('תמונת הכיתה', { exact: true });
   await expect(img).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   const box = (await img.boundingBox())!;

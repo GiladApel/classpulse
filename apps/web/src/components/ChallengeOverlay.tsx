@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { CircleCheck, EyeOff, Timer } from '../lib/icons';
+import { CircleCheck, Timer } from '../lib/icons';
 import { pb } from '../lib/pb';
 import { errorMessage } from '../lib/useAction';
 import { isAfterClass, isRunning, until, useCountdown, useLatestChallenge, useProtectedFileUrl } from '../lib/useChallenge';
@@ -44,12 +44,6 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
 
   const done = state.kind === 'done';
   const picker = <SeatPicker imageUrl={imageUrl} state={state} onPick={tap} />;
-  const blurNote = (
-    <p className="flex items-center justify-center gap-1.5 text-xs">
-      <EyeOff aria-hidden className="size-3.5" />
-      התמונה מטושטשת בכוונה: אף אחד לא מזוהה בה.
-    </p>
-  );
 
   if (isAfterClass(challenge)) {
     return (
@@ -61,7 +55,6 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
         <Instruction done={done}>מספר הנוכחים לא התאים לתמונת הכיתה. הקישו על המקום שבו ישבתם.</Instruction>
         {picker}
         <ErrorText>{state.kind === 'error' && state.message}</ErrorText>
-        <div className="text-zinc-700">{blurNote}</div>
         <p className="text-xs text-zinc-700">מי שלא יענה יסומן לבדיקה של המרצה.</p>
       </section>
     );
@@ -88,7 +81,6 @@ export default function ChallengeOverlay({ sessionId }: { sessionId: string }) {
           {state.message}
         </p>
       )}
-      <div className="mt-auto pt-4 text-zinc-400">{blurNote}</div>
     </div>
   );
 }
@@ -105,7 +97,7 @@ function Instruction({ done, children }: { done: boolean; children: React.ReactN
 }
 
 /**
- * The blurred photo to point at your seat. Tap it, or focus it and move the marker with the arrow keys, then press Enter.
+ * The class photo to point at your seat. Tap it, or focus it and move the marker with the arrow keys, then press Enter.
  */
 function SeatPicker({ imageUrl, state, onPick }: { imageUrl: string; state: TapState; onPick: (p: Point) => void }) {
   const [cursor, setCursor] = useState<Point>({ x: 0.5, y: 0.5 });
@@ -140,7 +132,7 @@ function SeatPicker({ imageUrl, state, onPick }: { imageUrl: string; state: TapS
       className="relative mx-auto w-full max-w-xl rounded-xl"
     >
       {imageUrl ? (
-        <img src={imageUrl} alt="תמונת הכיתה (מטושטשת)" onClick={click} className="block w-full cursor-crosshair rounded-xl select-none" draggable={false} />
+        <img src={imageUrl} alt="תמונת הכיתה" onClick={click} className="block w-full cursor-crosshair rounded-xl select-none" draggable={false} />
       ) : (
         <div className="aspect-video animate-pulse rounded-xl bg-zinc-300/40" />
       )}
