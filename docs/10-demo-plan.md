@@ -54,7 +54,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | The server is down | Play the backup video [`assets/demo/classpulse-demo.mp4`](assets/demo/classpulse-demo.mp4) (1:51, 1080p, narrated in English with subtitles, played at 1.5x, in the repository, plays offline): the full timeline recorded by `e2e/demo/demo-recording.spec.ts` on the mock AI, the lecturer and two phones side by side; `e2e/demo/voice.mjs` speaks each line of `e2e/demo/narration.json` with a neural voice (edge-tts), the spec plays each action while its line is heard, and `e2e/demo/compose.mjs` joins the windows, the voice, the subtitles and the measured numbers |
 
 ## 5. Rehearsal: a local run with synthetic students
-`npm run demo:run` ([`e2e/demo/demo-run.spec.ts`](../e2e/demo/demo-run.spec.ts)) plays the timeline on the local copy with 1 lecturer and 8 synthetic students, through the same API the phones use, on the mock AI. Every number is counted back from the system ([`assets/demo-run.json`](assets/demo-run.json), 2026-12-09):
+`npm run demo:run` ([`e2e/demo/demo-run.spec.ts`](../e2e/demo/demo-run.spec.ts)) plays the timeline on the local copy with 1 lecturer and 8 synthetic students, through the same API the phones use, on the mock AI. Every number is counted back from the system ([`assets/demo-run.json`](assets/demo-run.json), 2026-12-12):
 
 | Part | Result |
 |------|--------|
@@ -65,7 +65,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 | End of lesson | 5 anonymous comments: 3 clear, 1 too fast, 1 unclear |
 | Export | 8 rows, one per student |
 
-The run takes 8 seconds and is repeated before the demo; the screens it drives are the ones in the [screenshots](assets/screens/after-m17/).
+The run takes 8 seconds and is repeated before the demo; the screens it drives are the ones in the [screenshots](assets/screens/current/).
 
 ## 6. After the demo
 Results, timings and the class's reactions go into the [conclusion](11-conclusion.md) §3.

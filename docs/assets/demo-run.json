@@ -1,10 +1,9 @@
 {
-  "ranAt": "2026-12-09",
+  "ranAt": "2026-12-12",
   "setup": "1 lecturer and 8 synthetic students on the local copy, mock AI, through the API the phones use",
   "attendance": {
     "checkedIn": 8,
-    "present": 8,
-    "flaggedByLocation": 1
+    "present": 8
   },
   "lost": {
     "lost": 3,
