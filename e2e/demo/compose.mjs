@@ -12,6 +12,9 @@ const { windows, cues } = JSON.parse(readFileSync(join(dir, 'timeline.json'), 'u
 const voice = JSON.parse(readFileSync(join(dir, 'voice.json'), 'utf8'));
 const run = JSON.parse(readFileSync(new URL('../../docs/assets/demo-run.json', import.meta.url), 'utf8'));
 const out = join(dir, 'classpulse-demo.mp4');
+// Recorded at a pace that is easy to follow live, then played 1.5x faster (the voice keeps its pitch).
+const SPEED = 1.5;
+const raw = join(dir, 'classpulse-demo-1x.mp4');
 const thumb = join(dir, 'classpulse-demo.png');
 
 const W = 1920, H = 1080, TOP = 130, BG = '0x09090b', GAP = 0.35, LEAD = 0.6;
@@ -107,10 +110,16 @@ execFileSync(
   'ffmpeg',
   ['-y', '-v', 'error', ...clips.flatMap((c) => ['-i', c.video]), ...lines.flatMap((l) => ['-i', l.file]), '-/filter_complex', script,
     '-map', '[out]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '160k', '-t', fixed(total), '-movflags', '+faststart', out],
+    '-c:a', 'aac', '-b:a', '160k', '-t', fixed(total), '-movflags', '+faststart', raw],
   { stdio: 'inherit' },
 );
 // The thumbnail: the class check, when the flagged record is on the lecturer's screen.
 const flagged = cues.find((c) => c.step === 'antifraud' && c.line === 4) ?? cues.at(-1);
-execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', fixed(seconds(flagged.at) + 6), '-i', out, '-frames:v', '1', thumb]);
-console.log(`${out} (${fixed(total)} s), ${thumb}`);
+execFileSync(
+  'ffmpeg',
+  ['-y', '-v', 'error', '-i', raw, '-filter_complex', `[0:v]setpts=PTS/${SPEED},fps=30[v];[0:a]atempo=${SPEED}[a]`, '-map', '[v]', '-map', '[a]',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out],
+  { stdio: 'inherit' },
+);
+execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', fixed(seconds(flagged.at) + 6), '-i', raw, '-frames:v', '1', thumb]);
+console.log(`${out} (${fixed(total / SPEED)} s at ${SPEED}x), ${thumb}`);
