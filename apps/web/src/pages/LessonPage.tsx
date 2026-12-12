@@ -31,7 +31,6 @@ export interface MyRecord extends RecordModel {
   method: 'qr' | 'manual';
   status: 'present' | 'flagged' | 'removed';
   checked_in_at: string;
-  geo_flag: boolean;
 }
 
 /**

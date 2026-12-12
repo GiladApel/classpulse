@@ -55,8 +55,6 @@ export interface RecordDto {
   studentName: string;
   checkedInAt: string;
   method: 'qr' | 'manual';
-  distanceM: number | null;
-  geoFlag: boolean;
   status: 'present' | 'flagged' | 'removed';
   note: string;
 }

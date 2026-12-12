@@ -55,7 +55,7 @@ export default function CourseHubPage() {
           <Tabs tabs={tabs} value={tab} onChange={setTab} label="חלקי הקורס" />
           <TabPanel id={tab} className="flex flex-col gap-4">
             <Suspense fallback={<Skeleton className="py-4" />}>
-            {tab === 'lessons' && <CourseLessons courseId={id} lecturer={lecturer} />}
+            {tab === 'lessons' && <CourseLessons course={course} lecturer={lecturer} />}
             {tab === 'lessons' && lecturer && <CoachingTrend courseId={id} />}
             {tab === 'forum' && (lecturer ? <FeedBoard scope={{ courseId: id }} /> : <Feed scope={{ courseId: id }} canPost />)}
             {tab === 'homework' && (lecturer ? <AssignmentManager courseId={id} /> : <StudentAssignments courseId={id} />)}

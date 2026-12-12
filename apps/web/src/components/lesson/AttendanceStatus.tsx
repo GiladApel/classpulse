@@ -1,5 +1,5 @@
 import { formatTime } from '../../lib/device';
-import { CircleCheck, MapPin, ScanLine, TriangleAlert } from '../../lib/icons';
+import { CircleCheck, ScanLine, TriangleAlert } from '../../lib/icons';
 import type { MyRecord } from '../../pages/LessonPage';
 
 /**
@@ -28,12 +28,6 @@ export default function AttendanceStatus({ live, record }: { live: boolean; reco
           <b>הנוכחות נרשמה</b>
           <span className="tabular-nums">· {formatTime(record.checked_in_at)}</span>
         </p>
-        {record.geo_flag && (
-          <p className="flex items-center gap-1.5 text-sm text-warn">
-            <MapPin aria-hidden className="size-4 shrink-0" />
-            לא הצלחנו לאמת שאתם בכיתה לפי המיקום. המרצה יראה סימון ליד השם.
-          </p>
-        )}
       </div>
     );
   }

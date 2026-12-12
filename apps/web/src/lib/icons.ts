@@ -30,7 +30,6 @@ export { default as Loader2 } from 'lucide-react/icons/loader-circle';
 export { default as Lock } from 'lucide-react/icons/lock';
 export { default as LockOpen } from 'lucide-react/icons/lock-open';
 export { default as LogOut } from 'lucide-react/icons/log-out';
-export { default as MapPin } from 'lucide-react/icons/map-pin';
 export { default as Maximize } from 'lucide-react/icons/maximize';
 export { default as MessagesSquare } from 'lucide-react/icons/messages-square';
 export { default as MonitorPlay } from 'lucide-react/icons/monitor-play';

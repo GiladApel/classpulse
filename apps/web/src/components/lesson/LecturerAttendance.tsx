@@ -2,7 +2,7 @@ import type { RecordModel } from 'pocketbase';
 import { type FormEvent, useState } from 'react';
 import { api, type RecordDto, shownStudentId } from '../../lib/api';
 import { formatTime } from '../../lib/device';
-import { CircleCheck, EllipsisVertical, MapPin, ScanLine, TriangleAlert, UserCheck, UserPlus, X } from '../../lib/icons';
+import { CircleCheck, EllipsisVertical, ScanLine, TriangleAlert, UserCheck, UserPlus, X } from '../../lib/icons';
 import { pb } from '../../lib/pb';
 import { useAction } from '../../lib/useAction';
 import { useAttendance } from '../../lib/useAttendance';
@@ -52,7 +52,7 @@ export default function LecturerAttendance({ sessionId, courseId, active }: { se
     { header: 'מס׳ סטודנט', cell: (r) => <span dir="ltr" className="tabular-nums">{shownStudentId(r.studentNumber)}</span>, wide: true },
     {
       header: 'שעה',
-      // QR is the norm; only a hand-added record says how it got in. A far-away check-in shows its distance under status.
+      // QR is the norm; only a hand-added record says how it got in.
       cell: (r) => (
         <span className="flex flex-col">
           <span className="tabular-nums">{formatTime(r.checkedInAt)}</span>
@@ -139,12 +139,6 @@ function Status({ r }: { r: RecordDto }) {
         <Badge tone="ok" icon={CircleCheck}>
           נוכח
         </Badge>
-      )}
-      {r.geoFlag && (
-        <span className="flex items-center gap-1 text-xs text-warn">
-          <MapPin aria-hidden className="size-3.5" />
-          {r.distanceM === null ? 'מיקום לא ידוע' : `${r.distanceM} מ׳ מהכיתה`}
-        </span>
       )}
       {r.status === 'flagged' && r.note && <span className="text-xs text-zinc-600">{r.note}</span>}
     </div>

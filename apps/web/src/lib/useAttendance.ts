@@ -10,8 +10,6 @@ const toDto = (r: RecordModel): RecordDto => ({
   studentName: r.student_name,
   checkedInAt: r.checked_in_at,
   method: r.method,
-  distanceM: r.distance_m < 0 ? null : r.distance_m,
-  geoFlag: r.geo_flag,
   status: r.status,
   note: r.note,
 });

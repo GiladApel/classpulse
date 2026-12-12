@@ -1,8 +1,6 @@
 import { api, type SessionDto } from './api';
-import { getLocation } from './device';
 
-/** One tap: a lesson with the usual defaults (lenient location check, 50 m, "הרצאה N"). */
-export async function startLesson(courseId: string): Promise<SessionDto> {
-  const location = await getLocation(8000);
-  return api.post<SessionDto>('/sessions', { courseId, geofenceMode: 'lenient', geofenceRadiusM: 50, location });
+/** An empty title is numbered by the server ("הרצאה N"). */
+export function startLesson(courseId: string, title = ''): Promise<SessionDto> {
+  return api.post<SessionDto>('/sessions', { courseId, title });
 }

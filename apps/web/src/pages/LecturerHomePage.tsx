@@ -2,26 +2,24 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import AppShell from '../components/AppShell';
 import LiveLessonLink from '../components/LiveLessonLink';
+import StartLessonDialog, { type LessonCourse } from '../components/StartLessonDialog';
 import Timetable from '../components/Timetable';
 import { Button, Card, Dialog, EmptyState, ErrorText, Field, inputClass, LiveDot, Menu, PageHeader, Section, Skeleton } from '../components/ui';
-import { api, type SessionDto } from '../lib/api';
-import { getLocation } from '../lib/device';
+import { api } from '../lib/api';
 import { EllipsisVertical, Plus } from '../lib/icons';
-import { startLesson } from '../lib/lessons';
 import { useUser } from '../lib/pb';
-import { type CourseRecord, DAYS, nextSlot, slotNow, useMyCourses } from '../lib/timetable';
+import { DAYS, nextSlot, slotNow, useMyCourses } from '../lib/timetable';
 import { useAction } from '../lib/useAction';
 
 /**
- * Lecturer: one tap to start the lesson the timetable says is now; the week (when there is one); the courses, each with
- * "start a lesson" and, under its menu, a lesson with custom settings.
+ * Lecturer: the lesson the timetable says is now; the week (when there is one); the courses, each with "start a lesson".
+ * Every start opens `StartLessonDialog` (the next lesson's name, to keep or change).
  */
 export default function LecturerHomePage() {
   const user = useUser()!;
   const navigate = useNavigate();
   const { courses, courseById, slots, live, loaded, reload } = useMyCourses(user);
-  const lesson = useAction();
-  const [settingsFor, setSettingsFor] = useState<CourseRecord>();
+  const [startingFor, setStartingFor] = useState<LessonCourse>();
   const [addingCourse, setAddingCourse] = useState(false);
 
   const now = new Date();
@@ -29,8 +27,6 @@ export default function LecturerHomePage() {
   const upcoming = current ? undefined : nextSlot(slots, now);
   const running = live[0];
   const liveIn = new Map(live.map((s) => [s.course, s]));
-
-  const open = (fn: () => Promise<SessionDto>) => lesson.run(fn).then((s) => s && navigate(`/lesson/${s.id}`));
 
   return (
     <AppShell wide>
@@ -49,7 +45,7 @@ export default function LecturerHomePage() {
               {courseById.get(current.course)?.name}
             </span>
           </span>
-          <Button size="lg" loading={lesson.busy} onClick={() => open(() => startLesson(current.course))}>
+          <Button size="lg" onClick={() => setStartingFor(courseById.get(current.course))}>
             התחלת השיעור עכשיו
           </Button>
         </Card>
@@ -60,7 +56,6 @@ export default function LecturerHomePage() {
           </p>
         )
       )}
-      <ErrorText>{lesson.error}</ErrorText>
 
       <Section
         title="הקורסים שלי"
@@ -90,12 +85,11 @@ export default function LecturerHomePage() {
                         שיעור פעיל
                       </span>
                     ) : (
-                      <Button variant="secondary" disabled={lesson.busy} onClick={() => open(() => startLesson(c.id))}>
+                      <Button variant="secondary" onClick={() => setStartingFor(c)}>
                         התחלת שיעור
                       </Button>
                     )}
                     <Menu icon={EllipsisVertical} iconLabel={`עוד עבור ${c.code}`} variant="ghost" items={[
-                        { label: 'התחלה עם הגדרות…', onSelect: () => setSettingsFor(c) },
                         { label: 'ניהול הקורס', onSelect: () => navigate(`/course/${c.id}?tab=manage`) },
                       ]} />
                   </span>
@@ -112,7 +106,7 @@ export default function LecturerHomePage() {
         </Section>
       )}
 
-      <StartDialog course={settingsFor} onClose={() => setSettingsFor(undefined)} onStart={(body) => open(() => api.post<SessionDto>('/sessions', body))} busy={lesson.busy} error={lesson.error} />
+      <StartLessonDialog course={startingFor} onClose={() => setStartingFor(undefined)} />
       <NewCourseDialog
         open={addingCourse}
         onClose={() => setAddingCourse(false)}
@@ -122,50 +116,6 @@ export default function LecturerHomePage() {
         }}
       />
     </AppShell>
-  );
-}
-
-/** A lesson with its own title and location rule (the one-tap start uses the lenient rule, 50 m, here). */
-function StartDialog(p: { course?: CourseRecord; onClose: () => void; onStart: (body: object) => Promise<unknown>; busy: boolean; error: string }) {
-  const { course, onClose, onStart, busy, error } = p;
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const location = f.get('useLocation') ? await getLocation(8000) : undefined;
-    await onStart({ courseId: course!.id, title: f.get('title'), location, geofenceMode: f.get('geofenceMode'), geofenceRadiusM: Number(f.get('radius')) });
-  };
-  return (
-    <Dialog open={!!course} onClose={onClose} title={`שיעור חדש ב-${course?.code ?? ''}`}>
-      <form onSubmit={submit} className="grid gap-3">
-        <Field label="כותרת">
-          <input name="title" maxLength={120} placeholder="ריק = הרצאה N" className={inputClass} />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="בדיקת מיקום">
-            <select name="geofenceMode" defaultValue="lenient" className={inputClass}>
-              <option value="lenient">מקלה: מסמנת חריגה</option>
-              <option value="strict">מחמירה: חוסמת</option>
-            </select>
-          </Field>
-          <Field label="רדיוס (מטרים)">
-            <input name="radius" type="number" min={10} max={2000} defaultValue={50} className={inputClass} />
-          </Field>
-        </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-700">
-          <input name="useLocation" type="checkbox" defaultChecked className="size-5 accent-zinc-950" />
-          להשתמש במיקום הנוכחי שלי כמרכז הכיתה
-        </label>
-        <ErrorText>{error}</ErrorText>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            ביטול
-          </Button>
-          <Button type="submit" loading={busy}>
-            התחלת שיעור
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
 

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import ResultScreen from '../components/ResultScreen';
 import { api, ApiError, type RecordDto } from '../lib/api';
-import { getDeviceId, getLocation } from '../lib/device';
+import { getDeviceId } from '../lib/device';
 
 type State =
-  | { kind: 'locating' | 'sending' }
+  | { kind: 'sending' }
   | { kind: 'done'; record: RecordDto }
   | { kind: 'error'; message: string }
   | { kind: 'onboarding' };
@@ -17,17 +17,15 @@ interface CheckInResponse {
 /** Zero taps: opening the scanned URL checks in immediately, then opens the lesson. */
 export default function CheckInPage() {
   const { token = '' } = useParams();
-  const [state, setState] = useState<State>({ kind: 'locating' });
+  const [state, setState] = useState<State>({ kind: 'sending' });
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     (async () => {
-      const location = await getLocation();
-      setState({ kind: 'sending' });
       try {
-        const res = await api.post<CheckInResponse>('/checkins', { token, deviceId: getDeviceId(), location });
+        const res = await api.post<CheckInResponse>('/checkins', { token, deviceId: getDeviceId() });
         setState({ kind: 'done', record: res.record });
       } catch (e) {
         if (e instanceof ApiError && e.code === 'ONBOARDING_REQUIRED') return setState({ kind: 'onboarding' });
@@ -45,6 +43,6 @@ export default function CheckInPage() {
       {state.message}
     </ResultScreen>
   ) : (
-    <ResultScreen state="busy">{state.kind === 'locating' ? 'מאתר מיקום…' : 'רושם נוכחות…'}</ResultScreen>
+    <ResultScreen state="busy">רושם נוכחות…</ResultScreen>
   );
 }
