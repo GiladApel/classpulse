@@ -17,7 +17,7 @@ An in-person lecture runs on scattered tools: a paper sheet or a form for attend
 | # | Feature | Think of it as |
 |---|---------|----------------|
 | F1 | **Attendance:** a QR on the projector that changes every 10 s; one scan checks in; the lecturer's list fills live; export to Excel, CSV or Google Sheets | A concert ticket scanned at the gate |
-| F2 | **Anti-fraud:** the AI counts people in a class photo (the server counts faces when the AI is unavailable) and the lecturer can fix its boxes; when check-ins don't match, students tap their seat on a blurred copy of the photo, also after class; the lecturer decides | A spot check: "point at your seat" |
+| F2 | **Anti-fraud:** the AI counts people in a class photo (the server counts faces when the AI is unavailable) and the lecturer can fix its boxes; when check-ins don't match, students tap their seat on the photo, also after class (photos are deleted a day after the lesson); the lecturer decides | A spot check: "point at your seat" |
 | F3 | **Live channel:** "I'm lost" (how many, never who), anonymous questions with upvotes, a course forum | A raised hand that does not interrupt |
 | F4 | **Polls:** from a photo of a slide (AI drafts 3) or written by hand; closes by itself after 2 minutes | A quiz-show buzzer round with a clock |
 | F5 | **Lecture summary and lecturer report:** a summary for students from the recording; a short report for the lecturer with scores and tips at their moments, and a trend | A coach watching the game tape with you |
@@ -57,7 +57,7 @@ npm run seed -w apps/api -- lecturer@example.com 'Passw0rd!' "Dr. Lecturer" I2SE
 1. The lecturer taps **"start the lesson now"** on the home screen (during a meeting from the timetable) and opens the projector view.
 2. Students scan the QR with the phone camera. A first-time student signs in with Google and is linked to the course by email; after that a check-in is one scan.
 3. The lecturer's attendance tab fills live. A student who checked in from 300 m away is flagged.
-4. The lecturer takes a class photo: "~28 in the photo · 33 checked in". A Visual Ping sends the blurred photo to the checked-in phones; each student taps their seat. A tap on an empty seat is flagged; the lecturer removes it.
+4. The lecturer takes a class photo: "~28 in the photo · 33 checked in". A Visual Ping sends the photo to the checked-in phones; each student taps their seat. A tap on an empty seat is flagged; the lecturer removes it.
 5. The lecturer exports the list to Excel: name, email, time, method, flags.
 
 ## Configuration

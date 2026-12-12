@@ -137,7 +137,7 @@ Recording upload and processing into a summary and a lecturer report (`Recording
 The only place that talks to a model. `LLMProvider` (Strategy) with `GeminiProvider` and `MockProvider`, chosen by `LLMProviderFactory`. When the model cannot count a class photo, `FallbackPeopleCounter` hands it to `FaceCounter`, a face detector that runs on the server ([ADR-014](adr/ADR-014-face-count-fallback.md)). One class per task owns its prompt, JSON schema and output validation: `PeopleDetector`, `McqGenerator`, `FeedClusterer`, `LectureSummarizer`, `LectureCoach`, `HomeworkGuideGenerator`, `HomeworkReviewer`, `PracticeQuestionGenerator`.
 
 ### 2.9 Infrastructure (`infra/`)
-Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadsheet exporters (xlsx, CSV, Google Sheets), image blur (`ImageProcessor`, sharp), chunked uploads (`UploadStore`), the background job queue (`BackgroundQueue`), per-key locks (`KeyedLock`) and time (`Clock`).
+Repositories (`Pb*Repository` for production, `InMemory*` for tests), spreadsheet exporters (xlsx, CSV, Google Sheets), photo normalising (`ImageProcessor`, sharp), chunked uploads (`UploadStore`), the background job queue (`BackgroundQueue`), per-key locks (`KeyedLock`) and time (`Clock`).
 
 ### 2.10 PocketBase
 Accounts and Google sign-in, the database (SQLite), file storage and realtime push. Its list/view rules decide what each user may read and which live events they receive; collections written by the API have no create/update rule. Schema as code in `pocketbase/pb_migrations`.
@@ -240,7 +240,7 @@ Every requirement of the [SRS](04-srs.md) is allocated to the component that imp
 | §2.6 Engagement | FR-BC-01 … FR-BC-04, FR-BC-06, FR-BC-07, FR-PL-01 … FR-PL-05, FR-FB-01 … FR-FB-04 |
 | §2.7 Content | FR-VS-01 … FR-VS-07, FR-HW-01 … FR-HW-10, FR-LP-01 … FR-LP-05 |
 | §2.8 AI | The AI parts of FR-AF-01, FR-BC-04, FR-PL-02, FR-VS-03, FR-VS-06, FR-HW-01, FR-HW-04, FR-HW-08, FR-LP-02 |
-| §2.9 Infrastructure | FR-ATT-09 and FR-FB-04 (exporters), FR-AF-04 (blur), FR-VS-01 (chunked upload) |
+| §2.9 Infrastructure | FR-ATT-09 and FR-FB-04 (exporters), FR-AF-04 (photo normalising), FR-VS-01 (chunked upload) |
 | §2.1 Web client | NFR-09 (accessibility), NFR-10 (first-load budget) |
 | §2.10 PocketBase | NFR-03, NFR-04 (access rules, hidden fields), the realtime parts of FR-ATT-07, FR-PL-03, FR-PL-04 |
 | Whole system | NFR-01, NFR-02, NFR-05 … NFR-08 |

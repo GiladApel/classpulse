@@ -93,7 +93,7 @@ flowchart LR
 - **Actor:** Student, checked in. **Secondary:** Timer.
 - **Preconditions:** the lecturer launched a Visual Ping (UC-13).
 - **Main flow:**
-  1. The blurred class photo appears full screen with a countdown.
+  1. The class photo appears full screen with a countdown.
   2. The student taps their seat.
   3. The system confirms "received"; when the timer closes the challenge, each response gets its label.
 - **Alternative flows:**
@@ -216,7 +216,7 @@ flowchart LR
   4. The lecturer opens the projector view; the QR changes every 10 s.
   5. The lecturer ends the lesson.
 - **Alternative flows:** 2a. The lecturer cancels: no lesson is created.
-- **Postconditions:** after the end, clear photos are deleted, new check-ins are refused, and the comment form opens (UC-07).
+- **Postconditions:** after the end, new check-ins are refused and the comment form opens (UC-07); the lesson's class photos are deleted 24 hours later.
 - **Covers:** FR-ATT-01, FR-ATT-02, FR-AF-08, FR-TT-03
 
 #### UC-12: Manage attendance and export
@@ -237,7 +237,7 @@ flowchart LR
 - **Preconditions:** a lesson is active.
 - **Main flow:**
   1. The lecturer takes or uploads a class photo.
-  2. The LLM returns the count, confidence and boxes; the server blurs a copy.
+  2. The LLM returns the count, confidence and boxes.
   3. The lecturer sees "N checked in vs ~M people" and, under "class photo", the boxes the model drew.
   4. If a box is wrong, the lecturer taps "תיקון הזיהוי": a tap on a person without a box adds one, a tap on a box selects it and × removes it; "שמירה" stores the boxes and the count follows them.
   5. On a mismatch, the lecturer launches Visual Ping, the main button then (UC-02).
@@ -404,12 +404,12 @@ flowchart TD
 ```mermaid
 flowchart TD
   start((●)) --> photo[Lecturer takes a class photo]
-  photo --> count[AI draws a box per person, server blurs a copy]
+  photo --> count[AI draws a box per person]
   count --> wrong{A box missing or wrong?}
   wrong -- yes --> fix[Lecturer adds or removes boxes, the count follows] --> match
   wrong -- no --> match{Check-ins more than people?}
   match -- no --> stop((◉))
-  match -- yes --> vp[Blurred photo to checked-in phones, 45 s or 24 h] --> tap[Students tap their seats] --> close
+  match -- yes --> vp[Class photo to checked-in phones, 45 s or 24 h] --> tap[Students tap their seats] --> close
   close[Timer closes the challenge] --> label[Label each response by hit-testing]
   label --> flagged{Any label not ok?}
   flagged -- no --> stop

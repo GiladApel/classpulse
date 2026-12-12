@@ -216,7 +216,7 @@ Each machine is tested transition by transition (TC references in the [STD](../0
 ```mermaid
 stateDiagram-v2
   [*] --> active : start() / new qr_secret
-  active --> ended : end() / purge clear photos, open comments for 7 days
+  active --> ended : end() / open comments for 7 days (class photos kept 24 h)
   ended --> [*]
   note right of active : check-ins, polls, I'm lost, lesson questions
   note right of ended : comments, after-class check, materials, read-only forum

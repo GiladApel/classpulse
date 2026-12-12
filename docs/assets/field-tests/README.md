@@ -1,4 +1,4 @@
-# Field-test protocol (T4, T6, T7; T5 dropped)
+# Field-test protocol (T4, T7; T5 and T6 dropped)
 
 > Tests that need real phones. Each one: what to prepare, what to do, what to write down. Results go into the
 > [tools report](../../02-tools-report.md) §3 and, for the manual test cases, the [STD](../../08-stp-std.md).
@@ -20,11 +20,8 @@
 ## T5: Indoor location error (dropped)
 The location check was removed before this test ran ([ADR-015](../../adr/ADR-015-remove-location-check.md)), so there is nothing to measure.
 
-## T6: Blur strength (run on the computer)
-- **Prepare:** one class photo you are allowed to use.
-- **Do:** produce blurred copies at σ = 15, 25, 35 (the app uses 30) and look at each at full size.
-- **Record:** for each σ: can a face be recognised (Y/N)? can a seat/row be found (Y/N)?
-- **Pass:** the lowest σ where no face is recognisable but seats are; if it is above 30, raise the default.
+## T6: Blur strength (dropped)
+Students see the class photo unblurred ([ADR-016](../../adr/ADR-016-clear-class-photo.md)), so there is no blur to tune.
 
 ## T7: First sign-in on phones
 - **Prepare:** a test student whose email is on the test course's roster and who never signed in; an iPhone (Safari) and an Android phone (Chrome).

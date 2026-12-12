@@ -59,12 +59,12 @@ Scores below are 1 (poor) to 5 (best) against these criteria.
 | Gemini 3.7 / 3.8 Flash | — | — | 5 | 503 "high demand" on every attempt (T8) |
 | Speech-to-text + a text model | 3 | 3 | 4 | Two services for the summary |
 
-### 2.6 Anti-fraud → count and spot-check ([ADR-010](adr/ADR-010-anti-fraud.md)), blur on the server ([ADR-006](adr/ADR-006-blur.md))
+### 2.6 Anti-fraud → count and spot-check ([ADR-010](adr/ADR-010-anti-fraud.md)), the class photo kept for a day ([ADR-016](adr/ADR-016-clear-class-photo.md), which replaced the blur of [ADR-006](adr/ADR-006-blur.md))
 | Candidate | Fit | Privacy | Notes |
 |-----------|-----|---------|-------|
-| **AI headcount + Visual Ping (and Roll-call until M20), server-side blur** | 4 | 5 | The lecturer decides; no biometric data |
+| **AI headcount + Visual Ping (and Roll-call until M20)** | 4 | 4 | The lecturer decides; no biometric data; students see the photo unblurred, deleted a day after the lesson |
 | Face recognition | 5 | 1 | Consent, a face database |
-| Blur in the browser | 4 | 2 | The clear photo would reach phones |
+| A blurred copy for students (until ADR-016) | 2 | 5 | In a full hall nobody can find their own seat |
 
 ### 2.7 Copy detection → token fingerprints ([ADR-005](adr/ADR-005-copy-detection.md))
 | Candidate | Fit | Cost | Notes |
@@ -129,7 +129,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | T3 | Video summary | A Hebrew lecture through the Files API ([spike](../spikes/lecture-summary/)) | 88 s lecture: 12–17 s end to end; 4 chapters at the right times; 5 sensible questions | 🔶 pilot; a 5–10 min real clip to run |
 | T4 | QR from the back of the room | Projector simulated by a screen at 3/5/8 m, 3 phones ([protocol](assets/field-tests/README.md)) | — | ⏳ |
 | T5 | Indoor location error | Phones vs a known point ([protocol](assets/field-tests/README.md)) | — | ✖ dropped: the location check was removed ([ADR-015](adr/ADR-015-remove-location-check.md)) |
-| T6 | Blur strength | σ = 15/25/35 on a class photo: lowest σ where faces are unidentifiable and seats visible | — | ⏳ |
+| T6 | Blur strength | σ = 15/25/35 on a class photo: lowest σ where faces are unidentifiable and seats visible | — | ✖ dropped: students see the photo unblurred ([ADR-016](adr/ADR-016-clear-class-photo.md)) |
 | T7 | First sign-in on phones | iPhone Safari and Android Chrome, also from a WhatsApp link ([protocol](assets/field-tests/README.md)) | — | ⏳ |
 | T8 | Model choice | The same class photo on 7 models available to a new key ([spike](../spikes/headcount/)) | `2.5-*`: 404 for new keys; `3.8`, `3.7`, `flash-latest`: 503; `3.5-flash`: 23–24 in ~25 s; **`3.1-flash-lite`: 24 in ~3 s, every run** | ✅ 2026-11-05 |
 | T9 | Copy detection | 5 Java solutions, one a renamed copy ([spike](../spikes/copy-detection/)) | Fingerprints: copy **1.00**, honest ≤ 0.21. Embeddings: copy 0.97, honest up to 0.94 | ✅ re-run 2026-11-24 |
@@ -152,7 +152,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | Web | React + Vite + Tailwind | One RTL app for every screen | 003 |
 | AI | Gemini 3.1 Flash-Lite via `LLMProvider` | Native video/image/PDF, fast, available | 004 |
 | Copy detection | Token fingerprints | Embeddings could not separate copies (T9) | 005 |
-| Photo privacy | Server-side blur | The clear photo never leaves the server | 006 |
+| Photo privacy | The photo as taken, deleted a day after the lesson | A student must find their own seat | 006 → 016 |
 | Hosting | Own VPS + Cloudflare | No cold start, HTTPS, $0 | 007 |
 | Exports | SheetJS, CSV, Google Sheets | Hebrew in Excel, online sheet | 008 |
 | Testing | Vitest, Playwright, k6, Actions | Every level on every push | 009 |
@@ -161,6 +161,8 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | Identity | Sign-in email | The lecturer's request; nothing to type | 012 |
 | UI | Own primitives on tokens, lucide, Heebo | One look on every screen, accessible, no UI library | 013 |
 | Count without the model | YuNet faces on the server, as a fallback | Counted as well as the model in a lecture hall, in under a second, no quota (T11) | 014 |
+| Location check | Removed | Indoor GPS noise, a prompt on every check-in, false flags | 015 |
+| The photo students see | Unblurred, deleted a day after the lesson | In a full hall a blurred copy does not let a student find their seat | 016 |
 
 ## 5. Technology risks
 The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-risks). The technology-specific ones:
@@ -175,4 +177,4 @@ The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-
 ## 6. Conclusions
 - The chosen stack runs the whole product on one shared server with room to spare (T1).
 - Every AI choice was decided by a measurement, and twice the measurement overturned the first plan (T8, T9).
-- Still open before the demo: T2's eighth photo, T3 on a real clip, and T4, T6, T7 on real phones (protocol in [`assets/field-tests/`](assets/field-tests/README.md)).
+- Still open before the demo: T2's eighth photo, T3 on a real clip, and T4, T7 on real phones (protocol in [`assets/field-tests/`](assets/field-tests/README.md)).

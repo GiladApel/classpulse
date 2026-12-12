@@ -12,7 +12,7 @@ ClassPulse is a working, deployed web app for in-person lectures, used from stud
 - **Homework:** a hidden AI rubric, two feedback checks without answers, one hand-in graded as a draft for the lecturer, copy detection.
 - **Courses:** admins, rosters by email, weekly timetable, live lessons on the home screen.
 
-**Quality, measured:** 224 unit and HTTP tests and 33 web component tests, 36 integration tests against a real PocketBase, 12 browser scenarios on Chromium and WebKit (two of them accessibility and phone-layout checks), all in CI on every push; ≥ 98 % line coverage on the domain packages; 78 requirements traced, 73 by automated tests, 5 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
+**Quality, measured:** 225 unit and HTTP tests and 33 web component tests, 36 integration tests against a real PocketBase, 12 browser scenarios on Chromium and WebKit (two of them accessibility and phone-layout checks), all in CI on every push; ≥ 98 % line coverage on the domain packages; 78 requirements traced, 73 by automated tests, 5 manual, none untested; 80 check-ins in 30 s at server p95 183 ms.
 
 ### The UI redesign (M16)
 After M15 the screens worked but each one styled itself. M16 rebuilt them on one small design system ([ADR-013](adr/ADR-013-ui-design-system.md), [EDD-Web](07-edd/web.md)) after studying how Slido, Wooclap, Mentimeter, Poll Everywhere, Kahoot and GOV.UK keep the same jobs simple. Measured with the same script before and after ([`e2e/screens/capture.spec.ts`](../e2e/screens/capture.spec.ts)):
@@ -106,12 +106,14 @@ The model drops people in crowded back rows. Faces find them, but miss people lo
 
 The last change after the test run removed a feature. Every check-in asked the phone for its location and flagged a check-in far from the lecturer. Indoors, GPS is often tens of metres off, every student got a permission prompt, and a student who refused it was flagged for nothing. The QR that expires in 20 s and the class checks already catch a check-in from outside. The location check, its two policies, FR-ATT-06 and TC-007 were removed, and starting a lesson now only asks for its name, with "הרצאה N" filled in ([ADR-015](adr/ADR-015-remove-location-check.md)).
 
+The blur went the same way. Students tapped their seat on a heavily blurred copy of the class photo, and in a full lecture hall that copy is colour blobs: an honest student could not find their own seat. They now see the photo as taken, still only during a check and only if checked in, and every class photo is deleted 24 hours after the lesson ([ADR-016](adr/ADR-016-clear-class-photo.md)). FR-AF-04, FR-AF-08, NFR-04 and TC-020 were reworded; field test T6 (blur strength) was dropped.
+
 ## 2. Plan vs. actual
 
 | Deliverable | Planned (SoW) | Actual | Accepted? |
 |-------------|---------------|--------|-----------|
 | D-1 Repository + README | Clean clone runs; CI green | Done; CI on every push | Yes (CI) |
-| D-2 Tools report | Every tool tried for real; ADRs | 11 field tests (T1, T8–T11 complete; T2, T3 partial; T4, T6, T7 open; T5 dropped with the location check), 15 ADRs, `spikes/` | Partly: T4, T6, T7 open |
+| D-2 Tools report | Every tool tried for real; ADRs | 11 field tests (T1, T8–T11 complete; T2, T3 partial; T4, T7 open; T5 and T6 dropped with the location check and the blur), 16 ADRs, `spikes/` | Partly: T4, T7 open |
 | D-3 SoW | Six parts, Zoom out of scope | Done | Yes |
 | D-4 SRS | Testable, traced, no Must in Gap | 78 requirements, matrix generated in CI, 0 Gap | Yes (CI) |
 | D-5 Use cases | Full template | UC-01…UC-23, use-case and activity diagrams, user stories | Yes |
@@ -135,11 +137,11 @@ The last change after the test run removed a feature. Every check-in asked the p
 | Checking every screen at phone width, the lecturer's too | Showing every setting up front "just in case" | Deciding what a screen shows first before building it |
 | Measuring before deciding: two spikes overturned the first plan (T8 model, T9 embeddings) | Writing documents after the code; they drifted (a documented offline queue and a planned provider that never existed had to be removed) | Generating what can be generated (the traceability matrix) and checking it in CI |
 | Small commits, each with its tests | Large milestone commits (M1–M7 landed as one commit each) | Running the field tests early, on real phones, not just before the demo |
-| A fake for every port, so 224 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |
+| A fake for every port, so 225 tests run in ~5 s | Planning without the lecturer's latest class in hand | A short check against the lecturer's notes every week |
 | Hidden fields with an integration test each | | |
 
 ## 5. Future work
-- Field tests T4, T6 and T7 on real phones, T2's eighth photo, T3 on a real lecture clip.
+- Field tests T4 and T7 on real phones, T2's eighth photo, T3 on a real lecture clip.
 - Counting faces first and asking the model only on request, if more lecture photos confirm T11 (it is faster and needs no quota).
 - Zoom or Meet participation (out of scope by decision, SoW §3).
 - Offline support for poor classroom networks.

@@ -1,7 +1,7 @@
 # EDD-Infrastructure
 
 > Package `apps/api/src/infra`: persistence, exports, images, uploads, background jobs, locks and time.
-> SDD §2.9. Serves FR-ATT-09, FR-FB-04 (exporters), FR-AF-04 (blur), FR-VS-01 (chunked upload), NFR-06, NFR-07.
+> SDD §2.9. Serves FR-ATT-09, FR-FB-04 (exporters), FR-AF-04 (photo normalising), FR-VS-01 (chunked upload), NFR-06, NFR-07.
 
 ## 1. Classes: Repository + Strategy
 
@@ -48,7 +48,6 @@ classDiagram
   class ImageProcessor {
     <<interface>>
     +normalize(img: Buffer) Promise~Buffer~
-    +blur(img: Buffer, sigma: number) Promise~Buffer~
   }
   class SharpImageProcessor
   class SpreadsheetExporter {
@@ -112,7 +111,7 @@ Every package defines its own repository interfaces (for example `AttendanceRepo
 - **In-memory fakes behave like the database.** Unique checks in `InMemory*` repositories are synchronous, so they fail under concurrency exactly like the database's unique index (for example `(course, email)` and `(course, student_number)` when not empty).
 - **`KeyedLock`.** PocketBase's `votes+` is a read-modify-write in Go, not an atomic update. An integration test fired 12 concurrent upvotes from 6 students: all 6 were accepted but only 2 counted. `PbFeedPostRepository` now serialises increments per post inside the API process. Valid because the API runs as one instance; scaling out would need a database-side counter.
 - **Exporters.** One `Table` (headers, rows, column widths) goes to any `SpreadsheetExporter`: `.xlsx` with a right-to-left sheet, `.csv` with a UTF-8 BOM so Excel shows Hebrew, or a new tab in a Google Sheet. The file name is `date course title [suffix]`.
-- **Blur.** `SharpImageProcessor.blur` downscales to 480 px, blurs, scales back to 1200 px and blurs again, then re-encodes as JPEG: faces are unrecoverable while seats stay visible. `normalize` rotates by EXIF and limits the size before the AI sees the photo.
+- **Photos.** `SharpImageProcessor.normalize` rotates by EXIF and limits the size before the AI sees the photo; students see the same image ([ADR-016](../adr/ADR-016-clear-class-photo.md)).
 - **Chunked uploads.** `UploadStore.append` writes at the given offset: a repeated chunk returns the current size (ignored), a gap returns `null` (rejected).
 - **Background jobs.** `BackgroundQueue` runs jobs one at a time in memory; `idle()` lets tests wait for them. On restart, services mark unfinished jobs failed (`recoverInterrupted`).
 - **Time.** All "now" comes from `Clock`; tests use `FixedClock.advance` to cross windows, cooldowns and deadlines.
@@ -144,7 +143,6 @@ Infrastructure appears inside the other sequences: repositories in all of them, 
 | Calling the PocketBase SDK from services | Ties the domain to PocketBase and makes unit tests need a database |
 | An ORM over SQLite | PocketBase already owns the database and its access rules |
 | A Redis job queue | One more service on a 1 GB server; one API instance is enough |
-| Canvas blur in the browser | The clear photo would reach students' phones |
 
 ## 8. Testing
 - **Unit:** `exporters.test.ts` (CSV escaping and BOM, RTL workbook, email column), `Clock.test.ts`; every domain test uses the `InMemory*` repositories.

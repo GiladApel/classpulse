@@ -61,15 +61,15 @@ classDiagram
   }
   class HeadcountRepository {
     <<interface>>
-    +create(data, files) Promise~Headcount~
+    +create(data, photo) Promise~Headcount~
     +update(id, boxes, peopleCount, confidence) Promise~Headcount~
-    +getBlurred(id) Promise~Buffer~
     +getPhoto(id) Promise~Buffer~
-    +purgeClearPhotos(sessionId) Promise~void~
+    +purgePhotos(sessionId) Promise~void~
   }
   class ChallengeRepository {
     <<interface>>
     +findActiveBySession(sessionId) Promise~ChallengeData~
+    +purgeImages(sessionId) Promise~void~
     +existsForHeadcount(headcountId) Promise~boolean~
     +listActiveExpired(now) Promise~ChallengeData[]~
   }
@@ -115,8 +115,8 @@ The challenge's life (pending → active → closed) is the [Challenge state mac
 
 | Collection | Key fields | Rules |
 |------------|-----------|-------|
-| headcounts | session, photo (clear, lecturer only, deleted at lesson end), blurred_photo, people_count, confidence, boxes, checkins_at_snap | The lecturer reads all; the clear photo is a protected file |
-| challenges | session, headcount, type, status, started_at, expires_at, **secret**, image (blurred) | Checked-in students read the active challenge of their lesson (and so receive its realtime event) |
+| headcounts | session, photo (protected, deleted 24 h after the lesson), people_count, confidence, boxes, checkins_at_snap | The lecturer reads all; the photo is a protected file |
+| challenges | session, headcount, type, status, started_at, expires_at, **secret**, image (the class photo, deleted 24 h after the lesson) | Checked-in students read the active challenge of their lesson (and so receive its realtime event) |
 | challenge_responses | challenge, student, student_number, x, y, responded_at, verdict | Unique (challenge, student_number); a student reads only their own |
 
 ## 4. Sequences
@@ -145,23 +145,21 @@ sequenceDiagram
     PD->>PD: FaceCounter: YuNet on 640 px tiles, a box per face
   end
   PD-->>CM: Detection (count = number of boxes, method ai or faces)
-  CM->>IMG: blur(photo, 30)
-  IMG-->>CM: blurred
   CM->>AS: presentCount(sessionId)
   AS-->>CM: 33
-  CM->>PB: create headcounts {photo, blurred_photo, count, boxes, checkins_at_snap}
+  CM->>PB: create headcounts {photo, count, boxes, checkins_at_snap}
   CM-->>API: HeadcountResult {count 28, present 33, mismatch true}
   API-->>L: "33 checked in vs ~28 people"
 
   L->>API: POST /sessions/:id/challenges {type: visual_ping, headcountId}
   API->>CM: launch(session, visual_ping, headcountId)
   CM->>CM: ChallengeFactory.create(), then start(now, 45) [pending to active]
-  CM->>PB: create challenges {active, blurred image, expires_at = now + 45 s}
+  CM->>PB: create challenges {active, image = the class photo, expires_at = now + 45 s}
   PB--)S: realtime "create" (list rule: checked-in students only)
-  PB--)L: realtime "create", clear photo with a heatmap layer
+  PB--)L: realtime "create", the photo with a heatmap layer
 
   loop each student until expires_at
-    S->>S: blurred photo and countdown, the student taps their seat
+    S->>S: the class photo and a countdown, the student taps their seat
     S->>API: POST /challenges/:id/responses {x, y}
     API->>CM: submitResponse(challengeId, student, tap)
     CM->>CM: challenge.accept(r, {eligible, alreadyAnswered, now})
@@ -217,7 +215,7 @@ sequenceDiagram
 | `CHALLENGE_ACTIVE` | 409 | Launching while another challenge of the lesson is active |
 | `PHOTO_REQUIRED` | 409 | An after-class check without a class photo |
 | `PHOTO_IN_USE` | 409 | Correcting the boxes of, or re-detecting, a photo a check already used |
-| `PHOTO_GONE` | 409 | Re-detecting after the lesson ended and the clear photo was deleted |
+| `PHOTO_GONE` | 409 | Re-detecting, or starting an after-class check, once the photo was deleted (24 h after the lesson) |
 | `AI_BUSY` / `DETECTION_FAILED` | 409 | Re-detecting while the model service is overloaded, or it failed again |
 | `BAD_BOX` / `TOO_MANY_BOXES` | 400 | A box outside the photo, or more than 300 |
 | `NOT_FOUND` | 404 | A headcount that does not exist or belongs to another lesson |
@@ -233,7 +231,7 @@ Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count u
 |---------|---------|
 | Visual Ping / after-class duration | 45 s / 24 h |
 | Mismatch tolerance | 10 % |
-| Blur strength | σ = 30 (field test T6 checks the lowest σ where faces are unidentifiable) |
+| Class photos kept | 24 h after the lesson ends (`PHOTO_HOURS_AFTER_LESSON`), then deleted by a timer every minute |
 | Box padding | 0.03 |
 | Class photo | ≤ 15 MB |
 | Expiry timer | every 2 s (`index.ts`, shared with polls) |
@@ -243,7 +241,7 @@ Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count u
 | Alternative | Why not |
 |-------------|---------|
 | Face recognition per student | Privacy (NFR-04), consent, and accuracy in a lecture hall |
-| Show students the clear photo | They would see each other's faces |
+| A blurred copy for students ([ADR-006](../adr/ADR-006-blur.md), until [ADR-016](../adr/ADR-016-clear-class-photo.md)) | In a full lecture hall the blurred copy is colour blobs and a student cannot find their own seat |
 | Automatic removal of flagged records | The lecturer keeps the decision (FR-AF-07); `collision` is ambiguous by nature |
 | Roll-call (rescan a one-time QR within 30 s) | Built in M4 and removed in M20: a student in the room can photograph the code and send it to a friend outside within 30 s, so it is weaker than a seat tap, and a second check type was one more thing to explain. The hand-corrected boxes cover the case it was the fallback for (a photo the model could not count) |
 | Automatic re-detection when the count looks wrong | The lecturer sees the room; fixing a box by hand is faster than another model call and cannot get worse |
@@ -252,5 +250,5 @@ Edge cases: an LLM failure leaves the headcount with `detectionFailed` ("count u
 
 - **Unit:** `Challenge.test.ts` (template order, state, expiry, eligibility), `SeatHitTester.test.ts` (empty seat, collision, overlap, padding), `ChallengeManager.test.ts` (headcount mismatch, the face detector standing in, correcting the boxes, launch rules, after-class, close and flags), `PeopleDetector.test.ts`.
 - **HTTP:** `app.challenge.test.ts` (roles, responses, correcting the boxes).
-- **Integration:** `challenges.int.test.ts` (only checked-in students see the challenge, the secret and the clear photo are hidden, corrected boxes are stored and lock once used).
+- **Integration:** `challenges.int.test.ts` (only checked-in students see the challenge, the secret and the headcount photo are hidden, corrected boxes are stored and lock once used, photos are deleted by the purge).
 - **E2E:** `challenge.spec.ts` (the lecturer fixes the boxes and they decide the Visual Ping labels; the flagged student is told to see the lecturer; after-class check from home).

@@ -59,7 +59,7 @@
 |------|-----|
 | **Zoom / Meet attendance** | The tool is for the people in the room: attendance is taken only by the QR on the projector. A student at home can follow a live lesson (forum, polls, "I'm lost") but is not marked present. |
 | Moodle and the university's personal-information system | No access, and not needed for a pilot; the roster is a file the lecturer uploads. |
-| Face recognition | Privacy: the class photo is used only to count people; students see a blurred copy. |
+| Face recognition | Privacy: the class photo is used only to count people and for students to tap their seat; it is deleted a day after the lesson. |
 | A store app (iOS / Android) | KISS: the browser is enough; nothing to install. |
 | Submitting grades to the university | The AI grade is a draft for the lecturer only. |
 | Payments, multiple institutions | Not needed for one course. |

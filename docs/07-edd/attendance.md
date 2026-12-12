@@ -72,6 +72,7 @@ classDiagram
     +setQuestionsPaused(session, paused) Promise~Session~
     +end(session) Promise~Session~
     +endForgotten() Promise~number~
+    +purgeOldPhotos() Promise~number~
     +currentQrToken(session) QrTicket
     +get(sessionId) Promise~Session~
     +getCourse(courseId) Promise~Course~
@@ -106,6 +107,7 @@ classDiagram
 - **Idempotency.** `ALREADY_CHECKED_IN` is turned into "return the existing record". Two concurrent scans by the same student are caught by the unique index `(session, student_number)`; the loser also gets the existing record.
 - **No location check.** The phone's location is not asked for. It was removed after the design phase ([ADR-015](../adr/ADR-015-remove-location-check.md)): indoor GPS errors made it a source of false flags, and the rotating QR, the headcount and the visual check already cover a check-in from outside the room.
 - **A forgotten lesson.** `endForgotten` (a timer every minute) ends every lesson still active `MAX_LESSON_HOURS` (5) after its start, with `endedAt` = start + 5 h, so it stops showing as live and its lecture timeline stays within the lesson (`SessionRepository.listActiveStartedBefore`).
+- **Class photos.** `purgeOldPhotos` (the same minute timer) deletes the headcount photos and challenge images of every lesson that ended `PHOTO_HOURS_AFTER_LESSON` (24) ago, then marks it `photosPurged` (`SessionRepository.listPhotosToPurge`, [ADR-016](../adr/ADR-016-clear-class-photo.md)).
 - **Identity key.** Records store the student key (`studentNumber`) as well as the user id, so a lecturer can approve by hand a student who never signed in.
 - **Export.** `AttendanceExportService` sorts by arrival time and adds each student's sign-in email (looked up by user id); only a real 9-digit ID is printed.
 
