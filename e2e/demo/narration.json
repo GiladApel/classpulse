@@ -22,7 +22,7 @@
         "A friend in the room could still check in for a second phone.",
         "So the lecturer takes one photo of the class.",
         "The AI counts the people. If it is busy, a face detector on our server counts instead.",
-        "Then a visual check: each phone shows the photo, blurred, and the student taps their seat.",
+        "Then a visual check: each phone shows the class photo, and the student taps their own seat.",
         "Avi taps an empty seat, so his record is flagged. The lecturer decides."
       ]
     },
