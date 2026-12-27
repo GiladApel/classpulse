@@ -127,7 +127,7 @@ Every task class owns its prompt and JSON schema, and validates the reply before
 | `McqGenerator` | `generate_mcq` | slide image → ≤ 3 drafts | A draft needs 2+ non-empty options and a correct index that exists; none left → error |
 | `PracticeQuestionGenerator` | `generate_practice` | slide deck → ≤ 8 open questions | Empty, over-long and repeated questions dropped |
 | `FeedClusterer` | `cluster_feed` | open posts → themes | Only post ids it was given; each post in at most one theme |
-| `LectureSummarizer` | `summarize_lecture` | video, audio or transcript → TL;DR, chapters, concepts, 5 questions | Chapters sorted and inside the recording |
+| `LectureSummarizer` | `summarize_lecture` | video, audio or transcript → TL;DR, chapters, concepts, 5 questions | Chapter starts asked as MM:SS and parsed (T3); malformed ones dropped; sorted |
 | `LectureCoach` | `coach_lecture` | the same source + class signals → scores, tips, promises, language, audio | Scores clamped to 1–5; at most 5 tips; a time of −1 means unknown; no audio notes for a transcript |
 | `HomeworkGuideGenerator` | `generate_homework_guide` | homework PDF + lecturer notes → rubric | IDs (`q1`, `q1.2`) assigned by code, never by the model; ≤ 20 questions, ≤ 12 sections each; notes ≤ 3000 characters |
 | `HomeworkReviewer` | `review_homework_solution` | rubric + solution → one mark per section | Exactly one mark per rubric section in order; unknown ids dropped; a missing section is unanswered (0); an answered 0 becomes 1. `commonMistakes` (task `aggregate_mistakes`) merges the per-student mistakes into class-wide ones |

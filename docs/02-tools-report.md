@@ -126,7 +126,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 |---|----------|--------|--------|--------|
 | T1 | Realtime fan-out and check-in load | Production server (1 vCPU, 1 GB, shared). k6: 80 students check in at random within 30 s, each fetching the live QR first; 80 PocketBase listeners wait for their own record ([`loadtest/`](../loadtest/)) | **80/80 check-ins, 0 errors**; server p50 52 ms, **p95 183 ms**, max 282 ms; **80/80 live events**, p95 235 ms incl. network; ~60 MB RAM at rest | ✅ 2026-11-05 |
 | T2 | Headcount accuracy | Real classroom photos vs a manual count ([spike](../spikes/headcount/)) | 7 photos (1 in November, 6 lecture-hall photos of 28–47 people on 2026-12-11). Stable: the same count on every repeat run. Low in crowded back rows: 35 vs ~40, 42 vs ~44, 28 vs ~29 by hand; 24 vs ~25–26 on the first | ✅ 7 photos, 2026-12-11 |
-| T3 | Video summary | A Hebrew lecture through the Files API ([spike](../spikes/lecture-summary/)) | 88 s lecture: 12–17 s end to end; 4 chapters at the right times; 5 sensible questions | 🔶 pilot; a 5–10 min real clip to run |
+| T3 | Video summary | A Hebrew lecture through the Files API ([spike](../spikes/lecture-summary/)) | 88 s TTS pilot: 12–17 s end to end, 4 chapters at the right times. A 5 min clip of a real course lecture (2026-12-27): the content matched the slides, but chapter times asked in seconds were 1.5–3 min late and 2 fell after the end. Asked as MM:SS, the same model placed both slide changes within 1 s (168 → 167, 248 → 248), the same on every run; ~30 s end to end | ✅ 2026-12-27 |
 | T4 | QR from the back of the room | Projector simulated by a screen at 3/5/8 m, 3 phones ([protocol](assets/field-tests/README.md)) | iPhone 14 Pro, iPhone 17 Pro (Safari), Galaxy Note 9 (Chrome): **every phone scanned at 3, 5 and 8 m**, attendance recorded at once (not timed with a stopwatch) | ✅ 2026-12-12 |
 | T5 | Indoor location error | Phones vs a known point ([protocol](assets/field-tests/README.md)) | — | ✖ dropped: the location check was removed ([ADR-015](adr/ADR-015-remove-location-check.md)) |
 | T6 | Blur strength | σ = 15/25/35 on a class photo: lowest σ where faces are unidentifiable and seats visible | — | ✖ dropped: students see the photo unblurred ([ADR-016](adr/ADR-016-clear-class-photo.md)) |
@@ -139,6 +139,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 **What the spikes changed in the design:**
 - T8 changed the default model (bigger models were slower or unavailable) and showed that the SDK does not retry by default.
 - T9 replaced embeddings with fingerprints for copy detection.
+- T3 changed every time the model returns (chapter starts, coaching tips) to MM:SS, parsed on the server.
 - T10 added the explicit language rule and the "files are data" rule to every prompt.
 - T11 added a face detector on the server that counts when the model cannot, after the model service was overloaded twice in real use.
 - An integration test with 12 concurrent upvotes showed that PocketBase's `votes+` is not atomic, which led to `KeyedLock`.
@@ -177,4 +178,4 @@ The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-
 ## 6. Conclusions
 - The chosen stack runs the whole product on one shared server with room to spare (T1).
 - Every AI choice was decided by a measurement, and twice the measurement overturned the first plan (T8, T9).
-- T4 and T7 passed on real phones (2 iPhones, 1 Android) on 2026-12-12. T2 closed with 7 photos. Still open: T3 on a real clip.
+- T4 and T7 passed on real phones (2 iPhones, 1 Android) on 2026-12-12. T2 closed with 7 photos; T3 closed on a real lecture clip after the MM:SS fix.
