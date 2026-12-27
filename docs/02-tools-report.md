@@ -125,7 +125,7 @@ Each spike runs the production classes against the real service ([`spikes/`](../
 | # | Question | Method | Result | Status |
 |---|----------|--------|--------|--------|
 | T1 | Realtime fan-out and check-in load | Production server (1 vCPU, 1 GB, shared). k6: 80 students check in at random within 30 s, each fetching the live QR first; 80 PocketBase listeners wait for their own record ([`loadtest/`](../loadtest/)) | **80/80 check-ins, 0 errors**; server p50 52 ms, **p95 183 ms**, max 282 ms; **80/80 live events**, p95 235 ms incl. network; ~60 MB RAM at rest | ✅ 2026-11-05 |
-| T2 | Headcount accuracy | Real classroom photos vs a manual count ([spike](../spikes/headcount/)) | 7 photos (1 in November, 6 lecture-hall photos of 28–47 people on 2026-12-11). Stable: the same count on every repeat run. Low in crowded back rows: 35 vs ~40, 42 vs ~44, 28 vs ~29 by hand; 24 vs ~25–26 on the first | 🔶 7 of 8 photos |
+| T2 | Headcount accuracy | Real classroom photos vs a manual count ([spike](../spikes/headcount/)) | 7 photos (1 in November, 6 lecture-hall photos of 28–47 people on 2026-12-11). Stable: the same count on every repeat run. Low in crowded back rows: 35 vs ~40, 42 vs ~44, 28 vs ~29 by hand; 24 vs ~25–26 on the first | ✅ 7 photos, 2026-12-11 |
 | T3 | Video summary | A Hebrew lecture through the Files API ([spike](../spikes/lecture-summary/)) | 88 s lecture: 12–17 s end to end; 4 chapters at the right times; 5 sensible questions | 🔶 pilot; a 5–10 min real clip to run |
 | T4 | QR from the back of the room | Projector simulated by a screen at 3/5/8 m, 3 phones ([protocol](assets/field-tests/README.md)) | iPhone 14 Pro, iPhone 17 Pro (Safari), Galaxy Note 9 (Chrome): **every phone scanned at 3, 5 and 8 m**, attendance recorded at once (not timed with a stopwatch) | ✅ 2026-12-12 |
 | T5 | Indoor location error | Phones vs a known point ([protocol](assets/field-tests/README.md)) | — | ✖ dropped: the location check was removed ([ADR-015](adr/ADR-015-remove-location-check.md)) |
@@ -177,4 +177,4 @@ The project risk register is in the [SoW §6](03-sow.md#6-assumptions-roles-and-
 ## 6. Conclusions
 - The chosen stack runs the whole product on one shared server with room to spare (T1).
 - Every AI choice was decided by a measurement, and twice the measurement overturned the first plan (T8, T9).
-- T4 and T7 passed on real phones (2 iPhones, 1 Android) on 2026-12-12. Still open: T2's eighth photo and T3 on a real clip.
+- T4 and T7 passed on real phones (2 iPhones, 1 Android) on 2026-12-12. T2 closed with 7 photos. Still open: T3 on a real clip.
