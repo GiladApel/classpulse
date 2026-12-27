@@ -29,7 +29,7 @@ Golden rule: show requirements, not code. Say what to notice before each step.
 ## 3. Checklist
 
 **Prepare**
-- [ ] Freeze a tagged release (`v1.0-demo`) two days before; no merges after it.
+- [x] The submitted version is tagged `v1.0` (2026-12-27).
 - [ ] Rehearse twice with a timer, using the [field-test protocol](assets/field-tests/README.md) phones.
 - [ ] Seed realistic data: the summary, the homework with hand-ins, a course roster with the class's emails.
 - [x] Record the **backup video** again (`npm run demo:video`, see §4): re-recorded 2026-12-12 with narration.
