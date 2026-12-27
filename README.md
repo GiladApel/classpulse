@@ -9,6 +9,8 @@ Built for *Introduction to Software Engineering*, Ariel University (Assignment 2
 
 **[Watch the demo video (1:51)](docs/assets/demo/classpulse-demo.mp4):** the lecturer's laptop and two phones side by side, recorded from the real app by a repeatable script ([`e2e/demo/`](e2e/demo/)), narrated in English with subtitles, ending with the measured numbers.
 
+**[Try it without an account](https://classpulse.giladautomation.com/login?demo=1):** "נסו כמרצה" opens a shared demo lecturer with a sample course (a past lesson with its summary, poll and questions; homework with grades and a flagged copy). To check in from a phone, open the same link there, press "נסו כסטודנט", then scan the code of a lesson the lecturer started. The demo accounts are shared, so others may see your changes.
+
 ## Problem
 An in-person lecture runs on scattered tools: a paper sheet or a form for attendance that is easy to fake, a separate app for polls, questions that never get asked, and feedback that arrives after the course is over. Recordings and homework pile up without anyone analysing them. Lecturers need **one simple tool** that students open with the phone camera, and that uses AI where it actually helps.
 
