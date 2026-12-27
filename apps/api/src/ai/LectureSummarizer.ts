@@ -1,4 +1,5 @@
 import type { Chapter, LectureSummary } from '../content/types.js';
+import { parseClock } from './clock.js';
 import { type Attachment, type LLMProvider, LLMOutputError } from './LLMProvider.js';
 
 export type LectureSource = { media: Attachment } | { transcript: string };
@@ -6,7 +7,7 @@ export type LectureSource = { media: Attachment } | { transcript: string };
 const PROMPT = `You are a teaching assistant summarizing a university lecture for students who want to review it.
 Return:
 - "tldr": 2-4 sentences on what the lecture covered.
-- "chapters": the lecture's sections in order. "startSec" is when the section starts, in whole seconds from the start of the recording (for a transcript, use its timestamps). 4-12 chapters, each with a short "title" and a one-sentence "summary".
+- "chapters": the lecture's sections in order. "start" is when the section starts, as MM:SS (H:MM:SS past an hour) from the start of the recording; for a transcript, use its timestamps. 4-12 chapters, each with a short "title" and a one-sentence "summary".
 - "concepts": 3-8 key terms with a one-sentence "explanation" each.
 - "questions": exactly 5 review questions with short model "answer"s, testing understanding, not trivia.
 Write in the language the lecturer speaks (Hebrew lecture -> Hebrew output; keep technical terms as used in the lecture).`;
@@ -19,8 +20,8 @@ const SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { startSec: { type: 'integer', minimum: 0 }, title: { type: 'string' }, summary: { type: 'string' } },
-        required: ['startSec', 'title', 'summary'],
+        properties: { start: { type: 'string' }, title: { type: 'string' }, summary: { type: 'string' } },
+        required: ['start', 'title', 'summary'],
       },
     },
     concepts: {
@@ -55,7 +56,7 @@ export class LectureSummarizer {
 
     const chapters: Chapter[] = [];
     for (const c of list(raw?.chapters)) {
-      const startSec = typeof c.startSec === 'number' && Number.isFinite(c.startSec) && c.startSec >= 0 ? Math.round(c.startSec) : null;
+      const startSec = parseClock(c.start);
       if (startSec === null || !str(c.title) || chapters.some((x) => x.startSec === startSec)) continue;
       chapters.push({ startSec, title: str(c.title), summary: str(c.summary) });
     }

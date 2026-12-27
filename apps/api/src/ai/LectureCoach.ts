@@ -1,4 +1,5 @@
 import type { ClassSignals, CoachingTip, LectureCoaching } from '../content/types.js';
+import { parseClock } from './clock.js';
 import type { LectureSource } from './LectureSummarizer.js';
 import { type LLMProvider, LLMOutputError } from './LLMProvider.js';
 
@@ -9,7 +10,7 @@ The lecturer will not read a long report: be brief, concrete and kind. Base ever
 Return:
 - "scores": "clarity", "pace" and "engagement", each an integer 1-5 (5 = excellent).
 - "verdict": one sentence on the lecture as a whole.
-- "tips": 3-5 tips, the most useful first. Each tip has a short "title", "evidence" (what happened, with the time as mm:ss when you can), "atSec" (that moment in whole seconds from the start, or -1 if unknown) and "suggestion" (what to do next time).
+- "tips": 3-5 tips, the most useful first. Each tip has a short "title", "evidence" (what happened, with the time as MM:SS when you can), "at" (that moment as MM:SS, H:MM:SS past an hour, or an empty string if unknown) and "suggestion" (what to do next time).
 - "promises": things the lecturer said they would do or come back to ("in ten minutes we'll…") and did not. Empty if none.
 - "language": repeated wording or grammar slips worth fixing (for example mixing number genders in Hebrew, filler words). At most 4. Empty if none.
 - "audio": one sentence on sound quality if you heard the recording; an empty string for a transcript.
@@ -30,7 +31,7 @@ const SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { title: { type: 'string' }, evidence: { type: 'string' }, atSec: { type: 'integer' }, suggestion: { type: 'string' } },
+        properties: { title: { type: 'string' }, evidence: { type: 'string' }, at: { type: 'string' }, suggestion: { type: 'string' } },
         required: ['title', 'evidence', 'suggestion'],
       },
     },
@@ -66,7 +67,7 @@ export class LectureCoach {
       .map((t) => ({
         title: str(t.title, 120),
         evidence: str(t.evidence),
-        atSec: typeof t.atSec === 'number' && Number.isFinite(t.atSec) && t.atSec >= 0 ? Math.round(t.atSec) : null,
+        atSec: parseClock(t.at),
         suggestion: str(t.suggestion),
       }));
     if (tips.length === 0) throw new LLMOutputError('coach_lecture: no usable tips');

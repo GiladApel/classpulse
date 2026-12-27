@@ -51,10 +51,10 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
   summarize_lecture: {
     tldr: 'ההרצאה הציגה את תבניות העיצוב Strategy ו-State, את ההבדל ביניהן ומתי לבחור בכל אחת.',
     chapters: [
-      { startSec: 0, title: 'פתיחה', summary: 'סקירת השיעור הקודם ומטרות השיעור.' },
-      { startSec: 300, title: 'Strategy', summary: 'משפחת אלגוריתמים מתחלפים מאחורי ממשק אחד.' },
-      { startSec: 1200, title: 'State', summary: 'אובייקט שמשנה התנהגות לפי מצבו הפנימי.' },
-      { startSec: 2100, title: 'השוואה ודוגמאות', summary: 'מתי כל תבנית מתאימה, עם דוגמאות קוד.' },
+      { start: '00:00', title: 'פתיחה', summary: 'סקירת השיעור הקודם ומטרות השיעור.' },
+      { start: '05:00', title: 'Strategy', summary: 'משפחת אלגוריתמים מתחלפים מאחורי ממשק אחד.' },
+      { start: '20:00', title: 'State', summary: 'אובייקט שמשנה התנהגות לפי מצבו הפנימי.' },
+      { start: '35:00', title: 'השוואה ודוגמאות', summary: 'מתי כל תבנית מתאימה, עם דוגמאות קוד.' },
     ],
     concepts: [
       { term: 'Strategy', explanation: 'החלפת אלגוריתם בזמן ריצה דרך ממשק משותף.' },
@@ -72,9 +72,9 @@ export const DEFAULT_FIXTURES: Record<string, unknown> = {
     scores: { clarity: 4, pace: 2, engagement: 3 },
     verdict: 'הסבר ברור על Strategy, אבל החלק על State היה מהיר מדי.',
     tips: [
-      { title: 'להאט ב-State', evidence: 'ב-21:00 שלושה סטודנטים לחצו "הלכתי לאיבוד".', atSec: 1260, suggestion: 'לעצור אחרי ההגדרה ולתת דוגמה אחת לפני הקוד.' },
-      { title: 'לחזור להבטחה', evidence: 'ב-10:30 נאמר "עוד עשר דקות נראה דוגמה" ולא הוצגה.', atSec: 630, suggestion: 'לרשום על הלוח מה הובטח ולסמן כשבוצע.' },
-      { title: 'שאלה שלא נענתה', evidence: 'השאלה על ההבדל בין State ל-Strategy קיבלה הכי הרבה הצבעות.', atSec: -1, suggestion: 'לפתוח את השיעור הבא בתשובה קצרה.' },
+      { title: 'להאט ב-State', evidence: 'ב-21:00 שלושה סטודנטים לחצו "הלכתי לאיבוד".', at: '21:00', suggestion: 'לעצור אחרי ההגדרה ולתת דוגמה אחת לפני הקוד.' },
+      { title: 'לחזור להבטחה', evidence: 'ב-10:30 נאמר "עוד עשר דקות נראה דוגמה" ולא הוצגה.', at: '10:30', suggestion: 'לרשום על הלוח מה הובטח ולסמן כשבוצע.' },
+      { title: 'שאלה שלא נענתה', evidence: 'השאלה על ההבדל בין State ל-Strategy קיבלה הכי הרבה הצבעות.', at: '', suggestion: 'לפתוח את השיעור הבא בתשובה קצרה.' },
     ],
     promises: ['דוגמת קוד ל-State'],
     language: ['"שלוש דוגמאות" ולא "שלושה דוגמאות"'],

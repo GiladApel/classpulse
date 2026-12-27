@@ -40,14 +40,14 @@ describe('LectureSummarizer', () => {
     const llm = new MockProvider({
       summarize_lecture: {
         tldr: ' סיכום ',
-        chapters: [{ startSec: 600, title: 'ב', summary: '' }, { startSec: 0, title: 'א', summary: 's' }, { startSec: 600, title: 'כפול', summary: '' }, { startSec: -5, title: 'x' }, { title: 'no time' }],
+        chapters: [{ start: '10:00', title: 'ב', summary: '' }, { start: '00:00', title: 'א', summary: 's' }, { start: '10:00', title: 'כפול', summary: '' }, { start: 600, title: 'x' }, { title: 'no time' }, { start: '1:02:03', title: 'ג' }],
         concepts: [{ term: 'T', explanation: 'E' }, { term: '', explanation: 'x' }],
         questions: Array.from({ length: 7 }, (_, i) => ({ question: `q${i}`, answer: 'a' })),
       },
     });
     const s = await new LectureSummarizer(llm).summarize({ transcript: '00:00 hello' });
     expect(s.tldr).toBe('סיכום');
-    expect(s.chapters.map((c) => c.title)).toEqual(['א', 'ב']);
+    expect(s.chapters.map((c) => [c.startSec, c.title])).toEqual([[0, 'א'], [600, 'ב'], [3723, 'ג']]);
     expect(s.concepts).toHaveLength(1);
     expect(s.questions).toHaveLength(5);
     expect(llm.calls[0].prompt).toContain('Transcript:\n00:00 hello');
@@ -225,7 +225,7 @@ describe('RecordingPipeline', () => {
     const rec = await repo.create({
       ...(await p.start(session, { filename: 'l.mp4', mimeType: 'video/mp4', sizeBytes: 1, offsetSec: 120 })),
       status: 'done',
-      summary: DEFAULT_FIXTURES.summarize_lecture as never,
+      summary: LectureSummarizer.validate(DEFAULT_FIXTURES.summarize_lecture as Record<string, unknown>),
     });
     // Recording started 2 min into the session; 3 students lost 23–24 min into the session = 21 min into the recording.
     const at = (min: number) => new Date(T0.getTime() + min * 60_000);
