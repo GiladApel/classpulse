@@ -5,6 +5,10 @@ import { Check } from '../lib/icons';
 import { chromeIntent, inAppBrowser, isAndroid } from '../lib/inAppBrowser';
 import { pb } from '../lib/pb';
 
+// Shared accounts for /login?demo=1, so a visitor can try the site without Google. Public on purpose: they own only the demo course.
+const DEMO_PASSWORD = 'classpulse-demo';
+const DEMO = { lecturer: 'try.lecturer@classpulse.test', student: 'try.student5@classpulse.test' };
+
 export default function LoginPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -14,6 +18,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const embedded = inAppBrowser();
+  const demo = params.get('demo') === '1';
 
   const prompt = usePrompt();
   const copyLink = async () => {
@@ -41,19 +46,23 @@ export default function LoginPage() {
     }
   };
 
-  const withPassword = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
+  const signIn = async (email: string, password: string) => {
     setError('');
     setBusy(true);
     try {
-      await pb.collection('users').authWithPassword(String(form.get('email')), String(form.get('password')));
+      await pb.collection('users').authWithPassword(email, password);
       done();
     } catch {
       setError('אימייל או סיסמה שגויים');
     } finally {
       setBusy(false);
     }
+  };
+
+  const withPassword = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    void signIn(String(form.get('email')), String(form.get('password')));
   };
 
   return (
@@ -104,6 +113,20 @@ export default function LoginPage() {
           </Button>
         )}
       </Card>
+      {demo && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-semibold">ניסיון בלי חשבון</h2>
+          <p className="text-sm text-zinc-600">חשבונות דמו משותפים עם קורס לדוגמה. אפשר לפתוח שיעור כמרצה ולסרוק את הקוד מהטלפון כסטודנט.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" loading={busy} onClick={() => signIn(DEMO.lecturer, DEMO_PASSWORD)}>
+              נסו כמרצה
+            </Button>
+            <Button variant="secondary" loading={busy} onClick={() => signIn(DEMO.student, DEMO_PASSWORD)}>
+              נסו כסטודנט
+            </Button>
+          </div>
+        </Card>
+      )}
     </Screen>
   );
 }
