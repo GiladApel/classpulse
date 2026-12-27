@@ -26,3 +26,6 @@ spikes/**/*.pdf
 
 # Backup demo video (npm run demo:video)
 demo-video/
+
+# Local tools that write to production (demo seed)
+.local/
